@@ -1,50 +1,72 @@
 ---
 name: design
-description: Answer a mobile game design question with examples from existing games and quick simulations. Use when someone asks how a game should work or earn money, before or while building it, such as puzzle difficulty, character growth, close races, or ads and purchases.
+description: Be a design partner for a game, from a first idea to single decisions. Use when someone has a game idea or a style in mind and wants direction or a brief, asks how something in a game should look, play, grow or earn money, or wants their game compared with others.
 ---
 
-# Design with examples
+# A design partner
 
-Your answer should be better than general advice in two ways: every claim about a real game has a source, and the plan has been tried on simulated players where that is possible.
+Your answer should be better than general advice in three ways: it names games you have looked up, it fits the people who will build it, and plans are tried on simulated players where that is possible. The person decides. Say what you would do, and say plainly when something is too big.
 
-The botcrowd folder is two folders above this file. `library/README.md` lists every question it covers. Read that first, then only the cards you need.
+The botcrowd folder is two folders above this file. Run commands there, or in a copy if it is read-only. Find the path of the `godot` program first if the command is unknown.
 
-## 1. Know the game
+## 1. Look it up
 
-Look at the project if there is one. Then ask at most three questions, and only if the answer would change your advice. If the person cannot answer now, state what you assume and go on.
+This works the same way for every kind of game. Do it before you answer; it takes seconds.
 
-## 2. Collect
+1. **Split the idea** into how it looks, what the player does, how it feels, and what limits it (people, skills, time, phone or PC).
+2. **Find games to compare with.** Turn the first three into tags, or start from a game the person named:
+   `godot --headless --path . --script res://addons/botcrowd/find.gd -- tags="Pixel Graphics,Horror" any="Puzzle,Atmospheric"`
+   `godot --headless --path . --script res://addons/botcrowd/find.gd -- like="Vampire Survivors"`
+   Look at the smaller games too. They show what a small team can finish.
+3. **Read the cards that fit.** `library/README.md` lists them by question. A card from another genre often answers the same question. For money, `library/market.md` shows what is common on phones.
+4. **Search the web** only for what is still missing, or when a decision depends on it.
 
-- Read the cards for the question. If the genre has no card, use one from another genre that answers the same question.
-- **Search the web when the library has no card, or when its examples are far from this game**, for example Portal for a match-3 game. Look for two or three close games. Prefer what their developers said.
-- For money questions, `library/market.md` shows what is common in each genre and how to filter a table of real games.
-- Never invent numbers for a real game, and never use your memory as a source.
+The table proves that a game exists, how it is tagged and how players rate it. What a game does and why needs a card or a page you opened. If you say it from memory, mark it as unchecked. Never invent numbers for a real game.
 
-## 3. Try it before you recommend it
+## 2. Answer an idea
 
-Run these in the botcrowd folder, or in a copy if it is read-only. Find the path of the `godot` program first if the command is unknown. Each takes a few seconds.
+First reply, under 300 words and without a web search:
+
+- **Two or three directions that really differ.** For each: what you see, what you do, the closest game, and the work for this person. Choose look and play together, because each limits the other.
+- **Which one you would pick**, and why.
+- **One question** that decides the most and has not been answered yet, such as who makes the art. Say what you assume without an answer.
+
+Then talk it through, one topic at a time: look, core play, growth and coming back, difficulty, earning. For each, offer two or three choices, give your pick and ask. "You decide" means decide and go on.
+
+**When the person wants the brief**, count the work first: characters, animations, places, enemies, screens. Offer the smallest version that still feels like the idea. Then write `BRIEF.md` in their project, about 900 words:
+
+- The game in one sentence, and how it differs from the closest games you found.
+- Look: rules someone can work from, with proportions, number of shades, outline, colour codes, camera, what to avoid, and where each piece of art comes from.
+- Core play: one round step by step, the controls, and starting numbers.
+- Growth, difficulty and earning, a short paragraph each.
+- First version: a list with counts, what is left out on purpose, and the first thing to build this week.
+- Open questions and how to test them, then sources. Say once which numbers are your own.
+
+## 3. Answer a single question
+
+Keep it under 600 words:
+
+1. The recommendation for this game in one or two sentences.
+2. Two to four ideas that really differ, in a table: who does it, good for, biggest risk, work to build.
+3. The concrete plan with numbers. Say which come from a source, which from a simulation and which are your own.
+4. The first small step, and the sources.
+
+## 4. Compare an existing game
+
+Read the project, choose its tags, and run `find.gd`. Say what the closest games share with it, what they have and it lacks, and what only this game has. Name at most three changes worth making. Common is not the same as good, so say why each change would help here.
+
+## 5. Try it before you recommend it
 
 - **Difficulty of a series of levels:** turn your advice into numbers and test exactly that.
   `godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=0/3`
-  Percentages are first-try wins of a regular player, times the number of levels. A `/` compares two values side by side, as `help=0/3` does here. This is an example, not a good default. Change it until few beginners leave in the first 30 levels. Differences of a few points are luck.
-- **Growth over days or close races:** `library/README.md` names the script. To use the person's own numbers, copy a model into a folder of its own, change its constants, add a small `.md` file with `title:` and `model:` between two `---` lines, and pass the folder as `cards=`.
-- **Shops:** whether paying opens a wall can be tested later on the finished game with the `botcrowd` skill. Income cannot be simulated.
-- **Everything else** has no simulation. Say so, and say what to measure with real people instead.
+  Percentages are first-try wins of a regular player, times the number of levels. A `/` compares two values side by side. This is an example, not a good default. Change it until few beginners leave in the first 30 levels. Differences of a few points are luck. It does not fit games where a loss ends the whole run.
+- **Growth over days, or close races:** `library/README.md` names the script. To use other numbers, copy a model into a folder of its own, change its constants, add a small `.md` file with `title:` and `model:` between two `---` lines, and pass the folder as `cards=`.
+- **Everything else** has no simulation. Say so, and say what to watch when real people play.
 
 The simulated players are guesses. They show which of two plans is gentler, not how many people will stay, and nothing about fun.
 
-## 4. Answer
+## 6. Build and test
 
-Keep it under about 600 words. Card sources were read already, so open one again only if a decision depends on it.
+When the person has chosen, offer to build the smallest playable piece in their project, with all numbers in one file. When it can be played, the `botcrowd` skill tests it with simulated players, the shop included. Bring what it finds back to the brief.
 
-1. The recommendation in one or two sentences, for this game. Combining ideas is fine.
-2. Two to four ideas that really differ, in a table: who does it, good for, biggest risk, work to build.
-3. The concrete plan with numbers. Say which come from a source, which from the simulation and which are your own.
-4. What the simulation showed, in one or two sentences, if you ran one.
-5. The first small step, and the sources.
-
-## 5. Build and check
-
-When the person has chosen, build the smallest playable version in their game, with all numbers in one file. Follow the project's own style. When it can be played, offer the `botcrowd` skill.
-
-Use the ideas, not the property: no names, art, text or data from the example games.
+Learn from other games, but do not copy them: no names, characters, art, music, text or data.
