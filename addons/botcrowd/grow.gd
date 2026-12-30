@@ -1,10 +1,11 @@
 extends SceneTree
 ## Plays growth models for weeks of simulated time and compares how they feel to different players.
-## godot --headless --path . --script res://addons/botcrowd/grow.gd -- cards=res://library/idle/character-progression
+## godot --headless --path . --script res://addons/botcrowd/grow.gd -- cards=res://library/idle/character-growth
 ##   days=30   n=9 players for each habit   seed=1   out=res://botcrowd_out/growth.md
 
 ## How often people open the game: [sessions a day, minutes each]. Guesses, like everything about the bots.
 const HABITS := {"quick": [1, 5], "regular": [3, 10], "devoted": [8, 15]}
+const Cards := preload("cards.gd")
 const Growth := preload("growth.gd")   # by path, so that it also works before the first import
 const STEP := 10.0   # seconds of play between two looks at the shop
 const DAY := 86400.0
@@ -13,11 +14,7 @@ func _initialize() -> void:
 	quit(_run())
 
 func _run() -> int:
-	var o := {"cards": "res://library/idle/character-progression", "days": "30", "n": "9", "seed": "1", "out": "res://botcrowd_out/growth.md"}
-	for arg in OS.get_cmdline_user_args():
-		var kv := arg.split("=", true, 1)
-		if kv.size() == 2:
-			o[kv[0]] = kv[1]
+	var o := Cards.options({"cards": "res://library/idle/character-growth", "days": "30", "n": "9", "seed": "1", "out": "res://botcrowd_out/growth.md"})
 	var days := int(o.days)
 	var n := int(o.n)
 	if days < 7 or n < 1:
@@ -27,18 +24,11 @@ func _run() -> int:
 		"%d simulated players for each habit. Quick: once a day for 5 minutes. Regular: 3 times for 10 minutes. Devoted: 8 times for 15 minutes." % n, "",
 		"| Model | Habit | Growth done by day 1 | by day 7 | Highlights a day, week 1 | last week | Visits with nothing to do | Growth compared with devoted |",
 		"|---|---|---|---|---|---|---|---|"]
-	var found := 0
-	for file in DirAccess.get_files_at(o.cards):
-		if file.get_extension() != "md":
-			continue
-		var card := _front_matter(o.cards.path_join(file))
-		if not card.has("model"):
-			continue
-		var script: GDScript = load(o.cards.path_join(card.model))
-		if script == null or not script.can_instantiate():
-			printerr("BOTCROWD cannot load the model of ", file)
-			return 1
-		found += 1
+	var cards := Cards.models(o.cards)
+	if cards.is_empty():
+		return 1
+	for card in cards:
+		var script: GDScript = card.script
 		var rows := {}
 		for habit: String in HABITS:
 			var all: Array[Dictionary] = []
@@ -48,22 +38,13 @@ func _run() -> int:
 					break   # nothing random in this model
 			rows[habit] = {}
 			for key: String in all[0]:
-				rows[habit][key] = _median(all.map(func(r: Dictionary) -> float: return r[key]))
+				rows[habit][key] = Cards.median(all.map(func(r: Dictionary) -> float: return r[key]))
 		for habit: String in HABITS:
 			var r: Dictionary = rows[habit]
-			lines.append("| %s | %s | %.0f%% | %.0f%% | %.1f | %.1f | %.0f%% | %.0f%% |" % [card.get("title", file), habit,
+			lines.append("| %s | %s | %.0f%% | %.0f%% | %.1f | %.1f | %.0f%% | %.0f%% |" % [card.title, habit,
 				r.day1 * 100, r.day7 * 100, r.early, r.late, r.empty * 100, 100 * r.total / maxf(rows.devoted.total, 0.001)])
-	if found == 0:
-		printerr("BOTCROWD no cards with a model in ", o.cards)
-		return 1
 	lines += ["", "Growth is counted in doublings of power, and medians are shown. The habits and most numbers inside the models are guesses, so this shows the shape of each idea, not how a finished game will do. Put your own numbers in the models and run it again."]
-	var out := ProjectSettings.globalize_path(o.out)
-	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
-	FileAccess.open(out.get_base_dir().path_join(".gdignore"), FileAccess.WRITE).close()
-	var f := FileAccess.open(out, FileAccess.WRITE)
-	f.store_string("\n".join(lines) + "\n")
-	f.close()
-	print("\n".join(lines))
+	Cards.write(o.out, lines)
 	return 0
 
 ## One player, from the first launch to the last day.
@@ -117,17 +98,3 @@ func _spend(m: Growth) -> int:
 
 func _doublings(m: Growth) -> float:
 	return log(maxf(m.power(), 1e-9)) / log(2.0)
-
-func _median(values: Array) -> float:
-	values.sort()
-	return (values[(values.size() - 1) / 2] + values[values.size() / 2]) / 2.0
-
-func _front_matter(path: String) -> Dictionary:
-	var parts := FileAccess.get_file_as_string(path).replace("\r", "").split("---\n")
-	var d := {}
-	if parts.size() > 2:
-		for line in parts[1].split("\n"):
-			var kv := line.split(": ", true, 1)
-			if kv.size() == 2:
-				d[kv[0].strip_edges()] = kv[1].strip_edges()
-	return d
