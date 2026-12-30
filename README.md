@@ -161,7 +161,7 @@ You do not need levels, or even a clear idea, to start. Tell Claude what you hav
 
 It answers with directions that really differ, talks them through with you and writes a brief when you are ready. It works from three things:
 
-- **[12,591 games](library/README.md#find-games-like-yours)** with their ratings and tags, searched on your computer in about a second. They include small games that a small team can learn from:
+- **[12,591 games](library/README.md#find-games-like-yours)** with their ratings and tags, plus 6,775 phone games with prices and ads, searched on your computer in about a second. They include small games that a small team can learn from:
 
   | `find.gd -- like="Papers, Please"` | Year | Positive | Shares |
   |---|---|---|---|
