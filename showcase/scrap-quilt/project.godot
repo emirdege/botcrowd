@@ -1,0 +1,16 @@
+config_version=5
+[application]
+config/name="Scrap Quilt"
+run/main_scene="res://quilt.tscn"
+config/features=PackedStringArray("4.7")
+boot_splash/bg_color=Color(0.902, 0.863, 0.792, 1)
+boot_splash/show_image=false
+[display]
+window/size/viewport_width=540
+window/size/viewport_height=960
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+[rendering]
+renderer/rendering_method="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
