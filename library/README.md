@@ -22,6 +22,17 @@ How existing games answered design questions, by kind of game. Every card names 
 
 A question often fits another category too. How a racing car improves is close to how an idle character grows.
 
+## Professional terms and directions
+
+- [craft.md](craft.md) goes from what people say, such as "my punch has no force", to the professional term, a value to start with and a check.
+- `directions.tsv` holds 41 directions with their rules: 27 looks, 8 ways to move and 6 ways to touch. This picks some that fit a mood and differ from each other:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/directions.gd -- kind=look mood="cozy,folk" art=shapes
+```
+
+The directions are our own recipes. The terms are common ones, most of the values are starting points to change by playing.
+
 ## Find games like yours
 
 `games.tsv` holds 12,591 games with their year, rating, number of reviews and up to 15 tags that players gave them. `phone_games.tsv` holds 6,775 phone games with their App Store ratings, price, ads and purchases, but no tags. `find.gd` searches both without a network, in about a second:
