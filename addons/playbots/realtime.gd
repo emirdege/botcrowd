@@ -1,6 +1,8 @@
 extends SceneTree
 ## godot --headless --fixed-fps 60 --path GAME --script addons/playbots/realtime.gd -- adapter=res://x.gd n=5 losses=8 worker=0 workers=3 out=/tmp/r.jsonl
-## Every persona plays every level n times on the game's real scene. --fixed-fps makes it run as fast as the CPU can.
+## sweep: every persona plays every level n times on the game's real scene.
+## journey: n new players per persona (and spending type, if the game sells something) go through the levels in order.
+## --fixed-fps makes it run as fast as the CPU can.
 
 const STUCK_AFTER := 20.0   # simulated seconds without progress
 
@@ -18,7 +20,7 @@ class ErrorCounter extends Logger:
 		lock.unlock()
 
 var a: PlaybotRealtimeAdapter
-var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://playbots.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert"}
+var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://playbots.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big"}
 var jobs: Array = []
 var job: Dictionary = {}
 var f: FileAccess
@@ -40,6 +42,9 @@ var best := 0.0
 var best_at := 0.0
 var attempts := 0
 var played := 0.0
+var journey := false
+var last := 0
+var wallet: PlaybotSpender
 var t0 := 0
 
 func _initialize() -> void:
@@ -53,14 +58,25 @@ func _initialize() -> void:
 	a = load(o.adapter).new()
 	a.tree = self
 	root.add_child(a.start_game())
-	var last := int(o.to) if int(o.to) > 0 else a.level_count()
+	last = int(o.to) if int(o.to) > 0 else a.level_count()
+	journey = o.mode == "journey"
 	var k := 0
-	for level in range(int(o.from), last):
+	if journey:
+		a.new_player(rng)
+		var kinds: PackedStringArray = o.spenders.split(",") if a.economy() else PackedStringArray([""])
 		for persona: String in o.personas.split(","):
 			for i in int(o.n):
-				if k % int(o.workers) == int(o.worker):
-					jobs.append({"level": level, "persona": persona, "player": i})
-				k += 1
+				for kind in kinds:
+					if k % int(o.workers) == int(o.worker):
+						jobs.append({"level": int(o.from), "persona": persona, "player": i, "spender": kind, "new": true})
+					k += 1
+	else:
+		for level in range(int(o.from), last):
+			for persona: String in o.personas.split(","):
+				for i in int(o.n):
+					if k % int(o.workers) == int(o.worker):
+						jobs.append({"level": level, "persona": persona, "player": i})
+					k += 1
 	f = FileAccess.open(o.out, FileAccess.WRITE)
 	t0 = Time.get_ticks_msec()
 
@@ -78,6 +94,17 @@ func _process(delta: float) -> bool:
 		seed(rng.randi())   # the game's own random numbers repeat too
 		boldness = p.boldness
 		losses = 0
+		if job.get("new", false):
+			wallet = null
+			a.new_player(rng)
+			if job.spender != "":
+				# Same luck for every spending type, so that money is the only difference between them.
+				var luck := RandomNumberGenerator.new()
+				luck.seed = rng.seed + 1
+				wallet = PlaybotSpender.new(a.economy(), job.spender, luck)
+		if wallet:
+			wallet.start_level()
+			wallet.browse()
 		a.begin_level(job.level, rng)
 		last_state = ""
 	clock += delta
@@ -88,8 +115,10 @@ func _process(delta: float) -> bool:
 			played += in_state
 			_log(s)
 			if s == "won" or losses >= int(o.losses):
-				job = {}
+				_next(s == "won")
 				return false
+			if wallet and losses >= 3:
+				wallet.want("power", clampf(float(losses) / int(o.losses), 0.2, 1.0))
 		if s != "playing":
 			a.release()   # a finger left down would make the next press do nothing
 		last_state = s
@@ -114,6 +143,14 @@ func _process(delta: float) -> bool:
 		_log("frozen in " + s)
 		job = {}
 	return false
+
+## The same player goes on to the next level, or the job is over.
+func _next(won: bool) -> void:
+	if journey and job.level + 1 < last and (won or not a.must_win()):
+		job.level += 1
+		job.new = false
+		jobs.push_front(job)
+	job = {}
 
 func _play(delta: float) -> void:
 	seen.append(a.sense())
@@ -168,6 +205,13 @@ func _log(result: String) -> void:
 	attempts += 1
 	var r := {"persona": job.persona, "player": job.player, "level": job.level, "name": a.level_name(job.level), "attempt": losses + 1, "result": result, "progress": snappedf(a.progress(), 0.001), "sim_seconds": snappedf(in_state, 0.01)}
 	r.merge(a.outcome())
+	if wallet:
+		r["spender"] = job.spender
+		r.merge(wallet.facts())
+		wallet.log_ = []
+		wallet.missed = {}
+	if journey and result != "won" and losses + 1 >= int(o.losses) and a.must_win():
+		r["quit"] = "too_many_losses"
 	if errors.count > 0:
 		r["errors"] = errors.count
 		r["first_error"] = errors.first

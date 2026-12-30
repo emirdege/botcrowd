@@ -61,3 +61,37 @@ func retry(t: float) -> void:
 		release()
 
 func walls() -> Array: return game.LEVELS[game.level][1]
+
+# ---- only for mode=journey: what the game sells ----
+func new_player(_rng: RandomNumberGenerator) -> void: game.new_save()
+
+func economy() -> PlaybotEconomy:
+	var e := Shop.new()
+	e.game = game
+	return e
+
+class Shop extends PlaybotEconomy:
+	var game: Node
+	var ad_level := -1       # one ad for each level
+
+	func coins() -> int: return game.coins
+
+	func offers() -> Array[Dictionary]:
+		var l: Array[Dictionary] = [
+			{"id": "shield", "pay": "coins", "price": game.SHIELD_PRICE, "helps": "power"},
+			{"id": "pack_100", "pay": "money", "price": 0.99, "helps": "coins", "gives": 100},
+			{"id": "pack_600", "pay": "money", "price": 4.99, "helps": "coins", "gives": 600},
+		]
+		if ad_level != game.level:
+			l.append({"id": "shield_ad", "pay": "ad", "helps": "power"})
+		return l
+
+	func buy(id: String) -> bool:
+		match id:
+			"shield": return game.buy_shield()
+			"pack_100": game.coins += 100
+			"pack_600": game.coins += 600
+			"shield_ad":
+				ad_level = game.level
+				game.shields += 1
+		return true

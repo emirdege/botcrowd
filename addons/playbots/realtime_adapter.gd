@@ -33,6 +33,14 @@ func outcome() -> Dictionary: return {}
 ## Called every frame after a loss until the state leaves "lost".
 func retry(_t: float) -> void: pass
 
+# ---- only for mode=journey ----
+## New player with an empty save, before the first level.
+func new_player(_rng: RandomNumberGenerator) -> void: pass
+## What this game sells, or null if nothing. Called after new_player(). See economy.gd.
+func economy() -> PlaybotEconomy: return null
+## false if players may go on to the next level without winning this one.
+func must_win() -> bool: return true
+
 # ---- input helpers ----
 var _down := false
 var _at := Vector2.ZERO
