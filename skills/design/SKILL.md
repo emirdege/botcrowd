@@ -17,7 +17,7 @@ This works the same way for every kind of game. Do it before you answer; it take
 2. **Find games to compare with.** Turn the first three into tags, or start from a game the person named:
    `godot --headless --path . --script res://addons/botcrowd/find.gd -- tags="Pixel Graphics,Horror" any="Puzzle,Atmospheric"`
    `godot --headless --path . --script res://addons/botcrowd/find.gd -- like="Vampire Survivors"`
-   Look at the smaller games too. They show what a small team can finish.
+   Look at the smaller games too. They show what a small team can finish. For a phone game, look again with `phone=1`. The table has no phone-only, new or very small games.
 3. **Read the cards that fit.** `library/README.md` lists them by question. A card from another genre often answers the same question. For money, `library/market.md` shows what is common on phones.
 4. **Search the web** only for what is still missing, or when a decision depends on it.
 
@@ -33,13 +33,13 @@ First reply, under 300 words and without a web search:
 
 Then talk it through, one topic at a time: look, core play, growth and coming back, difficulty, earning. For each, offer two or three choices, give your pick and ask. "You decide" means decide and go on.
 
-**When the person wants the brief**, count the work first: characters, animations, places, enemies, screens. Offer the smallest version that still feels like the idea. Then write `BRIEF.md` in their project, about 900 words:
+**When the person wants the brief**, first search the web once for close rivals that are new or announced, and say how this game differs. Then count the work: characters, animations, places, enemies, screens. Offer the smallest version that still feels like the idea. Then write `BRIEF.md` in their project, about 900 words:
 
 - The game in one sentence, and how it differs from the closest games you found.
 - Look: rules someone can work from, with proportions, number of shades, outline, colour codes, camera, what to avoid, and where each piece of art comes from.
 - Core play: one round step by step, the controls, and starting numbers.
 - Growth, difficulty and earning, a short paragraph each.
-- First version: a list with counts, what is left out on purpose, and the first thing to build this week.
+- First version: a list with counts, what is left out on purpose, and the first thing to build this week. If there is a deadline, add what must be done by when.
 - Open questions and how to test them, then sources. Say once which numbers are your own.
 
 ## 3. Answer a single question
@@ -53,7 +53,9 @@ Keep it under 600 words:
 
 ## 4. Compare an existing game
 
-Read the project, choose its tags, and run `find.gd`. Say what the closest games share with it, what they have and it lacks, and what only this game has. Name at most three changes worth making. Common is not the same as good, so say why each change would help here.
+Keep it under 700 words. Read the project, choose its tags, and run `find.gd`. If the game is made with Godot and has a `botcrowd_adapter.gd`, let the simulated players play it first, as the `botcrowd` skill describes. If it has none, offer to write one, because what players run into matters more than what other games have.
+
+Begin with the most important change. Then say what the closest games share with it, what they have and it lacks, and what only this game has. Name at most three changes worth making. Common is not the same as good, so say why each change would help here.
 
 ## 5. Try it before you recommend it
 
@@ -61,12 +63,13 @@ Read the project, choose its tags, and run `find.gd`. Say what the closest games
   `godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=0/3`
   Percentages are first-try wins of a regular player, times the number of levels. A `/` compares two values side by side. This is an example, not a good default. Change it until few beginners leave in the first 30 levels. Differences of a few points are luck. It does not fit games where a loss ends the whole run.
 - **Growth over days, or close races:** `library/README.md` names the script. To use other numbers, copy a model into a folder of its own, change its constants, add a small `.md` file with `title:` and `model:` between two `---` lines, and pass the folder as `cards=`.
+- **A game that already runs:** the `botcrowd` skill plays the real thing, the shop included.
 - **Everything else** has no simulation. Say so, and say what to watch when real people play.
 
 The simulated players are guesses. They show which of two plans is gentler, not how many people will stay, and nothing about fun.
 
 ## 6. Build and test
 
-When the person has chosen, offer to build the smallest playable piece in their project, with all numbers in one file. When it can be played, the `botcrowd` skill tests it with simulated players, the shop included. Bring what it finds back to the brief.
+When the person has chosen, offer to build the smallest playable piece in their project, with all numbers in one file. When it can be played, test it with the `botcrowd` skill. Bring what it finds back to the brief.
 
 Learn from other games, but do not copy them: no names, characters, art, music, text or data.
