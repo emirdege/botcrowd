@@ -91,6 +91,8 @@ func _run() -> int:
 			if shown < 6 and ("ERROR" in line or "BOTCROWD no levels" in line or line.strip_edges().begins_with("at:")):
 				printerr("  ", line.strip_edges())
 				shown += 1
+		if "\"Botcrowd" in FileAccess.get_file_as_string(out.path_join("worker_0.log")):
+			printerr("BOTCROWD Godot does not know the new classes yet. Run this once, then try again: godot --headless --path . --import")
 		return 1
 	print(written)
 	return 1 if unfinished else 0
