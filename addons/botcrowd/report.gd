@@ -12,7 +12,7 @@ static func write(dir: String, run: Dictionary) -> String:
 				if v is Dictionary:
 					rows.append(v)
 	if rows.is_empty():
-		return "BOTCROWD no results. Look at %s" % dir.path_join("worker_0.log")
+		return ""
 	var realtime: bool = rows[0].has("attempt")
 	var personas: Array = []
 	var levels := {}
@@ -232,7 +232,7 @@ static func _rank(p: String) -> int:
 	return i if i >= 0 else 99
 
 static func _title(t: Dictionary) -> String:
-	return "Level %d" % (t.level + 1) + (" (%s)" % t.name if t.name != "" else "")
+	return "Level %d" % (t.level + 1) + ("" if t.name in ["", str(t.level), str(t.level + 1), "Level %d" % (t.level + 1)] else " (%s)" % t.name)
 
 static func _passed(t: Dictionary, p: String) -> String:
 	return "%d/%d" % [t.passed[p], t.players[p].size()] if t.players.has(p) else "-"
