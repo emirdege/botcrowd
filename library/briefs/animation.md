@@ -23,6 +23,7 @@ Write down what the player can do and what can happen to the figure, and give ea
 | Jump | Leaves on the first frame | Stretch while rising, tuck at the top. The squat belongs into the landing |
 | Attack of the player | Contact within 0.1-0.2 s | Short back swing, fast through, **hold 2-3 frames at the contact**, then recover |
 | Attack of an enemy | Contact after `reaction` + 0.1 s or later | The warning is a pose with another silhouette, not only a colour |
+| Aim of an enemy | Stands still from `reaction` + 0.1 s before the contact, better 0.6 s on a phone | A warning that follows the player until just before the hit is no warning |
 | Hurt | 0.15-0.3 | The first frame is the farthest one |
 | Tile or card | 0.12-0.2 to move, 0.08 to land | Squash 10% on landing, neighbours answer 1 frame later |
 
@@ -35,8 +36,9 @@ Write down what the player can do and what can happen to the figure, and give ea
 - **It plays once and stops.** The name in Blender ends in `-loop` ([docs](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/node_type_customization.html)). Godot repeats it and removes the ending from the name.
 - **Only one clip arrives.** Each action needs its own NLA track, and the export mode has to be `NLA_TRACKS` or `ACTIONS`.
 - **The hit does not match the picture.** Say which bone is where at the contact. A bone at the tip of the weapon makes it exact.
+- **What is thrown appears next to the hand.** Start it at the position of the hand bone, in the frame in which the hand opens, after a back swing that can be seen from the camera of the game.
 - **Everything moves at once** and looks like a puppet. Shift the followers by 1-3 frames.
 
 ## Fields
 
-`for` (id of the character), `file` only if the clips are not in the file of the character, `feet` (bones, if they are not called foot), and `clips`, each with `name` (without `-loop`), `seconds`, `loop`, `speed` (only for moving on the ground), `events` {name: seconds}, `reach` {`bone`, `distance` in front of the origin}, `travels`: true for root motion. 2D: `row`, `frames`.
+`for` (id of the character), `file` only if the clips are not in the file of the character, `feet` (bones, if they are not called foot), and `clips`, each with `name` (without `-loop`), `seconds`, `loop`, `speed` (only for moving on the ground), `events` {name: seconds; `contact` is the hit, `aim` the moment the target no longer follows the player}, `reach` {`bone`, `distance` in front of the origin}, `travels`: true for root motion. 2D: `row`, `frames`.

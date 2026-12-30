@@ -5,7 +5,7 @@ extends SceneTree
 ##   only=hero             look at one brief and what belongs to it
 ##   pictures=yes          also take pictures of every 3D model and of the poses in its clips. Needs a window (without --headless)
 ##   out=                  folder for the results (default: botcrowd_out in the project)
-## Every brief holds one ```json block, which is all that this reads. library/briefs/README.md explains the fields.
+## Every asset has one ```json block, which is all that this reads. Small ones can share a file. library/briefs/README.md explains the fields.
 ## A PROBLEM breaks the game or contradicts another brief. A note is something to look at. Ends with exit code 1 if there are problems.
 
 const Files := preload("brief_files.gd")
@@ -15,7 +15,7 @@ const KINDS := ["character", "animation", "prop", "map", "screen", "effect", "so
 const VIEWS := ["side", "top", "third", "first", "board"]
 ## What each kind can say. Anything else is reported, because a typing mistake would switch off a check.
 const FIELDS := {
-	"all": ["id", "kind", "file", "source", "licence", "colours", "dimension"],
+	"all": ["id", "kind", "file", "source", "licence", "colours", "dimension", "picture"],
 	"character": ["role", "height", "width", "triangles", "materials", "texture", "bones", "origin", "clips", "feet", "frame", "columns", "scale", "parts"],
 	"animation": ["for", "clips", "feet", "frame", "columns", "scale"],
 	"prop": ["size", "height", "triangles", "materials", "texture", "bones", "origin", "collision", "parts", "clips", "scale"],
@@ -54,6 +54,7 @@ func _run() -> void:
 	for id: String in items:
 		if _wanted(items[id]):
 			await files.check(items[id], _owner(items[id]))
+			_reference(items[id], out)
 	if o.pictures == "yes":
 		if DisplayServer.get_name() == "headless":
 			print("BOTCROWD no pictures: leave out --headless for them. On Linux without a screen, put xvfb-run -a in front")
@@ -74,6 +75,21 @@ func _wanted(item: Dictionary) -> bool:
 ## Animations belong to a character, and are often in its file.
 func _owner(item: Dictionary) -> Dictionary:
 	return items[item.spec["for"]] if item.kind == "animation" and items.has(item.spec.get("for", "")) else item
+
+## The picture that shows how it is meant to look goes onto the page before anything is delivered.
+func _reference(item: Dictionary, out: String) -> void:
+	var path := str(item.spec.get("picture", ""))
+	if path == "":
+		return
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty():
+		Files.note(item, "problem", "the picture %s is not there" % path)
+		return
+	var name_ := "%s_picture.%s" % [item.id, path.get_extension()]
+	var file := FileAccess.open(out.path_join(name_), FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+	item.pictures.append(name_)
 
 # ---- reading ----
 
@@ -102,11 +118,14 @@ func _folder(path: String) -> void:
 
 func _brief(path: String) -> void:
 	var text := FileAccess.get_file_as_string(path)
-	var block := RegEx.create_from_string("(?s)```json\\s*\\n(.*?)```").search(text)
-	if block == null:
-		return   # a page of notes
+	var from := 0
+	for block in RegEx.create_from_string("(?s)```json\\s*\\n(.*?)```").search_all(text):   # none: a page of notes
+		_block(path, block.get_string(1), text.substr(from, block.get_start() - from))
+		from = block.get_end()
+
+func _block(path: String, block: String, before: String) -> void:
 	var json := JSON.new()
-	if json.parse(block.get_string(1)) != OK or not json.data is Dictionary:
+	if json.parse(block) != OK or not json.data is Dictionary:
 		general.append(["problem", "%s: the json block cannot be read, line %d of the block: %s" % [path, json.get_error_line() + 1, json.get_error_message()]])
 		return
 	var spec: Dictionary = json.data
@@ -117,14 +136,14 @@ func _brief(path: String) -> void:
 	elif items.has(id):
 		general.append(["problem", "%s: the id %s is already used by %s" % [path, id, items[id].path]])
 	else:
-		items[id] = {"id": id, "kind": kind, "path": path, "spec": spec, "found": [], "measured": {}, "pictures": [], "about": _about(text)}
+		items[id] = {"id": id, "kind": kind, "path": path, "spec": spec, "found": [], "measured": {}, "pictures": [], "about": _about(before)}
 
-## The first words under the title, if they are not the json block already.
+## The first words under the title that belongs to this block.
 func _about(text: String) -> String:
 	for line in text.replace("**", "").split("\n"):
 		if line.begins_with("#") or line.strip_edges() == "":
 			continue
-		return "" if line.begins_with("```") else line.trim_prefix("- ")
+		return line.trim_prefix("- ")
 	return ""
 
 # ---- what follows from the numbers ----
@@ -251,6 +270,9 @@ func _character(item: Dictionary, d: Dictionary) -> void:
 		var contact := Files.num(Files.of(clip, "events"), "contact", -1)
 		if contact >= 0 and item.spec.get("role", "") == "enemy" and contact < d.telegraph[0]:
 			Files.note(item, "problem", "%s hits after %.2f s. A player needs %.2f s to see it and answer" % [clip.name, contact, d.telegraph[0]])
+		var aim := Files.num(Files.of(clip, "events"), "aim", -1)
+		if aim >= 0 and contact >= 0 and item.spec.get("role", "") == "enemy" and contact >= d.telegraph[0] and contact - aim < d.telegraph[0]:
+			Files.note(item, "problem", "%s stops following the player only %.2f s before it hits. A player needs %.2f s to get away" % [clip.name, contact - aim, d.telegraph[0]])
 		if contact > 0.2 and item.spec.get("role", "") == "player":
 			Files.note(item, "note", "%s hits %.2f s after the button. Above about 0.2 s it feels late, unless that weight is wanted" % [clip.name, contact])
 		var height := Files.num(item.spec, "height")
