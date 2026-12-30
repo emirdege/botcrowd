@@ -1,0 +1,26 @@
+class_name PlaybotAdapter
+extends RefCounted
+## Connects one game to the bots. Claude writes a subclass of this for each game.
+## This version fits games where a player plans moves and then commits (puzzles, turn based).
+
+## true in sweep mode: give no starting stock of hints, so levels are compared fairly.
+var practice := false
+
+## New player, clean save. Must not touch the real save file or the network.
+func new_player(_rng: RandomNumberGenerator) -> void: pass
+func level_count() -> int: return 0
+func begin_level(_level: int) -> void: pass
+## Every move the player could put in the plan. "advanced": true marks moves beginners overlook.
+func moves() -> Array[Dictionary]: return []
+func max_moves() -> int: return 1
+## How solved the plan looks, 0..1. 1.0 means the rules say it wins.
+func judge(_plan: Array[int]) -> float: return 0.0
+## Plays the plan with the real game code: {"won", "reason", "seconds", "issue"}
+func commit(_plan: Array[int]) -> Dictionary: return {}
+## Free or paid hint; returns the corrected plan, or null if none is available.
+func hint(_plan: Array[int]) -> Variant: return null
+## Which moves of the plan the hint confirmed as right; the bot will not change them.
+func trusted_after_hint(plan: Array[int]) -> Array[int]: return plan
+## Seconds the player must wait before the next attempt (lives, energy). 0 = can play.
+func blocked_for() -> float: return 0.0
+func pass_time(_seconds: float) -> void: pass
