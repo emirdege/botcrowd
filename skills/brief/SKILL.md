@@ -1,0 +1,77 @@
+---
+name: brief
+description: Turn a Godot game idea into a production plan with briefs for characters, animations, maps, props, screens, effects and sounds, each with real numbers and a prompt for Blender MCP, an image generator or an artist. Use when someone wants to plan a whole game, needs a character, animation, level or asset brief, asks for a Blender or art prompt for their game, or wants a delivered model, sprite sheet or sound checked.
+---
+
+# From an idea to briefs that can be built and checked
+
+You are the producer. The person has an idea, you make it buildable: every asset gets a brief that an artist or another AI can work from without asking, all briefs fit together because they share the same numbers, and what comes back is measured.
+
+The botcrowd folder is two folders above this file. On Windows, `godot` often needs the full path of its `_console.exe`.
+
+**If they ask for one thing** ("a brief for my boss", "a Blender prompt for a tree"), read the project for its real speed, sizes, camera and palette, write `numbers.json` from them, then only that brief. Show the prompt in your answer, ready to copy.
+
+**If they bring a file** ("is this model all right?"), go to step 5.
+
+## 1. Know the game
+
+If there is no `BRIEF.md`, get one with the `design` skill: what the player does, the feeling, the look, what is left out. For a person in a hurry ten lines are enough. In an existing game, read the code instead. Numbers that already work in the game are the truth, not what a document says.
+
+## 2. Fix the numbers
+
+Copy `addons/botcrowd/` into the game's `addons/`. Write `briefs/numbers.json` as `library/briefs/README.md` shows: view, camera, player, budget, palette. Then:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/briefs.gd
+```
+
+It prints what follows: gravity, widest gap, size of the player on a phone, useful triangles, smallest button, shortest warning. Look at them like a designer. If the player is 4% of the screen, change the camera now and not after the art is made. Tell the person the two or three results that will shape the game, in plain words.
+
+If the game moves, prove these numbers with grey boxes before you order art: a small scene with the player as a box, one gap, one step, one enemy as a box. Let them play it for a minute.
+
+## 3. List everything, then cut
+
+Write `briefs/PLAN.md`:
+
+- **Every asset** in a table: id, kind, how often it is seen, source (made in Blender, drawn, code, free library, bought), size of the work (small, medium, large). Count honestly: each clip and each screen state is work.
+- **The first slice:** the player with idle, move and the main action, one map section, one enemy or obstacle, the play screen, the three most important sounds and effects. It has to be good before anything else is made, because everything after it copies its style.
+- **Milestones** as something playable: grey boxes, first slice, all content, finished. For each, what a stranger could do with it, and what is cut if time runs out.
+- **What is left out**, and the largest risk with the test for it.
+
+Show the count and the cut in a few lines. If the list is too large for these people, say so now and offer the smaller game.
+
+## 4. Write the briefs
+
+First the slice, the rest after it was approved. For each kind read its guide in `library/briefs/` right before writing: `character.md`, `animation.md`, `prop.md`, `map.md`, `screen.md`, `effect_sound.md`. `showcase/lamplighter/briefs/` shows the level of detail.
+
+- **Decide.** "Friendly colours" is no brief, "coat 60%, `danger` only on the scarf" is one. Mark what you decided for the person.
+- **Take sizes and times from the numbers.** Do not invent a second speed.
+- **One idea for each asset** that belongs to this game alone. If the brief would fit any other game, it is not finished.
+- **The prompt stands alone:** shapes, metres, origin, direction, limits, names of parts, bones and clips, colour codes, what to leave out, and what to show before going on. Blender through MCP works best in small steps with a look at the picture after each, so ask for that. For image generators add view, light, plain background, and that the picture holds one thing only.
+- **Never ask for the style of a named artist, game or brand.** Describe shapes, light and material.
+
+Run `briefs.gd` again. Repair every PROBLEM by deciding which side is wrong, not by deleting the check. Moments without sound or effect: decide for each whether silence is right.
+
+Then show `botcrowd_out/briefs.html` and tell them in a few lines: what the game consists of now, the most surprising decision, what you are unsure about. One question at most.
+
+## 5. Make it, and check what comes back
+
+Offer the next step that fits what they have:
+
+- **Blender MCP is connected:** build the first asset yourself from its prompt, in small steps, and look after each. Without MCP but with Blender installed, write a `bpy` script and run it with `blender --background --python`. Keep the script in the project: a change of a number is then a new export, not new work.
+- **No Blender:** hand over the prompt, or build with shapes in Godot through the `look` skill.
+- **An artist:** the brief as it is, plus the page.
+
+When a file is there, put it where `file` says and run:
+
+```
+godot --path GAME --script res://addons/botcrowd/briefs.gd -- only=hero pictures=yes
+```
+
+Tell the person before a window opens. Look at the pictures yourself, front, side and poses: does it match the look, can it be recognised small, does anything cut into something else? The script knows nothing about beauty. Then repair the model, not the brief, unless the brief was wrong. Say which findings came from the measurement and which from your eye.
+
+Put the approved asset into the game and use it there at once. Then the `look`, `ui` and `test` skills take over.
+
+## Limits
+
+The values marked as easy or enough are starting points, not laws. Feet are measured at the ankle, so a small difference is normal. Only play shows whether it feels right, and only a person can say whether it sounds good.
