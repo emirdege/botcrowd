@@ -10,13 +10,14 @@ const AGAIN := 0.5         # a loss at the same spot as the last one hurts this 
 const FURTHER := 0.5       # a loss further on than ever before hurts this much less
 const LEAVE := 5.0         # below this the player would leave
 const EASY := 4.0          # every level won at the first try after the third in a row costs this much
-const RULES := "Every player starts at %d of 100. A level won gives %d points, and %d more after three losses. A loss costs 65 points divided by the patience of the player: 9 losses for a novice, 4 for an impatient one, 25 for an expert. It costs half as much again at the same spot as the last loss, and half as much if the player got further than ever. From the fourth level in a row won at the first try, each costs %d for boredom. Below %d the player would leave. The rules are our own guess. Compare moods, do not read them as real feelings." % [START, WIN, RELIEF, EASY, LEAVE]
-const WHY := {"unseen": "never saw it coming", "late": "saw it when it was already too late", "trapped": "got into a place without a way out", "slip": "knew the way out, but the hand was not exact"}
+const STUCK := 20.0        # an attempt that neither ends nor goes on
+const RULES := "Every player starts at %d of 100. A level won gives %d points, and %d more after three losses. A loss costs 65 points divided by the patience of the player: 9 losses for a novice, 4 for an impatient one, 25 for an expert. It costs half as much again at the same spot as the losses before it. Otherwise, from the second loss on, it costs half as much if the player got further than ever. An attempt that never ends costs %d. A long row of levels won at the first try gives nothing any more: from the fourth on, each costs %d for boredom. Below %d the player would leave, and the diary ends there, although the test itself went on. The rules are our own guess. Compare moods, do not read them as real feelings."
+const WHY := {"unseen": "never saw it coming", "late": "saw it when it was already too late", "trapped": "got into a place without a way out", "slip": "still had a way out, but did not make it"}
 const HELP := {
 	"unseen": "Show the danger earlier, or give it a sound.",
 	"late": "Show it earlier, slow down before it or make more room. If experts lose here too, check that it can be passed at all.",
 	"trapped": "The mistake was made before this spot. Look at what leads into it.",
-	"slip": "Make the gap wider or the controls softer.",
+	"slip": "Make the gap wider or the controls softer. If experts lose this way too, check the adapter.",
 }
 const COLOR := {"unseen": "#8b5cf6", "late": "#e5484d", "trapped": "#f59e0b", "slip": "#3b82f6"}
 
@@ -52,13 +53,14 @@ static func write(rows: Array, realtime: bool, journey: bool, order: Array, titl
 			var was := ""
 			if then.has(one.id) and then[one.id].levels.has(l):
 				was = _face(then[one.id].levels[l].mood, then[one.id].levels[l].losses, "before: %s, %s" % [one.name, title.call(l)]) + "<span>→</span>"
-			crowd += "<td>%s</td>" % ("<a href='#p%d'>%s%s</a>" % [i, was, _face(one.levels[l].mood, one.levels[l].losses, "%s, %s" % [one.name, title.call(l)])] if one.levels.has(l) else "")
+			var now := _face(one.levels[l].mood, one.levels[l].losses, "%s, %s" % [one.name, title.call(l)]) if one.levels.has(l) else "<b title='did not get here this time'>–</b>" if was != "" else ""
+			crowd += "<td>%s</td>" % ("<a href='#p%d'>%s%s</a>" % [i, was, now] if now != "" else "")
 		var end := "left at %s" % title.call(one.left) if one.left >= 0 else "stayed"
 		if not journey:
 			end = ("%d → " % _sum(then[one.id]) if then.has(one.id) else "") + str(_sum(one))
 		crowd += "<td>%s</td></tr>" % end.xml_escape()
 	crowd += "</tbody></table></div>"
-	html += "<h2>Diaries</h2><p>Written by fixed rules from what was measured. %s</p>" % RULES
+	html += "<h2>Diaries</h2><p>Written by fixed rules from what was measured, for up to 8 players of each kind. %s</p>" % (RULES % [START, WIN, RELIEF, STUCK, EASY, LEAVE])
 	for i in people.size():
 		var one: Dictionary = people[i]
 		html += "<details id=p%d><summary>%s<b>%s</b> <span class=who>%s</span>%s<span>%s</span></summary><ol>" % [i, _face(one.mood, 0, one.name), one.name, one.kind, _curve(one.curve), _short(one, title, journey).xml_escape()]
@@ -133,7 +135,7 @@ static func _live(one: Dictionary, realtime: bool, journey: bool) -> void:
 	var level := -1
 	var losses := 0
 	var best := 0.0
-	var before := -1.0
+	var spot := -1.0          # where the losses at the same place began
 	var same := 1
 	var last_reason := ""
 	one.events = []
@@ -153,7 +155,7 @@ static func _live(one: Dictionary, realtime: bool, journey: bool) -> void:
 				one.curve.append(mood)
 			losses = 0
 			best = 0.0
-			before = -1.0
+			spot = -1.0
 			same = 1
 			last_reason = ""
 		var thought := ""
@@ -167,7 +169,7 @@ static func _live(one: Dictionary, realtime: bool, journey: bool) -> void:
 			easy = 0
 			losses += 1
 			var reason := str(t.r.get("reason", ""))
-			var again: bool = absf(t.at - before) < 0.04 if realtime else reason != "" and reason == last_reason
+			var again: bool = absf(t.at - spot) < 0.04 if realtime else reason != "" and reason == last_reason
 			same = same + 1 if again else 1
 			var cost := 65.0 / patience
 			if again:
@@ -177,11 +179,11 @@ static func _live(one: Dictionary, realtime: bool, journey: bool) -> void:
 			mood -= cost
 			thought = _lost(t, realtime, eyes, same, losses, best, reason)
 			best = maxf(best, t.at)
-			before = t.at
+			spot = spot if again else t.at
 			last_reason = reason
 		else:
 			thought = "Nothing happens any more. Is it broken? (%s)" % t.r.get("result", "")
-			mood -= 20.0
+			mood -= STUCK
 		mood = clampf(mood, 0.0, 100.0)
 		if mood < LEAVE and one.quit.is_empty():
 			one.left = level
@@ -225,7 +227,7 @@ static func _lost(t: Dictionary, realtime: bool, eyes: Dictionary, same: int, lo
 			else:
 				text += "When I saw it, %.1f s before, it was already too late." % t.r.warned
 		"trapped": text += "I steered into a place with no way out."
-		"slip": text += "I knew the way out. My hand was not exact enough."
+		"slip": text += "There was still a way out. I did not make it."
 	if same >= 3:
 		text += " The same spot, %d times in a row." % same
 	elif losses > 1 and t.at > best + 0.03:
