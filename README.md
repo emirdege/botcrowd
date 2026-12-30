@@ -4,20 +4,20 @@
 
 # Botcrowd
 
-**A crowd of simulated players for your Godot game.**<br>
-Find the levels that are too hard, broken or pay-to-win before real players do.
+**A design partner and a crowd of simulated players for your Godot game.**<br>
+Get looks and ideas you would not have asked for, playable in your own game. Then find what is too hard or broken before real players do.
 
 [![Godot 4.5+](https://img.shields.io/badge/Godot-4.5%2B-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-d97757)](skills/botcrowd/SKILL.md)
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Paying players](#paying-and-not-paying) · [Your own game](#test-your-own-game) · [Design library](#design-library) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Paying players](#paying-and-not-paying) · [Your own game](#test-your-own-game) · [Design partner](#design-partner) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
 
-<img src="docs/demo.gif" width="800" alt="42 simulated players fly through level 2 of the example game. All 14 novices, 12 of 14 impatient players and 4 of 14 experts crash into the same wall.">
+<img src="docs/looks.webp" width="800" alt="A small platform game made of grey boxes. At the press of a key it becomes a living medieval manuscript where snails eat the words, then a night-time linocut print, while the same fight goes on.">
 
 <br>
 
-<sub>42 bots on their first try at level 2 of the <a href="example">example game</a>, drawn from recorded flights. The narrow gap is there on purpose. The bots found it.</sub>
+<sub>The same game before and after. Claude, using this skill, built both looks on its own in code, with no image, font or sound files. The keys switch them during play. <a href="showcase">Play it yourself</a>.</sub>
 
 </div>
 
@@ -26,6 +26,16 @@ Find the levels that are too hard, broken or pay-to-win before real players do.
 You have played your own levels a hundred times, so you can no longer tell which ones are too hard. Playtesters can, but they are few and slow to find.
 
 Botcrowd plays every level with many players of different skill and shows you where they lose. It does not replace playtesters. It tells you where to look first.
+
+<div align="center">
+
+<img src="docs/demo.gif" width="800" alt="42 simulated players fly through level 2 of the example game. All 14 novices, 12 of 14 impatient players and 4 of 14 experts crash into the same wall.">
+
+<br>
+
+<sub>42 bots on their first try at level 2 of the <a href="example">example game</a>, drawn from recorded flights. The narrow gap is there on purpose. The bots found it.</sub>
+
+</div>
 
 - **Different kinds of players.** Novices react late, impatient players take risks, experts look ahead.
 - **Players who pay and players who do not.** See whether free players hit a wall that money opens, and which shop items nobody wants.
@@ -149,25 +159,32 @@ Results go to `botcrowd_out/`: `report.html` for you and a short `summary.md` fo
 
 </details>
 
-## Design library
+## Design partner
 
-Before you have levels to test, you have questions. The [design library](library/README.md) collects how existing games answered them, with sources, for 12 kinds of mobile games: puzzle, word, merge, idle, simulation, runner, platformer, racing, action, tower defense, card and role-playing. It also covers ways to earn money without annoying people.
+You do not need levels, or even a clear idea, to start. Tell Claude what you have in mind, in any style:
 
 ```
-/botcrowd:design How should my character grow in an idle game?
+/botcrowd:design A small game about night fishing in a village where something is wrong. There are two of us.
+/botcrowd:design How should the difficulty rise in my puzzle game?
+/botcrowd:design How does my game compare with others like it?
+/botcrowd:design My game works but looks boring. Make it something people remember.
 ```
 
-Claude shows you ideas that really differ and names games that use them. For puzzle, racing and idle games it can also try them out with simulated players:
+It answers with directions that really differ, talks them through with you and writes a brief when you are ready. It works from these:
 
-| Character growth in an idle game | Example | Growth of the first month done on day 1 | Visits with nothing to do |
-|---|---|---|---|
-| [Generators](library/idle/character-growth/generators.md) | Cookie Clicker | 85% | 2% |
-| [Prestige](library/idle/character-growth/prestige.md) | Cookie Clicker | 53% | 0% |
-| [Duplicates](library/idle/character-growth/duplicates.md) | AFK Arena | 21% | 90% |
-| [Loot](library/idle/character-growth/loot.md) | Legend of Mushroom | 33% | 59% |
-| [Mastery](library/idle/character-growth/mastery.md) | Melvor Idle | 19% | 8% |
+- **[12,591 games](library/README.md#find-games-like-yours)** with their ratings and tags, plus 6,775 phone games with prices and ads, searched on your computer in about a second. They include small games that a small team can learn from:
 
-<sub>Our small models with three visits a day, not measurements of these games. Most numbers in the models are guesses, so change them to yours.</sub>
+  | `find.gd -- like="Papers, Please"` | Year | Positive | Shares |
+  |---|---|---|---|
+  | Beholder 2 | 2018 | 88% | Political, Dystopian, Multiple Endings |
+  | Mind Scanners | 2021 | 78% | Political, Dystopian, Simulation |
+  | Not Tonight | 2018 | 83% | Political, Pixel Graphics, Simulation |
+
+- **[57 cards](library/README.md)** on how known games solved a question, with sources and what can go wrong: looks a small team can build, difficulty, growth, fights, sessions, and earning without annoying people.
+- **[42 directions](library/README.md)** for look, movement and touch, each with the rules that make it work. They are drawn to differ from each other, so that not every game gets the same look.
+- **[The words of the trade](library/craft.md).** You say "it needs more punch". Claude works with hit stop, squash and stretch, the values, the Godot method and a check for each, and writes the brief that way too.
+- **Versions side by side.** It finishes one version of your game first, then challenges it with another. Keys 1 to 9 switch them while you play. When you choose, the rest is removed.
+- **Simulated players** that try a plan before you build it.
 
 Your own level plan can be tried before a single level exists. Say how many players should win, and simulated beginners, regular players and experts show where they get stuck:
 
@@ -175,7 +192,7 @@ Your own level plan can be tried before a single level exists. Say how many play
 godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=0/3
 ```
 
-This part is new. It answers one question for each kind of game so far, and [new cards are welcome](library/README.md#what-a-card-must-have).
+This part is new, and [new cards are welcome](library/README.md#what-a-card-must-have).
 
 ## Tried on real games
 
@@ -190,6 +207,7 @@ A separate Claude, given only this repo, also tested an open source platformer w
 - **The players are guesses.** Reaction times, mistakes and spending habits are set by hand, not measured from real people. Compare levels with each other, and do not read the numbers as "40% of my players will quit here".
 - **Bots can be wrong.** In an early test even the experts failed a first level, partly because the bots could not see far enough ahead. Play the spot yourself before you change it.
 - **Bots do not have opinions.** They cannot judge fun, art, sound or whether a new player understands the game.
+- **Looks are judged by eye.** Claude checks still pictures of your game. It cannot hear sound or feel movement, so play before you decide.
 - **Early days.** Tested with Godot 4.7.1 on Linux. Windows and macOS are untested.
 
 ## Contributing
