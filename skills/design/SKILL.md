@@ -1,41 +1,49 @@
 ---
 name: design
-description: Answer a mobile game design question with examples from existing games. Use when someone asks how a game should work before or while building it, such as difficulty in a puzzle game, character growth in an idle game or close races.
+description: Answer a mobile game design question with examples from existing games and quick simulations. Use when someone asks how a game should work or earn money, before or while building it, such as puzzle difficulty, character growth, close races, or ads and purchases.
 ---
 
 # Design with examples
 
-Help the person choose between ideas that existing games have tried, then test the choice with simulated players. The library is in `library/`, two folders above this file. Start with `library/README.md`, which lists what is covered.
+Your answer should be better than general advice in two ways: every claim about a real game has a source, and the plan has been tried on simulated players where that is possible.
 
-## 1. Understand the game
+The botcrowd folder is two folders above this file. `library/README.md` lists every question it covers. Read that first, then only the cards you need.
 
-Look at the project first if there is one. Ask only what changes the answer, at most three questions in one message: the genre, how long and how often people should play, and whether one person or a team is building it. If they already said it, do not ask.
+## 1. Know the game
 
-## 2. Offer options that really differ
+Look at the project if there is one. Then ask at most three questions, and only if the answer would change your advice. If the person cannot answer now, state what you assume and go on.
 
-Read the cards for the question and offer two to four of them. For each: the idea in one sentence, a game that uses it, what it is good for, its biggest risk, and how much work it is to build. Then recommend one for this game and say why.
+## 2. Collect
 
-If the library has no card for the question, say so. Then search the web for how at least three games solve it, name your sources, and keep what you found apart from what you assume. Never invent numbers for a real game, and never present memory as a source.
+- Read the cards for the question. If the genre has no card, use one from another genre that answers the same question.
+- **Search the web when the library has no card, or when its examples are far from this game**, for example Portal for a match-3 game. Look for two or three close games. Prefer what their developers said.
+- For money questions, `library/market.md` shows what is common in each genre and how to filter a table of real games.
+- Never invent numbers for a real game, and never use your memory as a source.
 
-Questions cross categories. If the person's genre has no card for the question, look whether another one answers it.
+## 3. Try it before you recommend it
 
-`library/market.md` shows how common ads, purchases and paid downloads are in each genre, and how to get a list of real games. Use it for "how do games like mine earn" and to find examples. It shows what is common, not what works.
+Run these in the botcrowd folder, or in a copy if it is read-only. Find the path of the `godot` program first if the command is unknown. Each takes a few seconds.
 
-## 3. Try it
+- **Difficulty of a series of levels:** turn your advice into numbers and test exactly that.
+  `godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=3`
+  Percentages are first-try wins of a regular player, times the number of levels. Change the plan until beginners are not lost early, and compare it with one alternative.
+- **Growth over days or close races:** `library/README.md` names the script. To use the person's own numbers, copy a model into a folder of its own, change its constants, add a small `.md` file with `title:` and `model:` between two `---` lines, and pass the folder as `cards=`.
+- **Everything else** has no simulation. Say so, and say what to measure with real people instead.
 
-If the cards have models, run them from the botcrowd folder. `library/README.md` says which script belongs to which question:
+The simulated players are guesses. They show which of two plans is gentler, not how many people will stay, and nothing about fun.
 
-```
-godot --headless --path . --script res://addons/botcrowd/contest.gd -- cards=res://library/puzzle/difficulty
-godot --headless --path . --script res://addons/botcrowd/grow.gd -- cards=res://library/idle/character-growth
-```
+## 4. Answer
 
-Copy the chosen model, put in the person's own numbers (visits a day, prices, limits), and run again. To run a copy, put it next to a small `.md` file with `title:` and `model:` between two `---` lines, in a folder of its own, and pass that folder as `cards=`.
+Keep it to about one screen:
 
-Explain the table in plain words. For growth: how fast it starts, when new things stop coming, how many visits end with nothing to do. For levels and races: who keeps losing, who leaves, and how much skill still counts. Say that most numbers in the models are guesses. Do not name the "best" idea from the table alone, because it cannot measure fun.
+1. The recommendation in one or two sentences, for this game. Combining ideas is fine.
+2. Two to four ideas that really differ, in a table: who does it, good for, biggest risk, work to build.
+3. The concrete plan with numbers. Say which come from a source, which from the simulation and which are your own.
+4. What the simulation showed, in one or two sentences, if you ran one.
+5. The first small step, and the sources.
 
-## 4. Build and check
+## 5. Build and check
 
-When the person has chosen, build the smallest playable version in their game, with all numbers in one file so they are easy to change. Follow the project's own style. When it can be played, offer to run the `botcrowd` skill on it.
+When the person has chosen, build the smallest playable version in their game, with all numbers in one file. Follow the project's own style. When it can be played, offer the `botcrowd` skill. It also tests whether a shop is fair.
 
 Use the ideas, not the property: no names, art, text or data from the example games.
