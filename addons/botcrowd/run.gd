@@ -6,7 +6,9 @@ extends SceneTree
 ##   workers=    games running at once (default: half of the CPU cores)
 ##   from= to=   only these levels (first level is 0, "to" is not included)
 ##   minutes=20  stop everything after this long and report what is there
-##   mode=journey  turn-based adapters only: new players start at level 1 and play until they leave
+##   mode=journey  new players start at the first level and play on until they leave.
+##                 If the game sells something, there are n players for every pair of personality and spending type
+##   spenders=free,ads,small,big   spending types for mode=journey
 ##   personas=novice,impatient,expert   set=reaction:0.2,error:0.1   seed=1
 ##   out=        folder for the results (default: botcrowd_out in the project)
 

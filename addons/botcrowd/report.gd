@@ -85,9 +85,8 @@ static func write(dir: String, run: Dictionary) -> String:
 			if t.lost >= 8 and top >= t.lost * 0.4:
 				var i: int = t.bins.find(top)
 				facts.append("%s: %d of %d losses happen between %d%% and %d%% of the way." % [_title(t), top, t.lost, i * 100 / BINS, (i + 1) * 100 / BINS])
-	facts = facts.slice(0, 8)
 	var money := _money(rows, realtime)
-	facts.append_array(money.facts)
+	facts = money.facts + facts.slice(0, 8)
 	var trouble: Array[String] = []
 	for k: String in problems:
 		trouble.append("%s (%d times)" % [k, problems[k]])
@@ -180,7 +179,7 @@ static func _money(rows: Array, realtime: bool) -> Dictionary:
 			var side: Array = pays if _pays(types[s]) else free
 			side[0] += gate[l][s][0]
 			side[1] += gate[l][s][1]
-		if free[1] >= 6 and pays[1] >= 6:
+		if free[1] >= 16 and pays[1] >= 16:   # fewer players than this is mostly luck
 			var gap: float = float(pays[0]) / pays[1] - float(free[0]) / free[1]
 			if gap >= 0.25:
 				walls.append([gap, "Level %d: %d of %d paying players finish it, but only %d of %d who do not pay." % [l + 1, pays[0], pays[1], free[0], free[1]]])
@@ -191,13 +190,13 @@ static func _money(rows: Array, realtime: bool) -> Dictionary:
 	if never:
 		out.facts.append("Nobody bought: %s%s." % [", ".join(never.slice(0, 6)), " and %d more" % (never.size() - 6) if never.size() > 6 else ""])
 
-	var heads := ["Player", "Levels finished", "Attempts per level", "Hours waited", "Ads watched", "Money spent", "Coins left"]
+	var heads := ["Player", "Levels finished", "Attempts per level", "Hours waited", "Ads watched", "Money spent", "Players who paid", "Coins left"]
 	var md := "\n## Paying and not paying (middle player of each type)\n| %s |\n|%s\n" % [" | ".join(heads), "---|".repeat(heads.size())]
 	var html := "<h2>Paying and not paying</h2><p>The middle player of each type, from the first level until they left. Money is in the game's own price tags. This is not a sales forecast.</p><table><thead><tr><th>%s</th></tr></thead><tbody>" % "</th><th class=n>".join(heads)
 	for s: String in order:
 		var l: Array = types[s].values()
 		var cells := [NAMES.get(s, s), "%d" % _mid(l, "passed"), "%.1f" % _mid(l.map(func(t: Dictionary) -> Dictionary: return {"v": float(t.tries) / t.levels.size()}), "v"),
-			"%.1f" % (_mid(l, "waited") / 3600.0), "%d" % _mid(l, "ads"), "%.2f" % _mid(l, "spent"), "%d" % _mid(l, "coins")]
+			"%.1f" % (_mid(l, "waited") / 3600.0), "%d" % _mid(l, "ads"), "%.2f" % _mid(l, "spent"), "%d of %d" % [l.filter(func(t: Dictionary) -> bool: return t.spent > 0.0).size(), l.size()], "%d" % _mid(l, "coins")]
 		md += "| %s |\n" % " | ".join(cells)
 		html += "<tr><th>%s</th><td class=n>%s</td></tr>" % [str(cells[0]).xml_escape(), "</td><td class=n>".join(cells.slice(1))]
 	html += "</tbody></table><h2>What the shop sold</h2><table><thead><tr><th>Offer</th><th class=n>Times bought</th></tr></thead><tbody>"
