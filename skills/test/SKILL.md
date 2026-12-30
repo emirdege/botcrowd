@@ -5,12 +5,14 @@ description: Test a Godot game. Use when it crashes, leaks, loses progress or sl
 
 # Test
 
-Two tests that answer different questions. Neither opens a window or costs tokens while it runs.
+These tests answer different questions. None of them costs tokens while it runs.
 
 - **Does it survive?** `survive.gd` needs no preparation. Do it first, for every game. Section 0.
+- **What makes it slow?** `speed.gd` needs no preparation either. Section 0.
+- **Everything, overnight.** `night.gd` runs all the tests and goes on with other random players until the morning. Section 0.
 - **Is it fair?** Simulated players (novice, impatient, expert) play the game thousands of times. Your work is to write one adapter file for this game and to explain the results. Sections 1 to 6.
 
-Ask yourself which one the person needs. "It crashes" and "can I show it to people" need the first. "Is level 5 too hard" and "is my shop fair" need the second. "Test my game" needs the first now and the second offered.
+Ask yourself which one the person needs. "It crashes" and "can I show it to people" need the first. "Is level 5 too hard" and "is my shop fair" need the second. "It stutters" needs `speed.gd`. "Test my game" needs `survive.gd` now, and the crowd and a night offered.
 
 The engine is in `addons/botcrowd/`, two folders above this file. A complete example is in `example/`.
 
@@ -30,6 +32,16 @@ For each finding, open the named line and explain it before you call it a bug. R
 - "Resumed function after await, but class instance is gone" matters only if the player can leave the scene at that moment.
 - A crash that is gone with `window=yes` came from the missing screen, not from the game.
 - "Passed" means that this run found nothing. The time per frame is from this computer without drawing. It can show that a change made the game slower, never that it runs well on a phone.
+
+**If it stutters or gets hot**, run `speed.gd` in the same way. It plays, goes back to the busiest moment and switches each script off for an instant, so you see what each one costs. It also names single slow frames, draw calls and the largest pictures. Start with the largest number and leave the rest alone. Before you change code, read why the work happens in every frame: many nodes that each look at all the others, `queue_redraw()` for a picture that does not change, `load()` in the middle of play. Run it again afterwards, on the same computer with nothing else running, and give both numbers. Never turn them into a frame rate on a phone.
+
+**For a whole night**, ask whether the computer may stay on and tell the person to switch off its sleep mode. Then:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/night.gd -- hours=8 go="Play>Pause"
+```
+
+Try it with `hours=0.02` first, so that it does not stop on a small thing after five minutes. It stops earlier if 60 rounds in a row found nothing new. In the morning read `botcrowd_out/night.md`. "Seen in 3 of 200" is a rare bug, and the last column plays it again. Explain the few that matter, with their cause in the code, instead of passing the table on.
 
 What it cannot know: whether the restored save holds the right things. Write a short script for this game that sets coins, level and one unlocked item, saves, starts again and compares.
 
