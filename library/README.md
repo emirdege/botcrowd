@@ -13,12 +13,38 @@ How existing games answered design questions, by kind of game. Every card names 
 | Platformer | How can it be hard but fair? | [quiet forgiveness](platformer/hard-but-fair/forgiveness.md), [assist options](platformer/hard-but-fair/assist.md), [one button](platformer/hard-but-fair/one-button.md) | |
 | Racing | How do races stay close? | [fixed field](racing/close-races/fixed.md), [catch-up items](racing/close-races/catch-up.md), [planned pack](racing/close-races/planned-pack.md), [ghosts](racing/close-races/ghosts.md), [medals](racing/close-races/medals.md) | `contest.gd` |
 | Action | What stays after a run? | [choices inside a run](action/progress-between-runs/run-choices.md), [permanent upgrades](action/progress-between-runs/permanent-upgrades.md), [a story that goes on](action/progress-between-runs/story-in-runs.md) | |
+| Action | How do fights feel good on a phone? | [signal and answer](action/combat-feel/signal-and-answer.md), [fill the bar, then finish](action/combat-feel/fill-then-finish.md), [switch and combine](action/combat-feel/switch-and-combine.md) | |
 | Tower defense | How is the player made to change the plan? | [new enemies](tower-defense/forcing-change/new-enemy.md), [immunity](tower-defense/forcing-change/immunity.md), [resistance](tower-defense/forcing-change/resistance.md) | |
 | Card | How do matches stay short and tense? | [energy that fills up](card/short-tense-matches/rising-energy.md), [fixed turns](card/short-tense-matches/fixed-rounds.md), [raise the stakes](card/short-tense-matches/raise-the-stakes.md) | |
 | Role-playing | What makes a battle interesting? | [strong against weak](rpg/interesting-battles/type-chart.md), [break the guard](rpg/interesting-battles/break.md), [points to spend](rpg/interesting-battles/action-points.md) | |
+| Any | What can it look like, with the people we have? | [plain shapes](look/style/plain-shapes.md), [very few colours](look/style/few-colours.md), [ready-made art](look/style/ready-made.md), [simple 3D with big pixels](look/style/low-resolution-3d.md), [3D that looks drawn](look/style/cel-3d.md), [small figures, big moments](look/style/small-figures.md), [illustrations that move](look/style/moving-illustration.md), [quiet places, clear characters](look/style/quiet-backgrounds.md) | |
 | Any | How can it earn without annoying people? | [ads the player asks for](earning/without-annoying/chosen-ads.md), [one unlock](earning/without-annoying/one-unlock.md), [a shop without chance](earning/without-annoying/open-shop.md), [pay once](earning/without-annoying/pay-once.md), and [what is common in each genre](market.md) | |
 
 A question often fits another category too. How a racing car improves is close to how an idle character grows.
+
+## Professional terms and directions
+
+- [craft.md](craft.md) goes from what people say, such as "my punch has no force", to the professional term, a value to start with and a check.
+- `directions.tsv` holds 42 directions with their rules: 28 looks, 8 ways to move and 6 ways to touch. This picks some that fit a mood and differ from each other:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/directions.gd -- kind=look mood="cozy,folk" art=shapes
+```
+
+The directions are our own recipes. The terms are common ones, most of the values are starting points to change by playing.
+
+## Find games like yours
+
+`games.tsv` holds 12,591 games with their year, rating, number of reviews and up to 15 tags that players gave them. `phone_games.tsv` holds 6,775 phone games with their App Store ratings, price, ads and purchases, but no tags. `find.gd` searches both without a network, in about a second:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/find.gd -- tags="Cozy" any="Puzzle,Cats"
+godot --headless --path . --script res://addons/botcrowd/find.gd -- like="Papers, Please"
+```
+
+- It is made from the [Steam Games Dataset](https://huggingface.co/datasets/FronkonGames/steam-games-dataset) by Fronkon Games (MIT, December 2026). Only games with at least 300 reviews are in it, and no pornographic ones.
+- `games.tsv` has PC games. The phone column says that a game of the same name is in the [table of mobile games](https://boltshorts.com/data/) (Boltshorts, CC BY 4.0). Empty means unknown, not "no". `phone_games.tsv` is a part of that same table: games with at least 1,000 App Store ratings in the US.
+- Games that failed have few reviews and are missing too, so the ratings say nothing about your chance of success.
 
 ## Try the ideas
 
