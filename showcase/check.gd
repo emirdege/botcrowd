@@ -18,11 +18,13 @@ func _initialize() -> void:
 
 ## Runs one tool in a copy of the game, as if the addon had been installed there.
 func _tool(game: String, tool_: String, expected: int) -> String:
+	var start := Time.get_ticks_msec()
 	var copy := WORK.path_join(game)
 	_copy("res://showcase/" + game, copy)
 	_copy("res://addons/botcrowd", copy.path_join("addons/botcrowd"))
 	_godot(copy, ["--import"])
 	var result := _godot(copy, ["--script", "res://addons/botcrowd/" + tool_])
+	print("== %s in %s, %d s" % [tool_, game, (Time.get_ticks_msec() - start) / 1000])
 	_is("%s in %s ends with %d" % [tool_, game, expected], result[0] == expected)
 	if result[0] != expected:
 		print(result[1].right(4000))
