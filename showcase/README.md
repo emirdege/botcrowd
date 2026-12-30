@@ -16,4 +16,6 @@ All drawing and sound is made in code, in `look/`. Afterwards only small things 
 
 **[lamplighter](lamplighter)** is the plan of a game: numbers, 13 briefs, and the player built in Blender and measured against his brief.
 
+**[scrap-quilt](scrap-quilt)** is a small puzzle with three mistakes that we hid from botcrowd, what it found, and the repair. Two buttons in the game switch between both.
+
 Made something with the skill? Add it here with a pull request, with the game as it was on key 1.

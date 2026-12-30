@@ -75,6 +75,20 @@ Say what you want in your own words. Claude picks the command, or you type it.
 
 </div>
 
+### Three hidden mistakes
+
+We hid three mistakes in a small puzzle and did not tell botcrowd. A separate Claude with these commands found all three in 5 minutes, and four more that we had not noticed ourselves. One of the three:
+
+<div align="center">
+
+<img src="docs/tap.webp" width="600" alt="Two phones side by side. A short tap on a scrap sews it onto the quilt on the left. On the right, after the repair, it goes back into the basket.">
+
+<br>
+
+<sub>259 of 300 first taps were taken as a move, 0 after the repair. <a href="showcase/scrap-quilt">What it found, how, and what this trial does not show</a>.</sub>
+
+</div>
+
 ## Is it fair?
 
 You have played your own levels a hundred times, so you can no longer tell which ones are too hard. Botcrowd plays every level with many players of different skill and shows you where they lose. It does not replace playtesters. It tells you where to look first.
