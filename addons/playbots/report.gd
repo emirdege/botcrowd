@@ -31,7 +31,8 @@ static func write(dir: String, run: Dictionary) -> String:
 		if not t.players.has(r.persona):
 			t.players[r.persona] = {}
 			t.passed[r.persona] = 0
-		t.players[r.persona][r.player] = true
+		var who := "%s/%s" % [r.player, r.get("spender", "")]
+		t.players[r.persona][who] = true
 		var bad := ""
 		if realtime:
 			attempts += 1
@@ -85,6 +86,8 @@ static func write(dir: String, run: Dictionary) -> String:
 				var i: int = t.bins.find(top)
 				facts.append("%s: %d of %d losses happen between %d%% and %d%% of the way." % [_title(t), top, t.lost, i * 100 / BINS, (i + 1) * 100 / BINS])
 	facts = facts.slice(0, 8)
+	var money := _money(rows, realtime)
+	facts.append_array(money.facts)
 	var trouble: Array[String] = []
 	for k: String in problems:
 		trouble.append("%s (%d times)" % [k, problems[k]])
@@ -98,6 +101,7 @@ static func write(dir: String, run: Dictionary) -> String:
 	md += "## Hardest levels (players who finished)\n| level | %s | losses | main reason |\n|%s\n" % [" | ".join(personas), "---|".repeat(personas.size() + 3)]
 	for t: Dictionary in list.slice(0, 12):
 		md += "| %s | %s | %d | %s |\n" % [_title(t), " | ".join(personas.map(func(p: String) -> String: return _passed(t, p))), t.lost, _main(t.reasons)]
+	md += money.md
 	_save(dir.path_join("summary.md"), md)
 
 	var worst := 1
@@ -120,8 +124,106 @@ static func write(dir: String, run: Dictionary) -> String:
 		return "<ul>%s</ul>" % "".join(a.map(func(x: String) -> String: return "<li>%s</li>" % x.xml_escape())) if a else "<p>%s</p>" % none
 	_save(dir.path_join("report.html"), PAGE % [head, li.call(facts, "Nothing stands out."), li.call(trouble, "No stuck games or script errors seen."),
 		"Each row is a level, from start on the left to finish on the right. Redder means more losses there. " if realtime else "", "Where players lose" if realtime else "Main reason for losing",
-		"".join(personas.map(func(p: String) -> String: return "<th class=n>%s</th>" % p.capitalize())), html])
+		"".join(personas.map(func(p: String) -> String: return "<th class=n>%s</th>" % p.capitalize())), html, money.html])
 	return "PLAYBOTS %s\nREPORT %s\nSUMMARY %s" % [head, dir.path_join("report.html"), dir.path_join("summary.md")]
+
+## What each spending type went through, and what the shop sold. Empty when the game sells nothing.
+static func _money(rows: Array, realtime: bool) -> Dictionary:
+	var out := {"facts": [] as Array[String], "md": "", "html": ""}
+	var types := {}     # spender -> player -> totals
+	var sold := {}      # offer -> {"coins", "ad", "money"}
+	var gate := {}      # level -> spender -> [passed, came]
+	for r: Dictionary in rows:
+		if not r.has("spender"):
+			continue
+		var s: String = r.spender
+		var who := "%s/%s" % [r.persona, r.player]
+		if not types.has(s):
+			types[s] = {}
+		if not types[s].has(who):
+			types[s][who] = {"passed": 0, "tries": 0, "waited": 0.0, "spent": 0.0, "ads": 0, "coins": 0, "missed": 0, "levels": {}}
+		var t: Dictionary = types[s][who]
+		var won: bool = r.result == "won" if realtime else r.won
+		t.passed += int(won)
+		t.tries += 1 if realtime else int(r.losses) + int(r.won)
+		t.waited += float(r.get("waited", 0.0))
+		t.spent = maxf(t.spent, float(r.spent))
+		t.ads = maxi(t.ads, int(r.ads))
+		t.coins = int(r.coins)
+		if not r.missed.is_empty():
+			t.missed += 1
+		t.levels[int(r.level)] = won or t.levels.get(int(r.level), false)
+		for id: String in r.shop:
+			if not sold.has(id):
+				sold[id] = 0
+		for b: Dictionary in r.bought:
+			_add(sold, b.id)
+	if types.is_empty():
+		return out
+	var order: Array = types.keys()
+	order.sort_custom(func(a: String, b: String) -> bool: return _place(a) < _place(b))
+	for s: String in order:
+		for t: Dictionary in types[s].values():
+			for l: int in t.levels:
+				if not gate.has(l):
+					gate[l] = {}
+				if not gate[l].has(s):
+					gate[l][s] = [0, 0]
+				gate[l][s][0] += int(t.levels[l])
+				gate[l][s][1] += 1
+	# Levels that open up mostly to people who pay.
+	var walls: Array = []
+	for l: int in gate:
+		var free := [0, 0]
+		var pays := [0, 0]
+		for s: String in gate[l]:
+			var side: Array = pays if _pays(types[s]) else free
+			side[0] += gate[l][s][0]
+			side[1] += gate[l][s][1]
+		if free[1] >= 6 and pays[1] >= 6:
+			var gap: float = float(pays[0]) / pays[1] - float(free[0]) / free[1]
+			if gap >= 0.25:
+				walls.append([gap, "Level %d: %d of %d paying players finish it, but only %d of %d who do not pay." % [l + 1, pays[0], pays[1], free[0], free[1]]])
+	walls.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for w: Array in walls.slice(0, 3):
+		out.facts.append(w[1])
+	var never: Array = sold.keys().filter(func(id: String) -> bool: return sold[id] == 0)
+	if never:
+		out.facts.append("Nobody bought: %s%s." % [", ".join(never.slice(0, 6)), " and %d more" % (never.size() - 6) if never.size() > 6 else ""])
+
+	var heads := ["Player", "Levels finished", "Attempts per level", "Hours waited", "Ads watched", "Money spent", "Coins left"]
+	var md := "\n## Paying and not paying (middle player of each type)\n| %s |\n|%s\n" % [" | ".join(heads), "---|".repeat(heads.size())]
+	var html := "<h2>Paying and not paying</h2><p>The middle player of each type, from the first level until they left. Money is in the game's own price tags. This is not a sales forecast.</p><table><thead><tr><th>%s</th></tr></thead><tbody>" % "</th><th class=n>".join(heads)
+	for s: String in order:
+		var l: Array = types[s].values()
+		var cells := [NAMES.get(s, s), "%d" % _mid(l, "passed"), "%.1f" % _mid(l.map(func(t: Dictionary) -> Dictionary: return {"v": float(t.tries) / t.levels.size()}), "v"),
+			"%.1f" % (_mid(l, "waited") / 3600.0), "%d" % _mid(l, "ads"), "%.2f" % _mid(l, "spent"), "%d" % _mid(l, "coins")]
+		md += "| %s |\n" % " | ".join(cells)
+		html += "<tr><th>%s</th><td class=n>%s</td></tr>" % [str(cells[0]).xml_escape(), "</td><td class=n>".join(cells.slice(1))]
+	html += "</tbody></table><h2>What the shop sold</h2><table><thead><tr><th>Offer</th><th class=n>Times bought</th></tr></thead><tbody>"
+	md += "\n## Shop (times bought)\n"
+	var ids: Array = sold.keys()
+	ids.sort_custom(func(a: String, b: String) -> bool: return sold[a] > sold[b] if sold[a] != sold[b] else a < b)
+	for id: String in ids:
+		html += "<tr><th>%s</th><td class=n>%d</td></tr>" % [id.xml_escape(), sold[id]]
+	md += ", ".join(ids.slice(0, 12).map(func(id: String) -> String: return "%s %d" % [id, sold[id]])) + "\n"
+	out.md = md
+	out.html = html + "</tbody></table>"
+	return out
+
+const NAMES := {"free": "Never pays", "ads": "Watches ads", "small": "Pays a little", "big": "Pays a lot"}
+
+static func _place(s: String) -> int:
+	var i := NAMES.keys().find(s)
+	return i if i >= 0 else 99
+
+static func _pays(players: Dictionary) -> bool:
+	return players.values().any(func(t: Dictionary) -> bool: return t.spent > 0.0)
+
+static func _mid(l: Array, key: String) -> float:
+	var v := l.map(func(t: Dictionary) -> float: return float(t[key]))
+	v.sort()
+	return (v[(v.size() - 1) / 2] + v[v.size() / 2]) / 2.0
 
 static func _add(d: Dictionary, k: String, n := 1) -> void:
 	d[k] = int(d.get(k, 0)) + n
@@ -152,6 +254,6 @@ const PAGE := """<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=vie
 :root{color-scheme:light dark;--bg:light-dark(#fff,#171a1d);--ink:light-dark(#15181b,#eef1f3);--mut:light-dark(#56606a,#a7b0b8);--line:light-dark(#dde2e6,#343b42);--hot:light-dark(#d9210f,#ff5a4a)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:32px 16px}h1{margin:0 0 4px;font-size:32px}h2{margin:32px 0 8px;font-size:20px}p,li{max-width:72ch}p{margin:0 0 12px;color:var(--mut)}ul{margin:0;padding-left:20px}
 table{border-collapse:collapse;width:100%%;font-size:14px}th,td{text-align:left;padding:4px 8px 4px 0;font-weight:400}thead th{color:var(--mut);border-bottom:1px solid var(--line)}.n{text-align:right;font-variant-numeric:tabular-nums}.s{width:55%%}.s div{display:grid;grid-template-columns:repeat(20,1fr);gap:2px}.s i{height:18px;background:color-mix(in oklab,var(--hot) calc(var(--v)*100%%),var(--line))}
-</style><main><h1>Playbots report</h1><p>%s</p><h2>Worth a look</h2>%s<h2>Problems</h2>%s<h2>Levels, hardest first</h2><p>%sNumbers are players who finished, out of all who tried.</p><table><thead><tr><th>Level</th><th>%s</th>%s<th class=n>Losses</th></tr></thead><tbody>%s</tbody></table>
+</style><main><h1>Playbots report</h1><p>%s</p><h2>Worth a look</h2>%s<h2>Problems</h2>%s<h2>Levels, hardest first</h2><p>%sNumbers are players who finished, out of all who tried.</p><table><thead><tr><th>Level</th><th>%s</th>%s<th class=n>Losses</th></tr></thead><tbody>%s</tbody></table>%s
 <h2>How far to trust this</h2><p>These are simulated players with reaction times and patience set by hand, not measured from real people. Use the report to decide where to look, then play that spot yourself. A surprising result can also be a flaw in the bot.</p></main></html>
 """
