@@ -1,8 +1,9 @@
 extends SceneTree
 ## Finds existing games to compare an idea with, from library/games.tsv. No network, takes about a second.
 ## godot --headless --path . --script res://addons/botcrowd/find.gd -- tags="Anime,Action" skip=Multiplayer
-##   tags=    games that have all of these tags. A wrong tag gives you the closest ones that exist
-##   any=     games with more of these tags come first, but none is needed
+##   tags=    games that have all of these tags
+##   any=     games with more of these tags come first. Together with tags= none of them is needed
+##   Nothing at all lists every tag that exists.
 ##   like=    games that share the most, and the rarest, tags with this one, for example like="Vampire Survivors"
 ##   skip=    leave out games with these tags
 ##   phone=1  only games that are also in the table of mobile games
@@ -27,7 +28,7 @@ func _run() -> int:
 	if o.like != "":
 		var base := _game(o.like)
 		if base.is_empty():
-			printerr("BOTCROWD no game called \"%s\". Use tags= instead" % o.like)
+			printerr("BOTCROWD no game called \"%s\". The table has PC games with at least 300 reviews. Use tags=, or search the web if it is only on phones" % o.like)
 			return 1
 		own = base.name
 		want.append_array(Array(base.tags))
@@ -54,27 +55,30 @@ func _run() -> int:
 	var best := 0.0
 	for g in found:
 		best = maxf(best, g.fit)
-	found = found.filter(func(g: Dictionary) -> bool: return g.fit >= best * 0.6)   # leave out games that only touch the idea
+	if need.is_empty():
+		found = found.filter(func(g: Dictionary) -> bool: return g.fit >= best * 0.6)   # leave out games that only touch the idea
 	print("%d games fit. Players' rating in the middle: %d%% positive." % [found.size(), _middle(found)])
 	var n := int(o.n)
 	var known := found.duplicate()
 	known.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(a) > _rank(b))
-	_show("Closest and best known", known.slice(0, n))
+	_show("Closest and best known", known.slice(0, n), need + want)
 	var loved := found.filter(func(g: Dictionary) -> bool: return "Indie" in g.tags and g.positive >= 90 and g.reviews < 10000 and not g in known.slice(0, n))
 	loved.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(a) > _rank(b))
-	_show("Smaller independent games that players love", loved.slice(0, n))
+	_show("Smaller independent games that players love", loved.slice(0, n), need + want)
 	return 0
 
 ## Closeness first, then how many people played it.
 func _rank(g: Dictionary) -> float:
 	return g.fit + 0.4 * log(g.reviews)
 
-func _show(title: String, list: Array) -> void:
+func _show(title: String, list: Array, asked: Array) -> void:
 	if list.is_empty():
 		return
 	print("\n%s\n| Game | Year | Positive | Reviews | In our phone table | Tags |\n|---|---|---|---|---|---|" % title)
 	for g: Dictionary in list:
-		print("| %s | %s | %d%% | %d | %s | %s |" % [g.name, g.year, g.positive, g.reviews, "yes" if g.phone == "1" else "", ", ".join(g.tags.slice(0, 8))])
+		var tags := Array(g.tags).filter(func(t: String) -> bool: return t in asked)   # what it shares comes first
+		tags += Array(g.tags).filter(func(t: String) -> bool: return not t in asked)
+		print("| %s | %s | %d%% | %d | %s | %s |" % [g.name, g.year, g.positive, g.reviews, "yes" if g.phone == "1" else "", ", ".join(tags.slice(0, 8))])
 
 func _middle(list: Array[Dictionary]) -> int:
 	var v := list.map(func(g: Dictionary) -> int: return g.positive)
