@@ -30,7 +30,7 @@ Say what you want in your own words. Claude picks the command, or you type it.
 | `/botcrowd:design` | "I have an idea for a game about night fishing" | Similar games and how they solved it, a brief, and a first version you can play |
 | `/botcrowd:look` | "It works, but it looks boring" | A finished new look and feel in your own game, and keys to compare versions while you play |
 | `/botcrowd:ui` | "It looks wrong on my phone" | Every screen at five phone and tablet sizes, measured, repaired and measured again |
-| `/botcrowd:test` | "Is it too hard?" "It crashes sometimes" | Simulated players, 20 restarts, phone calls and broken saves, with the line that failed |
+| `/botcrowd:test` | "Is it too hard?" "It crashes sometimes" "It stutters" | Simulated players, restarts, phone calls and broken saves with the line that failed, and what each script costs |
 | `/botcrowd:release` | "Can I put it on Google Play?" | What the stores would refuse today, repaired settings, and a build to try |
 
 The tools behind them are plain GDScript. They run on your computer and cost no tokens while they run.
@@ -102,13 +102,29 @@ This presses your buttons, measures each screen and names what is too small to t
 
 ## Testing
 
-Two tests answer two questions. **Does it survive?** needs no preparation:
+**Does it survive?** This needs no preparation:
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/survive.gd
 ```
 
-A random player plays for two minutes. Then the game is started 20 times, interrupted by phone calls, launched again, and given save files that are empty or cut in half. You get the errors, the lines and what was never freed.
+A random player plays for two minutes. Then the game is started 20 times, interrupted by phone calls, launched again, and given save files that are empty or cut in half. You get the errors, the lines and what was never freed. A game that freezes is stopped and reported.
+
+**What makes it slow?** `speed.gd` plays to the busiest moment and switches each script off for an instant. On a test game that was slow on purpose:
+
+```
+at that moment, 1.47 ms for a frame, 83 nodes, 3 scripts at work:
+   1.11 ms  res://enemy.gd, 80 in the scene
+   0.37 ms  res://hud.gd, 1 in the scene
+```
+
+**What happens in a whole night?** One command runs all of these, then goes on with other random players and writes one page for the morning:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/night.gd -- hours=8
+```
+
+It pays off for rare bugs. In our broken test game, one short run missed the crash on the 25th flower. The night found it in 9 of 14 rounds, with the command that plays it again.
 
 **Is it fair?** uses a crowd. You have played your own levels a hundred times, so you can no longer tell which ones are too hard. Playtesters can, but they are few and slow to find.
 
