@@ -32,16 +32,16 @@ The table behind this has one row per game with ratings, downloads, prices and s
 
 ```sh
 curl -sL https://raw.githubusercontent.com/phescobbar/mobile-games-data/HEAD/mobile-games.csv -o "${TMPDIR:-/tmp}/games.csv"
-python3 - Racing "${TMPDIR:-/tmp}/games.csv" <<'EOF'
+python3 - Racing no "${TMPDIR:-/tmp}/games.csv" <<'EOF'
 import csv, sys
-rows = [g for g in csv.DictReader(open(sys.argv[2], encoding="utf-8")) if sys.argv[1] in g["genres"].split("; ")]
+rows = [g for g in csv.DictReader(open(sys.argv[3], encoding="utf-8")) if sys.argv[1] in g["genres"].split("; ") and g["android_ads"] == sys.argv[2]]
 rows.sort(key=lambda g: -int(g["ios_ratings"] or 0))
 for g in rows[:25]:
-    print(g["name"], g["genres"], g["price_ios"], "ads:" + g["android_ads"], "purchases:" + g["android_iap"], sep=" | ")
+    print(g["name"], g["studio"], g["genres"], g["price_ios"], "ads:" + g["android_ads"], "purchases:" + g["android_iap"], sep=" | ")
 EOF
 ```
 
-Studios choose their own genres, so check that a game really belongs there before you use it as an example.
+`no` lists games without ads, `yes` games with ads, and `""` games whose labels are missing. Studios choose their own genres, so check that a game really belongs there before you use it as an example.
 
 ## Source
 
