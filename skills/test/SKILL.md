@@ -1,13 +1,37 @@
 ---
-name: botcrowd
-description: Mass-test a Godot 4 game with simulated players. Use when someone wants their Godot game playtested, balanced, stress tested, or checked for levels that are too hard, broken, stuck or pay-to-win.
+name: test
+description: Test a Godot game. Use when it crashes, leaks, loses progress or slows down, before showing it to others, or when someone wants it playtested with simulated players for levels that are too hard, broken, stuck or pay-to-win.
 ---
 
-# Botcrowd
+# Test
 
-Simulated players (novice, impatient, expert) play the game thousands of times without a screen. They are plain GDScript, so playing costs no tokens. Your work is two things: write one adapter file for this game, and explain the results.
+Two tests that answer different questions. Neither opens a window or costs tokens while it runs.
+
+- **Does it survive?** `survive.gd` needs no preparation. Do it first, for every game. Section 0.
+- **Is it fair?** Simulated players (novice, impatient, expert) play the game thousands of times. Your work is to write one adapter file for this game and to explain the results. Sections 1 to 6.
+
+Ask yourself which one the person needs. "It crashes" and "can I show it to people" need the first. "Is level 5 too hard" and "is my shop fair" need the second. "Test my game" needs the first now and the second offered.
 
 The engine is in `addons/botcrowd/`, two folders above this file. A complete example is in `example/`.
+
+## 0. Does it survive?
+
+Look in the code first for what a random player must not touch: real purchases, ads, analytics, online scores. The game sees the environment variable `BOTCROWD` and can switch these off. Copy `addons/botcrowd/` into the game's `addons/`, on a branch or in a copy, then:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/survive.gd
+```
+
+It plays two minutes at random, starts the game 20 times, sends the signals of a phone call and the back button, launches it again with the same save, and then with every save file emptied and cut in half. It uses a save of its own.
+
+For each finding, open the named line and explain it before you call it a bug. Repair only what the person agreed to, and run the same command again. Useful to know:
+
+- A finding about "objects more after every new start" is not proof. Something that is kept on purpose, such as a pool, looks the same.
+- "Resumed function after await, but class instance is gone" matters only if the player can leave the scene at that moment.
+- A crash that is gone with `window=yes` came from the missing screen, not from the game.
+- "Passed" means that this run found nothing. The time per frame is from this computer without drawing. It can show that a change made the game slower, never that it runs well on a phone.
+
+What it cannot know: whether the restored save holds the right things. Write a short script for this game that sets coins, level and one unlocked item, saves, starts again and compares.
 
 ## 1. Look at the game first
 
@@ -26,7 +50,7 @@ Copy `addons/botcrowd/` into the game's `addons/`. Work on a branch or a copy, a
 
 **Keep test runs away from real services.** Find a switch that already exists, or turn things off in `start_game()`. The launcher sets the environment variable `BOTCROWD`, so with permission an autoload can skip its network code when `OS.has_environment("BOTCROWD")`. Set it yourself on the first command as well, as shown below. If analytics or purchases cannot be turned off, ask before running. On Linux, `unshare -rn` in front of the command cuts the network completely.
 
-Saves go to a separate folder on their own (tested on Linux only; on Windows and macOS check that the real save did not change).
+Saves go to a separate folder on their own (checked on Linux; on Windows and macOS make sure that the real save did not change).
 
 ## 3. Write `botcrowd_adapter.gd` in the game's root
 
@@ -59,6 +83,8 @@ Every game sells different things, so describe this game's own shop. Look for co
 ```
 BOTCROWD=1 godot --headless --path GAME --script res://addons/botcrowd/run.gd -- n=1 to=3
 ```
+
+This is the way to write it on Linux and macOS. In PowerShell it is `$env:BOTCROWD=1; godot ...`, in the old Windows command line `set "BOTCROWD=1" && godot ...`.
 
 A player counts as stuck after 20 seconds without progress. If one lap or a long wait in this game takes more, raise it with `stuck=60`.
 
