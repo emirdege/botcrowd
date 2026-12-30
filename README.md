@@ -151,7 +151,7 @@ Results go to `botcrowd_out/`: `report.html` for you and a short `summary.md` fo
 
 ## Design library
 
-Before you have levels to test, you have questions. The [design library](library/README.md) collects how existing games answered them, with sources, for 12 kinds of mobile games: puzzle, word, merge, idle, simulation, runner, platformer, racing, action, tower defense, card and role-playing.
+Before you have levels to test, you have questions. The [design library](library/README.md) collects how existing games answered them, with sources, for 12 kinds of mobile games: puzzle, word, merge, idle, simulation, runner, platformer, racing, action, tower defense, card and role-playing. It also covers ways to earn money without annoying people.
 
 ```
 /botcrowd:design How should my character grow in an idle game?
@@ -168,6 +168,12 @@ Claude shows you ideas that really differ and names games that use them. For puz
 | [Mastery](library/idle/character-growth/mastery.md) | Melvor Idle | 19% | 8% |
 
 <sub>Our small models with three visits a day, not measurements of these games. Most numbers in the models are guesses, so change them to yours.</sub>
+
+Your own level plan can be tried before a single level exists. Say how many players should win, and simulated beginners, regular players and experts show where they get stuck:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=3
+```
 
 This part is new. It answers one question for each kind of game so far, and [new cards are welcome](library/README.md#what-a-card-must-have).
 
