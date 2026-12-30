@@ -1,4 +1,4 @@
-extends "fixed.gd"
+extends "res://library/racing/close-races/models/fixed.gd"
 ## Rivals follow a plan around the player: some start ahead and fade, some stay close, some fall back.
 ## Near the end nobody is helped any more.
 

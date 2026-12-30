@@ -1,4 +1,4 @@
-extends "fixed.gd"
+extends "res://library/racing/close-races/models/fixed.gd"
 ## Rivals are recordings of other players with a similar rating. They do not react to anything.
 
 const SPREAD := 0.10           # how different the found players are

@@ -1,4 +1,4 @@
-extends "steady.gd"
+extends "res://library/puzzle/difficulty/models/steady.gd"
 ## Three paths are open at once. A player who is stuck leaves that puzzle and comes back later.
 
 const PATHS := 3

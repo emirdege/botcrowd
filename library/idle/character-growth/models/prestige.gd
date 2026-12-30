@@ -1,4 +1,4 @@
-extends "generators.gd"
+extends "res://library/idle/character-growth/models/generators.gd"
 ## The same income sources, but the player can start over for a permanent bonus.
 
 const PER_LEVEL := 0.01        # +1% for each prestige level, as in Cookie Clicker

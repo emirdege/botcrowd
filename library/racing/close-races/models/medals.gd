@@ -1,4 +1,4 @@
-extends "fixed.gd"
+extends "res://library/racing/close-races/models/fixed.gd"
 ## No rivals. Every track has four target times, and each one is a win of its own.
 
 const TARGETS: Array[float] = [0.30, 0.45, 0.60, 0.75]   # bronze, silver, gold, author

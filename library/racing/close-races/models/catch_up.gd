@@ -1,4 +1,4 @@
-extends "fixed.gd"
+extends "res://library/racing/close-races/models/fixed.gd"
 ## Whoever is behind gets stronger items. This helps the player and the rivals alike.
 
 const STRENGTH := 0.25         # average push for each unit of distance to the leader

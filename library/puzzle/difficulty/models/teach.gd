@@ -1,4 +1,4 @@
-extends "steady.gd"
+extends "res://library/puzzle/difficulty/models/steady.gd"
 ## Blocks of ten levels. Each block teaches one new idea with easy levels, then mixes it with the old ones.
 
 const BLOCK := 10
