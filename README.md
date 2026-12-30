@@ -4,14 +4,14 @@
 
 # Botcrowd
 
-**A crowd of simulated players for your Godot game.**<br>
-Find the levels that are too hard, broken or pay-to-win before real players do.
+**A design partner and a crowd of simulated players for your Godot game.**<br>
+Compare your idea with thousands of games. Then find what is too hard, broken or pay-to-win before real players do.
 
 [![Godot 4.5+](https://img.shields.io/badge/Godot-4.5%2B-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-d97757)](skills/botcrowd/SKILL.md)
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Paying players](#paying-and-not-paying) · [Your own game](#test-your-own-game) · [Design library](#design-library) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Paying players](#paying-and-not-paying) · [Your own game](#test-your-own-game) · [Design partner](#design-partner) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
 
 <img src="docs/demo.gif" width="800" alt="42 simulated players fly through level 2 of the example game. All 14 novices, 12 of 14 impatient players and 4 of 14 experts crash into the same wall.">
 
@@ -149,25 +149,28 @@ Results go to `botcrowd_out/`: `report.html` for you and a short `summary.md` fo
 
 </details>
 
-## Design library
+## Design partner
 
-Before you have levels to test, you have questions. The [design library](library/README.md) collects how existing games answered them, with sources, for 12 kinds of mobile games: puzzle, word, merge, idle, simulation, runner, platformer, racing, action, tower defense, card and role-playing. It also covers ways to earn money without annoying people.
+You do not need levels, or even a clear idea, to start. Tell Claude what you have in mind, in any style:
 
 ```
-/botcrowd:design How should my character grow in an idle game?
+/botcrowd:design A small game about night fishing in a village where something is wrong. There are two of us.
+/botcrowd:design How should the difficulty rise in my puzzle game?
+/botcrowd:design How does my game compare with others like it?
 ```
 
-Claude shows you ideas that really differ and names games that use them. For puzzle, racing and idle games it can also try them out with simulated players:
+It answers with directions that really differ, talks them through with you and writes a brief when you are ready. It works from three things:
 
-| Character growth in an idle game | Example | Growth of the first month done on day 1 | Visits with nothing to do |
-|---|---|---|---|
-| [Generators](library/idle/character-growth/generators.md) | Cookie Clicker | 85% | 2% |
-| [Prestige](library/idle/character-growth/prestige.md) | Cookie Clicker | 53% | 0% |
-| [Duplicates](library/idle/character-growth/duplicates.md) | AFK Arena | 21% | 90% |
-| [Loot](library/idle/character-growth/loot.md) | Legend of Mushroom | 33% | 59% |
-| [Mastery](library/idle/character-growth/mastery.md) | Melvor Idle | 19% | 8% |
+- **[12,591 games](library/README.md#find-games-like-yours)** with their ratings and tags, searched on your computer in about a second. They include small games that a small team can learn from:
 
-<sub>Our small models with three visits a day, not measurements of these games. Most numbers in the models are guesses, so change them to yours.</sub>
+  | `find.gd -- like="Papers, Please"` | Year | Positive | Shares |
+  |---|---|---|---|
+  | Beholder 2 | 2018 | 88% | Political, Dystopian, Multiple Endings |
+  | Mind Scanners | 2021 | 78% | Political, Dystopian, Simulation |
+  | Not Tonight | 2018 | 83% | Political, Pixel Graphics, Simulation |
+
+- **[57 cards](library/README.md)** on how known games solved a question, with sources and what can go wrong: looks a small team can build, difficulty, growth, fights, sessions, and earning without annoying people.
+- **Simulated players** that try a plan before you build it.
 
 Your own level plan can be tried before a single level exists. Say how many players should win, and simulated beginners, regular players and experts show where they get stuck:
 
@@ -175,7 +178,7 @@ Your own level plan can be tried before a single level exists. Say how many play
 godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=0/3
 ```
 
-This part is new. It answers one question for each kind of game so far, and [new cards are welcome](library/README.md#what-a-card-must-have).
+This part is new, and [new cards are welcome](library/README.md#what-a-card-must-have).
 
 ## Tried on real games
 
