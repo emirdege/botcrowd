@@ -1,7 +1,14 @@
 {
   "name": "botcrowd",
-  "owner": {"name": "Botcrowd contributors"},
+  "owner": {
+    "name": "Botcrowd contributors"
+  },
   "plugins": [
-    {"name": "botcrowd", "source": "./", "description": "A design partner and a test crew for your game: compares ideas with thousands of existing games, writes briefs, tries level plans, and tests Godot games with simulated players."}
-  ]
+    {
+      "name": "botcrowd",
+      "source": "./",
+      "description": "Five commands for making Godot games, phones above all: design with thousands of similar games, a finished look and feel, interface checks on every screen size, tests with simulated players, and store preparation."
+    }
+  ],
+  "description": "Botcrowd: help for making and finishing Godot games"
 }
