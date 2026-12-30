@@ -27,40 +27,42 @@ The table proves that a game exists, how it is tagged and how players rate it. W
 
 ## 2. Answer an idea
 
-First, pick a direction and check it. If its rules can be counted (cards, tiles, queues, scores, prices), write a short throwaway script that plays it a few hundred times in three ways: at random, always taking what is best right now, and planning ahead. If planning hardly beats taking the best right now, there is little to think about, so change the rule before you suggest it. Tell the person the result in one sentence.
+First, pick a direction and check it. If its rules can be counted (cards, tiles, queues, scores, prices), write a short throwaway script that plays it a few hundred times in three ways: at random, always taking what is best right now, and planning ahead. If planning gains less than about 10% over taking the best right now, there may be too little to think about: look at the rule again before you suggest it. Compare with the best simple habit, too. If a habit does nearly as well as thinking, do not suggest the rule yet. Tell the person what you learned in one plain sentence, without percentages.
 
 Then reply in under 300 words, without a web search:
 
+- **If they named a feeling** ("satisfying", "calm", "scary"), begin there: what makes one second of the game feel like that. A feeling needs technique more than clever rules. For a first game, one rule is enough.
 - **What stands in the way**, in one sentence, if the idea is too big, a skill is missing, or well-known games already do it. Name the closest one.
-- **Three directions in one line each.** They differ in what the player does, not only in setting.
-- **Your pick**, as the few rules needed to picture one round and build the first test. Someone who reads it once should be able to retell it. Leave the other numbers for later. If the idea has a place or a subject, use something that exists only there.
+- **Three directions in one or two lines each**, from the same few seconds of play: what the player sees, does and feels. Give each one a rule or a picture that belongs to this subject alone. If it would still work after you swap the subject for another, find a better one.
+- **Your pick**, as the few rules needed to picture one round and build the first test. Someone who reads it once should be able to retell it. Leave the other numbers for later. Add the two professional techniques it lives on, each with its name, what it does in plain words and a value to start with. Say how it looks in one line, from step 1 of section 3.
 - **The way there for these people.** A beginner needs a tool and the first thing to learn, a team needs to know who does what, and someone who must earn needs a place to sell and points at which to stop or shrink. If they gave a deadline, add a rough plan by month and what to leave out.
 - **The first test**, starting tonight with plain shapes or paper. Say what they will see if it works, and what to change if it does not. Risky parts, such as playing online, come first.
-- **One question** that decides the most. Say what you assume without an answer.
+- **One question** that decides the most, and the offer to build the first moment in three versions that they can play. Say what you assume without an answer.
 
 Do not tell them how you searched.
 
-Then talk it through, one topic at a time: look, core play, growth and coming back, difficulty, earning. For each, offer two or three choices, give your pick and ask. "You decide" means decide and go on.
+Then talk through what is still open and matters for this game, one topic at a time. For each, offer two or three choices, give your pick and ask. "You decide" means decide and go on.
 
 ## 3. Show variations
 
-When someone wants a look, a feel or "something better" and there is a project, do not choose alone. Left to yourself you give every game the same evening sky and the same screen shake.
+When someone wants a look, a feel or "something better", do not choose alone. If there is no project yet, build the first moment as a small one. Left to yourself you give every game the same evening sky and the same screen shake.
 
 1. **Get directions that differ:**
-   `godot --headless --path . --script res://addons/botcrowd/directions.gd -- kind=look mood="cozy,folk" dim=2d`
-   `kind=move` is for running and fighting, `kind=touch` for cards, tiles and buttons. Without options it lists the moods. Take the rules as a start and adapt them to this game's story. You may replace one with a better idea of your own if it is just as concrete.
-2. **Build the first moment of the game in all three**, chosen by one number. Put colours, sizes and times into one place that every part of the game reads. A look is more than colours: line, shapes, light, texture, movement and the interface change too. The rules of play, the level and the collision shapes stay the same.
-3. **Let them switch while playing.** Copy `addons/botcrowd/variants.gd` and `cards.gd` into the project and follow the lines at the top of `variants.gd`. Keep the old version as the first one. Then make the sheet of pictures and look at it closely yourself. Every picture must pass these checks: the player is found in a second, dangerous and harmless things differ in shape, text can be read, and the three do not look like recoloured copies. Fix what fails before you show it.
-4. **Tell the person** how to switch, and for each version its name, what it does to the player and what it costs to finish the game in it. Say which you would take and why. They may mix them.
-5. **After the choice**, remove the others and the switcher, write the choice into the brief and carry it through the whole game.
+   `godot --headless --path . --script res://addons/botcrowd/directions.gd -- kind=look mood="cozy,folk" dim=2d art=shapes`
+   `kind=move` is for running and fighting, `kind=touch` for cards, tiles and buttons. `art=shapes` is for people who cannot draw. Without options it lists the moods. Take the rules as a start and adapt them to this game's story. You may replace one with a better idea of your own if it is just as concrete.
+2. **Build the first moment of the game in all three**, chosen by one number. Put colours, sizes and times into one place that every part of the game reads. A look is more than colours: line, shapes, light, texture, movement and the interface change too. The level and the collision shapes stay the same, and for a look the timing too.
+3. **Let them switch while playing.** The lines at the top of `addons/botcrowd/variants.gd` say how. Keep the old version as the first one. Then make the sheet of pictures and look at it closely yourself. For a feel, take the pictures at events such as a hit, and compare the printed times, heights and distances with what you promised. Every picture must pass these checks: the player is found in a second, dangerous and harmless things differ in shape, text can be read, and the three do not look like recoloured copies. Fix what fails before you show it.
+4. **Finish the one you would take.** Two may stay sketches of the look, but the person judges by the best one, and a finished ordinary version beats three original drafts. Give yours: figures large enough to love (at least 1/8 of the screen height, or as large as the cell allows), three tones on everything that matters, a movement and a sound for each action, a proper start, win and loss screen that says what was missing, a sound switch, and a hint after a few idle seconds. Measure the frame time.
+5. **Tell the person** how to switch, and for each version its name, what it does to the player and what it costs to finish the game in it. Say which you would take and why. They may mix them.
+6. **After the choice**, remove the others and the switcher, write the choice into the brief and carry it through the whole game.
 
 If only one small thing is wrong, repair it with the right term and value. That needs no variations.
 
 ## 4. Write the brief
 
-`BRIEF.md` is what you or another Claude will build from, so it must leave nothing important to guess. Before you write it, search the web once for close rivals that are new or announced, and count the work: characters, animations, places, enemies, screens. Offer the smallest version that still feels like the idea.
+`BRIEF.md` is what you or another Claude will build from, so it must leave nothing important to guess. If the look or feel has not been chosen, choose one as in section 3 and mark what you decided for the person. Before you write it, search the web once for close rivals that are new or announced, and count the work: characters, animations, places, enemies, screens. Offer the smallest version that still feels like the idea.
 
-Write it as a studio would, about 1,000 words. Each rule has its **professional name**, a **value with a unit**, **how to do it in the engine** and **a check** that can fail. "Snappy jump" is not a rule. "Jump buffering, 0.1 s, a timer in `_physics_process()`, pressing 5 frames before landing still jumps" is one. Explain each term once in a few plain words, because the person has to agree to it.
+Write it as a studio would, about 1,300 words. Each rule that can be measured has its **professional name**, a **value with a unit**, **how to do it in the engine** and **a check** that can fail. "Snappy jump" is not a rule. "Jump buffering, 0.1 s, a timer in `_physics_process()`, pressing 5 ticks before landing jumps, 8 ticks before does not" is one. A rule for the art needs a check that someone can answer with yes or no. Explain each term once in a few plain words, because the person has to agree to it.
 
 - **Vision:** one sentence, three design pillars, and for each pillar something the game will not do because of it. How it differs from the closest games.
 - **Core loop** and one round step by step. The three Cs: character, camera, controls.
