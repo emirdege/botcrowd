@@ -8,6 +8,7 @@ extends SceneTree
 ##   wait=1     seconds before each picture. Give more if the game starts with a logo
 ##   save=keep  go on with the save of the last run, to get past an introduction (default: a new player)
 ##   pictures=no  open no window at all. Then there are no pictures and contrast is not checked
+##   before=    screens.png of an earlier run, also the one this run replaces. Writes before_after.png with both
 ##   out=       folder for the results (default: botcrowd_out in the project)
 ## For the pictures a window opens outside the visible screen. On Linux without a screen, put xvfb-run -a in front.
 ## Sizes are in dp (Android) or points (Apple): about the same size on a real phone, whatever its pixels.
@@ -20,17 +21,18 @@ const SHAPES := {"small": [360, 640, 0, 0], "tall": [412, 915, 40, 24], "notch":
 
 class Errors extends Logger:
 	var seen := {}
-	func _log_error(_fn: String, file: String, line: int, code: String, why: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
-		if type != ERROR_TYPE_WARNING:
+	func _log_error(fn: String, file: String, line: int, code: String, why: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type != ERROR_TYPE_WARNING and not Alone.harmless(fn, code):
 			seen["%s:%d %s" % [file, line, why if why != "" else code]] = true
 
-var o := {"scene": "", "go": "", "shapes": ",".join(SHAPES.keys()), "longer": "1", "wait": "1", "save": "new", "pictures": "yes", "out": "res://botcrowd_out"}
+var o := {"scene": "", "go": "", "shapes": ",".join(SHAPES.keys()), "longer": "1", "wait": "1", "save": "new", "pictures": "yes", "before": "", "out": "res://botcrowd_out"}
 const Alone := preload("alone.gd")
 var found := {}      # problem: {shape: measured value}
 var close := {}      # the same for things that are only near a limit
 var own_drawing := {}
 var errors := Errors.new()
 var asks_safe := Alone.code().values().any(func(text: String) -> bool: return "get_display_safe_area" in text)
+var pretends := Alone.code().values().any(func(text: String) -> bool: return "pretend_safe_area" in text)
 var headless := DisplayServer.get_name() == "headless"
 
 func _initialize() -> void:
@@ -50,7 +52,8 @@ func _start() -> int:
 	var data := Alone.folder(o.out).path_join("userdata/screens")
 	if o.save != "keep" and DirAccess.dir_exists_absolute(data):
 		Alone.clear(data)
-	var how: PackedStringArray = ["--fixed-fps", "60", "--audio-driver", "Dummy", "--position", "-8000,0"]
+	var how: PackedStringArray = ["--fixed-fps", "60", "--audio-driver", "Dummy"]
+	how.append_array(Alone.window_args())
 	if o.pictures == "no" or OS.get_name() == "Linux" and OS.get_environment("DISPLAY") + OS.get_environment("WAYLAND_DISPLAY") == "":
 		how = ["--fixed-fps", "60", "--headless"]
 		print("BOTCROWD no pictures, and contrast is not checked", "" if o.pictures == "no" else ": there is no screen here. Put xvfb-run -a in front")
@@ -62,8 +65,7 @@ func _start() -> int:
 	return 0
 
 func _run() -> void:
-	root.unfocusable = true
-	root.position = Vector2i(-8000, 0)
+	await Alone.hide_window(self)
 	var longer := float(o.longer)
 	if longer > 1.0:
 		var domain := TranslationServer.get_or_add_domain(&"")
@@ -94,6 +96,7 @@ func _run() -> void:
 			root.borderless = true
 			root.min_size = Vector2i.ZERO
 			root.size = size
+			root.set_meta("pretend_safe_area", Rect2i(safe))   # for games that ask, see parts/safe_area.gd
 			await process_frame
 			if change_scene_to_file(scene) != OK:
 				printerr("BOTCROWD cannot open ", scene)
@@ -114,7 +117,7 @@ func _run() -> void:
 				if target.disabled:
 					_note(found, "%s: the button \"%s\" is switched off" % [row, button], shape)
 					break
-				_press(target)
+				_press(target, row, shape)
 				row += " > " + button.strip_edges()
 				await _look(row, shape, size, safe, rows, pictures)
 	_report(rows, shapes, pictures)
@@ -140,10 +143,38 @@ func _look(row: String, shape: String, size: Vector2i, safe: Rect2, rows: Array[
 		_note(close, "the window became %dx%d instead of %dx%d, so this shape is only roughly right. Use a larger screen or --headless" % [root.size.x, root.size.y, size.x, size.y], shape)
 	_measure(row, shape, Rect2(Vector2.ZERO, size), safe, picture)
 
+## Without what lies darkened behind an open window: a covering panel that is drawn later and takes all touches.
+func _in_front(nodes: Array, window: Rect2) -> Array:
+	var veil: Control
+	var at := -1
+	var layer := -9999
+	for i in nodes.size():
+		var c := nodes[i] as Control
+		if c and c.mouse_filter == Control.MOUSE_FILTER_STOP and _layer(c) >= layer and (c is ColorRect and c.color.a > 0.3 or c is Panel or c is PanelContainer or c is TextureRect):
+			var rect: Rect2 = root.get_screen_transform() * c.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, c.size)
+			if c.get_viewport() == root and rect.grow(2).encloses(window):
+				veil = c
+				at = i
+				layer = _layer(c)
+	if veil == null:
+		return nodes
+	var front: Array = []
+	for i in nodes.size():
+		if veil.is_ancestor_of(nodes[i]) or _layer(nodes[i]) > layer or i > at and _layer(nodes[i]) == layer:
+			front.append(nodes[i])
+	return front
+
+static func _layer(node: Node) -> int:
+	while node:
+		if node is CanvasLayer:
+			return node.layer
+		node = node.get_parent()
+	return 0
+
 func _measure(row: String, shape: String, window: Rect2, safe: Rect2, picture: Image) -> void:
 	var targets: Array = []
 	var texts: Array = []
-	for node: Node in _visible(root):
+	for node: Node in _in_front(_visible(root), window):
 		if node is Control:
 			var control: Control = node
 			# Root units to window pixels. A window as large as the phone's screen in dp makes pixels and dp the same.
@@ -165,7 +196,7 @@ func _measure(row: String, shape: String, window: Rect2, safe: Rect2, picture: I
 				if not window.grow(1).encloses(seen):
 					_note(found, "%s is partly outside the screen" % name_, shape)
 				elif not safe.grow(1).encloses(seen) and seen.get_area() < window.get_area() * 0.5:
-					_note(found if _covered(seen, safe) and not asks_safe else close, "%s lies under the camera cut-out or the system bar" % name_, shape)
+					_note(found if _covered(seen, safe) and (pretends or not asks_safe) else close, "%s lies under the camera cut-out or the system bar" % name_, shape)
 			var words := _text(control)
 			if words != "":
 				_measure_text(control, name_, words, rect, to_window.get_scale().y, window, picture, shape)
@@ -180,6 +211,11 @@ func _measure(row: String, shape: String, window: Rect2, safe: Rect2, picture: I
 				_note(found, "%s is too small to touch safely (44 or more)" % name_, shape, "%d x %d" % [roundi(rect.size.x), roundi(rect.size.y)])
 		if node is CanvasItem and node.get_script() and node.has_method("_draw"):
 			own_drawing[_name(node)] = true
+	for t: Array in targets:
+		if t[0] is BaseButton and not t[0].disabled and t[1].has_point(t[3].get_center()):
+			var top := _over(t[0])
+			if top and not targets.any(func(other: Array) -> bool: return other[0] == top):   # two buttons: see below
+				_note(found, "%s cannot be pressed, %s (%s) lies over it" % [t[2], _name(top), top.get_class()], shape)
 	for i in targets.size():
 		for j in range(i + 1, targets.size()):
 			var a: Node = targets[i][0]
@@ -347,12 +383,57 @@ func _button(from: Node, called: String) -> BaseButton:
 			return node
 	return null
 
-func _press(button: BaseButton) -> void:
+## With a finger, as on a phone. If that does not reach the button, says so and presses it anyway to go on.
+func _press(button: BaseButton, row: String, shape: String) -> void:
+	var name_ := "%s: %s" % [row, _name(button)]
+	var felt := [false]
+	var feel := func() -> void: felt[0] = true
+	if button.get_viewport() == root:
+		button.button_down.connect(feel, CONNECT_ONE_SHOT)
+		var part := PARTS[0]
+		for one: Vector2 in PARTS:   # a button behind a window, to close it, is free only at its sides
+			if _top_at(button, one) == null:
+				part = one
+				break
+		var at: Vector2 = root.get_screen_transform() * button.get_global_transform_with_canvas() * (button.size * part)
+		for down: bool in [true, false]:
+			var touch := InputEventScreenTouch.new()
+			touch.position = at
+			touch.pressed = down
+			Input.parse_input_event(touch)
+			Input.flush_buffered_events()
+		if felt[0]:
+			return
+		button.button_down.disconnect(feel)
+		if _over(button) == null:   # what lies over it is named when the screen is measured
+			_note(found, "%s does not react to a finger" % name_, shape)
 	if button.toggle_mode:
 		button.button_pressed = not button.button_pressed
 	button.button_down.emit()
 	button.pressed.emit()
 	button.button_up.emit()
+
+const PARTS: Array[Vector2] = [Vector2(0.5, 0.5), Vector2(0.2, 0.2), Vector2(0.8, 0.2), Vector2(0.2, 0.8), Vector2(0.8, 0.8)]
+
+## What takes the touch instead of this control, or nothing if some part of it is free. The engine itself is asked.
+func _over(control: Control) -> Control:
+	var top: Control
+	for part: Vector2 in PARTS:
+		top = _top_at(control, part)
+		if top == null:
+			return null
+	return top
+
+func _top_at(control: Control, part: Vector2) -> Control:
+	var at: Vector2 = root.get_screen_transform() * control.get_global_transform_with_canvas() * (control.size * part)
+	if not Rect2(Vector2.ZERO, root.size).has_point(at):
+		return null
+	var hover := InputEventMouseMotion.new()
+	hover.position = at
+	hover.global_position = at
+	root.push_input(hover)
+	var top := root.gui_get_hovered_control()
+	return null if top == null or top == control or control.is_ancestor_of(top) or top.is_ancestor_of(control) else top
 
 static func _covered(rect: Rect2, safe: Rect2) -> bool:   # more than a third is hidden, or the middle is
 	return rect.intersection(safe).get_area() < rect.get_area() * 0.66 or not safe.has_point(rect.get_center())
@@ -373,8 +454,8 @@ func _report(rows: Array[String], shapes: Array, pictures: Dictionary) -> void:
 		print("BOTCROWD not measured, drawn by the game itself: ", ", ".join(own_drawing.keys().slice(0, 8)), " ..." if own_drawing.size() > 8 else "")
 	if not asks_safe:
 		print("BOTCROWD note: the game never asks for DisplayServer.get_display_safe_area()")
-	else:
-		print("BOTCROWD note: the game uses get_display_safe_area(), which knows nothing about cut-outs on a computer. Try it with a made-up area, then on a real phone")
+	elif not pretends:
+		print("BOTCROWD note: the game uses get_display_safe_area(), which knows nothing about cut-outs on a computer. parts/safe_area.gd shows how to let this script pretend one")
 	if not pictures.is_empty():
 		var high := 600
 		var x := 0
@@ -393,7 +474,19 @@ func _report(rows: Array[String], shapes: Array, pictures: Dictionary) -> void:
 					one.resize(wides[i], high, Image.INTERPOLATE_LANCZOS)
 					sheet.blit_rect(one, Rect2i(Vector2i.ZERO, one.get_size()), Vector2i(x, r * (high + 8)))
 				x += wides[i] + 8
+		var old: Image = Image.load_from_file(ProjectSettings.globalize_path(o.before)) if FileAccess.file_exists(o.before) else null
 		sheet.save_png(out.path_join("screens.png"))
+		if old != null:
+			old.convert(Image.FORMAT_RGB8)
+			var both := Image.create(maxi(old.get_width(), sheet.get_width()), old.get_height() + sheet.get_height() + 32, false, Image.FORMAT_RGB8)
+			both.fill_rect(Rect2i(0, 0, both.get_width(), 16), Color("d1495b"))
+			both.blit_rect(old, Rect2i(Vector2i.ZERO, old.get_size()), Vector2i(0, 16))
+			both.fill_rect(Rect2i(0, old.get_height() + 16, both.get_width(), 16), Color("3a9d5d"))
+			both.blit_rect(sheet, Rect2i(Vector2i.ZERO, sheet.get_size()), Vector2i(0, old.get_height() + 32))
+			both.save_png(out.path_join("before_after.png"))
+			print("BOTCROWD %s: before under the red line, after under the green one" % out.path_join("before_after.png"))
+		elif o.before != "":
+			print("BOTCROWD there is no picture at ", o.before)
 		print("BOTCROWD %s: rows are %s, columns are %s" % [out.path_join("screens.png"), ", ".join(rows), ", ".join(shapes)])
 	print("BOTCROWD %d problems, %d close to a limit, %d script errors" % [found.size(), close.size(), errors.seen.size()])
 	quit()

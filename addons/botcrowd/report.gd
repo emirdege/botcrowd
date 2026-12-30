@@ -4,13 +4,7 @@ extends RefCounted
 const BINS := 20
 
 static func write(dir: String, run: Dictionary) -> String:
-	var rows: Array = []
-	for f in DirAccess.get_files_at(dir):
-		if f.begins_with("worker_") and f.ends_with(".jsonl"):
-			for line in FileAccess.get_file_as_string(dir.path_join(f)).split("\n", false):
-				var v: Variant = JSON.parse_string(line)   # the last line may be cut off if a worker was stopped
-				if v is Dictionary:
-					rows.append(v)
+	var rows := _read(dir)
 	if rows.is_empty():
 		return ""
 	var realtime: bool = rows[0].has("attempt")
@@ -58,6 +52,7 @@ static func write(dir: String, run: Dictionary) -> String:
 				bad = str(r.issues[0])
 		if bad:
 			_add(problems, "%s: %s" % [_title(t), bad])
+	var old := _read(run.before) if run.get("before", "") != "" else []
 	personas.sort_custom(func(a: String, b: String) -> bool: return _rank(a) < _rank(b))
 	var list: Array = levels.values()
 	for t: Dictionary in list:
@@ -85,8 +80,10 @@ static func write(dir: String, run: Dictionary) -> String:
 			if t.lost >= 8 and top >= t.lost * 0.4:
 				var i: int = t.bins.find(top)
 				facts.append("%s: %d of %d losses happen between %d%% and %d%% of the way." % [_title(t), top, t.lost, i * 100 / BINS, (i + 1) * 100 / BINS])
+	var diary: Dictionary = preload("diary.gd").write(rows, realtime, run.get("mode", "") == "journey", list.map(func(t: Dictionary) -> int: return t.level), func(l: int) -> String: return _title(levels[l]), old)
+	facts = _changes(levels, rows, old, realtime) + facts
 	var money := _money(rows, realtime)
-	facts = money.facts + facts.slice(0, 8)
+	facts = money.facts + diary.facts + facts.slice(0, 10)
 	var trouble: Array[String] = []
 	for k: String in problems:
 		trouble.append("%s (%d times)" % [k, problems[k]])
@@ -100,7 +97,7 @@ static func write(dir: String, run: Dictionary) -> String:
 	md += "## Hardest levels (players who finished)\n| level | %s | losses | main reason |\n|%s\n" % [" | ".join(personas), "---|".repeat(personas.size() + 3)]
 	for t: Dictionary in list.slice(0, 12):
 		md += "| %s | %s | %d | %s |\n" % [_title(t), " | ".join(personas.map(func(p: String) -> String: return _passed(t, p))), t.lost, _main(t.reasons)]
-	md += money.md
+	md += diary.md + money.md
 	_save(dir.path_join("summary.md"), md)
 
 	var worst := 1
@@ -121,10 +118,65 @@ static func write(dir: String, run: Dictionary) -> String:
 		html += "<td class=n>%d</td></tr>" % t.lost
 	var li := func(a: Array[String], none: String) -> String:
 		return "<ul>%s</ul>" % "".join(a.map(func(x: String) -> String: return "<li>%s</li>" % x.xml_escape())) if a else "<p>%s</p>" % none
-	_save(dir.path_join("report.html"), PAGE % [head, li.call(facts, "Nothing stands out."), li.call(trouble, "No stuck games or script errors seen."),
+	_save(dir.path_join("report.html"), PAGE % [head, li.call(facts, "Nothing stands out."), li.call(trouble, "No stuck games or script errors seen.") + diary.crowd,
 		"Each row is a level, from start on the left to finish on the right. Redder means more losses there. " if realtime else "", "Where players lose" if realtime else "Main reason for losing",
-		"".join(personas.map(func(p: String) -> String: return "<th class=n>%s</th>" % p.capitalize())), html, money.html])
+		"".join(personas.map(func(p: String) -> String: return "<th class=n>%s</th>" % p.capitalize())), html, diary.html + money.html])
 	return "BOTCROWD %s\nREPORT %s\nSUMMARY %s" % [head, dir.path_join("report.html"), dir.path_join("summary.md")]
+
+static func _read(dir: String) -> Array:
+	var rows: Array = []
+	for f in DirAccess.get_files_at(dir):
+		if f.begins_with("worker_") and f.ends_with(".jsonl"):
+			for line in FileAccess.get_file_as_string(dir.path_join(f)).split("\n", false):
+				var v: Variant = JSON.parse_string(line)   # the last line may be cut off if a worker was stopped
+				if v is Dictionary:
+					rows.append(v)
+	return rows
+
+## What became easier or harder for whom since an earlier run, the largest change first. Counted for each player,
+## so that runs with more or fewer players can be compared. What two crowds of the same kind could differ by anyway is left out.
+static func _changes(levels: Dictionary, rows: Array, old: Array, realtime: bool) -> Array[String]:
+	var now := _each(rows, realtime)
+	var was := _each(old, realtime)
+	var list: Array = []
+	for l: int in levels:
+		var parts: Array[String] = []
+		var most := 0.0
+		for p: String in now.get(l, {}):
+			if not was.get(l, {}).has(p):
+				continue
+			var a: Array = was[l][p]     # losses, finished, losses of each player
+			var b: Array = now[l][p]
+			var players_a: int = a[2].size()
+			var players_b: int = b[2].size()
+			var chance := 2.0 * sqrt(_spread(a[2].values()) / players_a + _spread(b[2].values()) / players_b)
+			var share := float(a[1] + b[1]) / (players_a + players_b)
+			var chance_finished := 2.0 * sqrt(maxf(0.0, share * (1.0 - share)) * (1.0 / players_a + 1.0 / players_b))
+			var change := float(b[0]) / players_b - float(a[0]) / players_a
+			var finished := float(b[1]) / players_b - float(a[1]) / players_a
+			if absf(change) >= maxf(0.4, chance) or absf(finished) >= maxf(0.25, chance_finished):
+				most = maxf(most, absf(change) + absf(finished))
+				parts.append("%s for %s players (%.1f losses each before, %.1f now; finished by %d of %d before, %d of %d now)" % ["harder" if change > 0.0 or change == 0.0 and finished < 0.0 else "easier", p, float(a[0]) / players_a, float(b[0]) / players_b, a[1], players_a, b[1], players_b])
+		if not parts.is_empty():
+			list.append([most, "%s became %s." % [_title(levels[l]), ", ".join(parts)]])
+	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var out: Array[String] = []
+	for c: Array in list.slice(0, 4):
+		out.append(c[1])
+	return out
+
+static func _each(rows: Array, realtime: bool) -> Dictionary:
+	var out := {}
+	for r: Dictionary in rows:
+		var one: Array = out.get_or_add(int(r.level), {}).get_or_add(r.persona, [0, 0, {}])
+		one[0] += int(r.result == "lost") if realtime else int(r.losses)
+		one[1] += int(r.result == "won") if realtime else int(r.won)
+		_add(one[2], "%s/%s" % [r.get("spender", ""), r.player], int(r.result == "lost") if realtime else int(r.losses))
+	return out
+
+static func _spread(values: Array) -> float:
+	var middle: float = values.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / values.size()
+	return values.reduce(func(a: float, b: float) -> float: return a + (b - middle) * (b - middle), 0.0) / maxi(1, values.size() - 1)
 
 ## What each spending type went through, and what the shop sold. Empty when the game sells nothing.
 static func _money(rows: Array, realtime: bool) -> Dictionary:
@@ -253,6 +305,8 @@ const PAGE := """<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=vie
 :root{color-scheme:light dark;--bg:light-dark(#fff,#171a1d);--ink:light-dark(#15181b,#eef1f3);--mut:light-dark(#56606a,#a7b0b8);--line:light-dark(#dde2e6,#343b42);--hot:light-dark(#d9210f,#ff5a4a)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:32px 16px}h1{margin:0 0 4px;font-size:32px}h2{margin:32px 0 8px;font-size:20px}p,li{max-width:72ch}p{margin:0 0 12px;color:var(--mut)}ul{margin:0;padding-left:20px}
 table{border-collapse:collapse;width:100%%;font-size:14px}th,td{text-align:left;padding:4px 8px 4px 0;font-weight:400}thead th{color:var(--mut);border-bottom:1px solid var(--line)}.n{text-align:right;font-variant-numeric:tabular-nums}.s{width:55%%}.s div{display:grid;grid-template-columns:repeat(20,1fr);gap:2px}.s i{height:18px;background:color-mix(in oklab,var(--hot) calc(var(--v)*100%%),var(--line))}
+.crowd{overflow-x:auto}.crowd td,.crowd th{padding:2px 6px 2px 0;white-space:nowrap}.crowd td{text-align:center}.crowd thead th{text-align:center;vertical-align:bottom;max-width:84px;white-space:normal}.crowd a{display:flex;justify-content:center;align-items:center;gap:2px;text-decoration:none;color:var(--mut)}.crowd svg{margin:0}.who{color:var(--mut)}
+details{border-top:1px solid var(--line);padding:8px 0}summary{cursor:pointer;display:flex;gap:12px;align-items:center}summary svg{flex:none}details ol{list-style:none;margin:8px 0 8px 44px;padding:0}details li{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:12px;padding:3px 0;font-size:14px}details li span{color:var(--mut)}q{quotes:none}.why i{display:inline-block;height:12px}.why td.b{width:50%%}
 </style><main><h1>Botcrowd report</h1><p>%s</p><h2>Worth a look</h2>%s<h2>Problems</h2>%s<h2>Levels, hardest first</h2><p>%sNumbers are players who finished, out of all who tried.</p><table><thead><tr><th>Level</th><th>%s</th>%s<th class=n>Losses</th></tr></thead><tbody>%s</tbody></table>%s
 <h2>How far to trust this</h2><p>These are simulated players with reaction times and patience set by hand, not measured from real people. Use the report to decide where to look, then play that spot yourself. A surprising result can also be a flaw in the bot.</p></main></html>
 """

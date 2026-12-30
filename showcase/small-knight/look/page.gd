@@ -13,6 +13,46 @@ class Drawn extends Node2D:
 		if paint.is_valid():
 			paint.call(self)
 
+## A drawing that seldom changes. It is painted once into a picture of its own and then shown as one piece,
+## because painting the whole page stroke by stroke costs 4000 draw calls in every frame.
+class Still extends Node2D:
+	var ink: Drawn
+	var canvas := SubViewport.new()
+
+	func _init(paint: Callable, area: Rect2) -> void:
+		ink = Page.node(paint)
+		ink.position = -area.position
+		canvas.transparent_bg = true
+		canvas.disable_3d = true
+		canvas.size_2d_override = area.size
+		canvas.size_2d_override_stretch = true
+		canvas.add_child(ink)
+		add_child(canvas)
+		var picture := Sprite2D.new()
+		picture.centered = false
+		picture.position = area.position
+		picture.texture = canvas.get_texture()
+		var blend := CanvasItemMaterial.new()
+		blend.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA   # soft edges stay clean
+		picture.material = blend
+		add_child(picture)
+
+	func _ready() -> void:   # as sharp as this screen shows it, up to what every phone can hold
+		var area := Vector2(canvas.size_2d_override)
+		var sharp := minf(1.25 * get_viewport().get_screen_transform().get_scale().x, 4096.0 / maxf(area.x, area.y))
+		canvas.size = area * sharp
+		get_child(1).scale = Vector2.ONE / sharp
+		paint_again()
+
+	func paint_again() -> void:
+		ink.queue_redraw()
+		canvas.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+static func still(paint: Callable, z: int, area: Rect2) -> Still:
+	var s := Still.new(paint, area)
+	s.z_index = z
+	return s
+
 static func node(paint: Callable, z := 0) -> Drawn:
 	var d := Drawn.new()
 	d.paint = paint

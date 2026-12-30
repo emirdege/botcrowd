@@ -5,12 +5,14 @@ description: Test a Godot game. Use when it crashes, leaks, loses progress or sl
 
 # Test
 
-Two tests that answer different questions. Neither opens a window or costs tokens while it runs.
+These tests answer different questions. None of them costs tokens while it runs.
 
 - **Does it survive?** `survive.gd` needs no preparation. Do it first, for every game. Section 0.
-- **Is it fair?** Simulated players (novice, impatient, expert) play the game thousands of times. Your work is to write one adapter file for this game and to explain the results. Sections 1 to 6.
+- **What makes it slow?** `speed.gd` needs no preparation either. Section 0.
+- **Everything, overnight.** `night.gd` runs all the tests and goes on with other random players until the morning. Section 0.
+- **Is it fair, and how does it feel?** Simulated players (novice, impatient, expert) play the game thousands of times. Your work is to write one adapter file for this game and to explain the results. Sections 1 to 6.
 
-Ask yourself which one the person needs. "It crashes" and "can I show it to people" need the first. "Is level 5 too hard" and "is my shop fair" need the second. "Test my game" needs the first now and the second offered.
+Ask yourself which one the person needs. "It crashes" and "can I show it to people" need the first. "Is level 5 too hard" and "is my shop fair" need the second. "It stutters" needs `speed.gd`. "Test my game" needs `survive.gd` now, and the crowd and a night offered.
 
 The engine is in `addons/botcrowd/`, two folders above this file. A complete example is in `example/`.
 
@@ -31,6 +33,16 @@ For each finding, open the named line and explain it before you call it a bug. R
 - A crash that is gone with `window=yes` came from the missing screen, not from the game.
 - "Passed" means that this run found nothing. The time per frame is from this computer without drawing. It can show that a change made the game slower, never that it runs well on a phone.
 
+**If it stutters or gets hot**, run `speed.gd` in the same way. It plays, goes back to the busiest moment and switches each script off for an instant, so you see what each one costs. It also names single slow frames, draw calls and the largest pictures. Start with the largest number and leave the rest alone. Before you change code, read why the work happens in every frame: many nodes that each look at all the others, `queue_redraw()` for a picture that does not change, `load()` in the middle of play. Run it again afterwards, on the same computer with nothing else running, and give both numbers. Never turn them into a frame rate on a phone.
+
+**For a whole night**, ask whether the computer may stay on and tell the person to switch off its sleep mode. Then:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/night.gd -- hours=8 go="Play>Pause"
+```
+
+Try it with `hours=0.02` first, so that it does not stop on a small thing after five minutes. It stops earlier if 60 rounds in a row found nothing new. In the morning read `botcrowd_out/night.md`. "Seen in 3 of 200" is a rare bug, and the last column plays it again. Explain the few that matter, with their cause in the code, instead of passing the table on.
+
 What it cannot know: whether the restored save holds the right things. Write a short script for this game that sets coins, level and one unlocked item, saves, starts again and compares.
 
 ## 1. Look at the game first
@@ -42,7 +54,7 @@ Read `project.godot`, the main scene's script and the files that hold the rules 
 - What touches the outside world: saves, analytics, ads, purchases, online play. Check the autoloads too, because they run before the adapter does.
 - Whether the rules live apart from drawing. If they do, the bots can think ahead.
 
-If the game has no levels, treat each wave, seed or difficulty setting as a level. If neither adapter type fits, say so and stop. Online multiplayer and games won by reading text do not fit.
+If the game has no levels, treat each wave, seed or difficulty setting as a level. For an endless game, set a goal, such as 40 pieces placed. If neither adapter type fits, say so and stop. Online multiplayer and games won by reading text do not fit.
 
 ## 2. Set up
 
@@ -63,6 +75,7 @@ Write the first line exactly as shown; the launcher reads it to pick the mode.
 - Write `predict()` and `imagine()` whenever the rules can be stepped without the scene. Without them bots react late, oversteer and make fair levels look unfair.
 - For levels with a route (platformers, mazes), `decide()` first needs the way to the exit. Work it out once per level from the tile map and the jump height, and let `progress()` measure the share of that route already done, not the x position.
 - If the game changes scenes itself, return `null` from `start_game()`, change the scene in `begin_level()` and answer "wait" in `state()` until it is there.
+- In games where something is picked up, aimed or dragged, let players sometimes touch it and let go again without dragging, and count how often the game takes that as a move. Say in the report how often you made them do it, because that number is yours.
 - Control goes to the game only through `press`, `drag`, `hold` and `release`. Use `hold("jump", true)` for keyboard and gamepad games. Never set the game's variables to win.
 
 **Plan, then commit** (puzzle, turn based): `extends BotcrowdAdapter`. Read `addons/botcrowd/adapter.gd`. `judge()` says how close a plan looks to solved, and `commit()` must use the game's real rules.
@@ -114,7 +127,13 @@ These need many players. With fewer than about 8 for each pair (`n=8`), differen
 
 ## 6. Report
 
-Give the person the path of `botcrowd_out/report.html` and at most three places worth a look, with numbers. You may add a sentence in the voice of each personality, but only if the numbers back it, and say that you wrote it.
+Give the person the path of `botcrowd_out/report.html` and at most three places worth a look, with numbers. Then tell them what the crowd went through, because that is what they will remember:
+
+- **Who reacted how.** Compare the kinds of players on the same level: "Novices give up at level 2, experts do not even notice it." The diaries in the summary give one player of each kind. Quote one line and say that it is filled with measured numbers.
+- **Why they lost.** "Saw it when it was already too late" asks for another repair than "the hand was not exact". Give the repair for this game, in its own values.
+- **What a change did.** After a repair, run the same options again with `before=res://botcrowd_out out=res://botcrowd_out/after`. The report then shows both faces for every player and level. Say also who is worse off now. A repair that only makes everything easier is not always a good one.
+
+The moods follow rules that we made up, written in the report. Do not present them as feelings of real people. "Why they lost" needs `imagine()` in the adapter; without it that part is missing.
 
 Always say that these are simulated players whose settings are guesses. Compare levels with each other. Never say "40% of your players will quit here", and never turn the spending numbers into expected income or a share of players who will pay. Do not suggest making the game harder to sell more. The bots cannot judge fun, art, sound, or whether a new player understands what to do.
 

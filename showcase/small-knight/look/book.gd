@@ -8,10 +8,10 @@ var player: Player
 var camera: Camera2D
 var flakes := Flakes.new()
 var sounds := Sounds.new()
-var far: Page.Drawn
-var near: Page.Drawn
+var far: Page.Still
+var near: Page.Still
 var hud: Page.Drawn
-var title: Page.Drawn
+var title: Page.Still
 var flag: Page.Drawn
 var end: Page.Drawn
 var lamp := ShaderMaterial.new()
@@ -32,16 +32,16 @@ func build(main: Node2D, floors: Array, snails: Array) -> void:
 	plain.set_anchors_preset(Control.PRESET_FULL_RECT)
 	back.add_child(plain)
 	add_child(back)
-	add_child(Page.node(Page.sky, -30))
-	far = Page.node(func(ci: CanvasItem) -> void: Page.hills(ci, 1, 385, 38, .20, 1900), -29)
-	near = Page.node(func(ci: CanvasItem) -> void: Page.hills(ci, 4, 430, 26, .36, 2500), -28)
+	add_child(Page.still(Page.sky, -30, Rect2(-80, -60, 1860, 720)))
+	far = Page.still(func(ci: CanvasItem) -> void: Page.hills(ci, 1, 385, 38, .20, 1900), -29, Rect2(-40, 220, 1930, 400))
+	near = Page.still(func(ci: CanvasItem) -> void: Page.hills(ci, 4, 430, 26, .36, 2500), -28, Rect2(-40, 280, 2530, 340))
 	add_child(far)
 	add_child(near)
-	title = Page.node(Page.title, -20)
+	title = Page.still(Page.title, -20, Rect2(180, 120, 420, 180))
 	add_child(title)
-	add_child(Page.node(Page.castle, -20))
-	add_child(Page.node(func(ci: CanvasItem) -> void:
-		Ink.text(ci, Vector2(320, 286), "arrows walk, space jumps, x strikes", 11.5, ink([""])), -20))
+	add_child(Page.still(Page.castle, -20, Rect2(2540, 170, 220, 300)))
+	add_child(Page.still(func(ci: CanvasItem) -> void:
+		Ink.text(ci, Vector2(320, 286), "arrows walk, space jumps, x strikes", 11.5, ink([""])), -20, Rect2(310, 260, 400, 40)))
 	for i in snails.size():
 		places[i] = {"at": snails[i], "words": [], "grown": -1.0}
 	var kept := []
@@ -57,9 +57,9 @@ func build(main: Node2D, floors: Array, snails: Array) -> void:
 			if not eaten:
 				kept.append(w)
 	# plants that nobody ate, so that the page is rich from the first moment
-	add_child(Page.node(func(ci: CanvasItem) -> void:
+	add_child(Page.still(func(ci: CanvasItem) -> void:
 		for v: Array in [[58, -1, 62], [118, 1, 48], [820, 1, 60], [1052, -1, 54], [1690, 1, 50], [1905, 1, 60], [2010, -1, 50], [2540, 1, 46]]:
-			Page.vine(ci, Vector2(v[0], 460), v[1], v[2], 1.0, true), -19))
+			Page.vine(ci, Vector2(v[0], 460), v[1], v[2], 1.0, true), -19, Rect2(-40, 320, 2680, 150)))
 	for i: int in places:
 		var p: Dictionary = places[i]
 		var draw_place := func(ci: CanvasItem) -> void:
@@ -70,20 +70,20 @@ func build(main: Node2D, floors: Array, snails: Array) -> void:
 					Page.vine(ci, root, side, size, 1.0, false)
 				if p.grown > 0.0:
 					Page.vine(ci, root, side, size, minf(p.grown, 1.0), true)
-		p.vines = Page.node(draw_place, -19)
+		p.vines = Page.still(draw_place, -19, Rect2(p.at.x - 170, 300, 340, 170))
 		add_child(p.vines)
 	for x: Array in [[900, 1020], [1720, 1850]]:
-		add_child(Page.node(func(ci: CanvasItem) -> void: Page.tear(ci, x[0], x[1]), -10))
-	add_child(Page.node(func(ci: CanvasItem) -> void:
+		add_child(Page.still(func(ci: CanvasItem) -> void: Page.tear(ci, x[0], x[1]), -10, Rect2(x[0] - 20, 440, x[1] - x[0] + 40, 210)))
+	add_child(Page.still(func(ci: CanvasItem) -> void:
 		for i in floors.size():
-			Page.ground(ci, floors[i], i), -9))
-	add_child(Page.node(func(ci: CanvasItem) -> void:
+			Page.ground(ci, floors[i], i), -9, Rect2(-60, 200, 2900, 480)))
+	add_child(Page.still(func(ci: CanvasItem) -> void:
 		for w: Array in kept:
 			Ink.text(ci, w[1], w[0], 12, ink(w))
-		, -8))
+		, -8, Rect2(-20, 470, 2820, 90)))
 	for i: int in places:
 		var p: Dictionary = places[i]
-		p.page = Page.node(func(ci: CanvasItem) -> void:
+		p.page = Page.still(func(ci: CanvasItem) -> void:
 			for w: Array in p.words:
 				var late: float = absf(w[1].x - p.at.x) / 150.0
 				var back_: float = clampf((p.grown - late * .7) * 4.0, 0, 1)
@@ -93,7 +93,7 @@ func build(main: Node2D, floors: Array, snails: Array) -> void:
 						var b := Vector2(w[1].x + 6 + 17 * k + 5 * Ink.rnd(w[1].x), w[1].y - 6)
 						if b.x < w[1].x + Ink.text_width(w[0], 12):
 							ci.draw_circle(b, 5.5 - back_ * 8, Page.wash("steel", .5) if Ink.mode == Ink.PAGE else Ink.c("line"), true, -1, true)
-			, -8)
+			, -8, Rect2(p.at.x - 250, 470, 500, 90))
 		add_child(p.page)
 	flag = Page.node(func(ci: CanvasItem) -> void: Page.flag(ci, time, clampf((ended + 1.0) * 1.3, 0, 1) if ending == "won" else 0.0), -5)
 	flag.position = Vector2(2690, 415)
@@ -151,8 +151,8 @@ func _process(delta: float) -> void:
 		var p: Dictionary = places[i]
 		if p.grown >= 0.0 and p.grown < 1.3:
 			p.grown += delta * .8
-			p.vines.queue_redraw()
-			p.page.queue_redraw()
+			p.vines.paint_again()
+			p.page.paint_again()
 	hud.queue_redraw()
 	flag.queue_redraw()
 	if ending != "":

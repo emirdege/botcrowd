@@ -43,13 +43,13 @@ Change as little as possible: the same style, the same scenes, the keyboard stil
 
 1. **Stretch.** `display/window/stretch/mode="canvas_items"`, aspect `expand`, and a base size close to a phone, such as 720 x 1280 upright.
 2. **Anchors and containers** in place of fixed positions. Put controls into `MarginContainer`, `VBoxContainer` and `HBoxContainer`, tied to the edge where the thumb or the eye needs them. On a tablet, give the column a greatest width.
-3. **Safe area.** One `MarginContainer` around everything that is touched or read, filled from `DisplayServer.get_display_safe_area()`, turned from window pixels into the size of the viewport, and set again when the size changes. The background still goes to the edge. A computer has no cut-out, so findings about it stay in the list as `close`. Put a made-up area in for one run, look at the pictures, and take it out again.
+3. **Safe area.** One `MarginContainer` around everything that is touched or read, filled from `DisplayServer.get_display_safe_area()`, turned from window pixels into the size of the viewport, and set again when the size changes. The background still goes to the edge. `parts/safe_area.gd` does all of this, and `screens.gd` pretends a cut-out for it. Copy it if the game has nothing of its own.
 4. **Theme.** Sizes and colours belong into one `Theme`, not onto single controls. `custom_minimum_size` for buttons.
 5. **Text that grows.** `autowrap_mode`, and room for 40% more. Try it with `longer=1.4`, which lengthens text without translating it.
 6. **Controls on the screen** for games made for keys: `VirtualJoystick` (Godot 4.7 or newer) or `TouchScreenButton`. Then send two fingers from a script, moving and jumping at once, let go in both orders, and check that nothing stays pressed.
 
 ## 4. Measure again
 
-Run the same command again, for all sizes, because a repair on one can break another. Then show the two pictures, and say in a few lines: what was wrong, what you changed, what you left and why. Say what only a real phone can tell: the true cut-out, how it feels under a thumb, sunlight and speed.
+Run the same command again with `before=res://botcrowd_out/screens.png`, for all sizes, because a repair on one can break another. That also writes `before_after.png`. Show it, and say in a few lines: what was wrong, what you changed, what you left and why. Say what only a real phone can tell: the true cut-out, how it feels under a thumb, sunlight and speed.
 
 Take `addons/botcrowd/` and `botcrowd_out/` out again, or keep them out of the commit, unless the person wants to keep using them.
