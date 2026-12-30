@@ -12,6 +12,8 @@ var x := 0.0
 var y := 270.0
 var vy := 0.0
 var steps := 0
+var shield := false
+var ghost := 0       # steps left of passing through walls after the shield broke
 var result := ""     # "", "won", "wall", "floor"
 
 func copy() -> RefCounted:
@@ -19,6 +21,8 @@ func copy() -> RefCounted:
 	c.x = x
 	c.y = y
 	c.vy = vy
+	c.shield = shield
+	c.ghost = ghost
 	return c
 
 ## walls: [x, middle of the gap, height of the gap]
@@ -31,9 +35,14 @@ func step(walls: Array, hold: bool) -> void:
 	x += SPEED * STEP
 	if y < RADIUS or y > HEIGHT - RADIUS:
 		result = "floor"
+	ghost = maxi(ghost - 1, 0)
 	for w: Array in walls:
-		if absf(x - w[0]) < WALL * 0.5 + RADIUS and absf(y - w[1]) > w[2] * 0.5 - RADIUS:
-			result = "wall"
+		if ghost == 0 and absf(x - w[0]) < WALL * 0.5 + RADIUS and absf(y - w[1]) > w[2] * 0.5 - RADIUS:
+			if shield:
+				shield = false
+				ghost = 40
+			else:
+				result = "wall"
 	if result == "" and x >= length(walls):
 		result = "won"
 
