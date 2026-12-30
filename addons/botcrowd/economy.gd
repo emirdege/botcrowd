@@ -1,4 +1,4 @@
-class_name PlaybotEconomy
+class_name BotcrowdEconomy
 extends RefCounted
 ## Describes what one game sells. Every game is different, so Claude writes a subclass for each one:
 ## coins or no coins, lives, ads, packs, one-time unlocks, or only some of these.

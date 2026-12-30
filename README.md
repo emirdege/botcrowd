@@ -2,14 +2,14 @@
 
 <img src="docs/logo.svg" width="96" alt="">
 
-# Playbots
+# Botcrowd
 
 **A crowd of simulated players for your Godot game.**<br>
 Find the levels that are too hard, broken or stuck before real players do.
 
 [![Godot 4.5+](https://img.shields.io/badge/Godot-4.5%2B-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
-[![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-d97757)](skills/playbots/SKILL.md)
+[![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-d97757)](skills/botcrowd/SKILL.md)
 
 [Quick start](#quick-start) · [How it works](#how-it-works) · [Your own game](#test-your-own-game) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
 
@@ -25,7 +25,7 @@ Find the levels that are too hard, broken or stuck before real players do.
 
 You have played your own levels a hundred times, so you can no longer tell which ones are too hard. Playtesters can, but they are few and slow to find.
 
-Playbots plays every level with many players of different skill and shows you where they lose. It does not replace playtesters. It tells you where to look first.
+Botcrowd plays every level with many players of different skill and shows you where they lose. It does not replace playtesters. It tells you where to look first.
 
 - **Different kinds of players.** Novices react late, impatient players take risks, experts look ahead.
 - **Your real game.** In real-time games, bots play your own scene through ordinary input events.
@@ -38,10 +38,10 @@ Playbots plays every level with many players of different skill and shows you wh
 Clone this repo and run the example. You only need [Godot](https://godotengine.org/download).
 
 ```sh
-godot --headless --path . --script res://addons/playbots/run.gd
+godot --headless --path . --script res://addons/botcrowd/run.gd
 ```
 
-A few seconds later, open `playbots_out/report.html`:
+A few seconds later, open `botcrowd_out/report.html`:
 
 <img src="docs/report.png" width="800" alt="Report of the example game. Nobody finishes level 6, and every loss in level 2 happens at the same spot.">
 
@@ -67,30 +67,30 @@ The **engine** turns that perfect player into believable ones by adding late rea
 | Shaky hands | a lot | some | a little |
 | Takes risks | rarely | almost always | often |
 
-These are the numbers for real-time games. All of them live in [one file](addons/playbots/personas.gd).
+These are the numbers for real-time games. All of them live in [one file](addons/botcrowd/personas.gd).
 
 ## Test your own game
 
 ### With Claude Code
 
-Start Claude Code in your game's folder with Playbots loaded, then ask for a test. The [skill](skills/playbots/SKILL.md) tells Claude how to write the adapter, run the bots and check surprising results.
+Start Claude Code in your game's folder with Botcrowd loaded, then ask for a test. The [skill](skills/botcrowd/SKILL.md) tells Claude how to write the adapter, run the bots and check surprising results.
 
 ```sh
-claude --plugin-dir /path/to/playbots
+claude --plugin-dir /path/to/botcrowd
 ```
 
 ```
-Playtest my game with playbots
+Playtest my game with botcrowd
 ```
 
 ### By hand
 
-1. Copy `addons/playbots` into your project.
-2. Write `playbots_adapter.gd` in the project root. Start from the [example adapter](example/playbots_adapter.gd), which is about 60 lines.
+1. Copy `addons/botcrowd` into your project.
+2. Write `botcrowd_adapter.gd` in the project root. Start from the [example adapter](example/botcrowd_adapter.gd), which is about 60 lines.
 3. Run the bots:
 
 ```sh
-godot --headless --path . --script res://addons/playbots/run.gd
+godot --headless --path . --script res://addons/botcrowd/run.gd
 ```
 
 > [!IMPORTANT]
@@ -100,8 +100,8 @@ godot --headless --path . --script res://addons/playbots/run.gd
 
 | Game | Fits | Adapter |
 |---|---|---|
-| Runners, flying games, arcade, platformers | Yes | [`PlaybotRealtimeAdapter`](addons/playbots/realtime_adapter.gd) |
-| Puzzles and turn-based games | Yes | [`PlaybotAdapter`](addons/playbots/adapter.gd) |
+| Runners, flying games, arcade, platformers | Yes | [`BotcrowdRealtimeAdapter`](addons/botcrowd/realtime_adapter.gd) |
+| Puzzles and turn-based games | Yes | [`BotcrowdAdapter`](addons/botcrowd/adapter.gd) |
 | Story games, online multiplayer | No | |
 
 <details>
@@ -111,7 +111,7 @@ Add these after `--`, for example `-- n=20 from=3 to=6`.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `adapter=` | `res://playbots_adapter.gd` | Your adapter |
+| `adapter=` | `res://botcrowd_adapter.gd` | Your adapter |
 | `n=` | `8` | Players per personality on each level |
 | `losses=` | `8` | Losses before a player gives up on a level |
 | `from=` `to=` | all levels | Only these levels. The first is 0, and `to` is not included |
@@ -122,7 +122,7 @@ Add these after `--`, for example `-- n=20 from=3 to=6`.
 | `mode=journey` | | Players start at the first level and play until they quit (turn-based only) |
 | `seed=` | `1` | Another crowd of players |
 
-Results go to `playbots_out/`: `report.html` for you and a short `summary.md` for Claude.
+Results go to `botcrowd_out/`: `report.html` for you and a short `summary.md` for Claude.
 
 </details>
 
@@ -130,7 +130,7 @@ Results go to `playbots_out/`: `report.html` for you and a short `summary.md` fo
 
 On a 30-level 3D flying game, bots made 2,340 attempts. That is 4.7 hours of play, done in about 3 minutes with 4 games at once on a 4-core Linux machine. A smaller run at normal speed gave nearly the same results as the fast one.
 
-Playbots has also been run on a 200-level puzzle game.
+Botcrowd has also been run on a 200-level puzzle game.
 
 ## Limits
 

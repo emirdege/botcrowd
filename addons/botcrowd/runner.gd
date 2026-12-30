@@ -1,16 +1,16 @@
 extends SceneTree
-## godot --headless --path GAME --script addons/playbots/runner.gd -- adapter=res://x.gd mode=sweep|journey n=5 worker=0 workers=2 out=/tmp/r.jsonl
+## godot --headless --path GAME --script addons/botcrowd/runner.gd -- adapter=res://x.gd mode=sweep|journey n=5 worker=0 workers=2 out=/tmp/r.jsonl
 ## sweep: every persona plays every level n times (difficulty without survivor bias).
 ## journey: n new players per persona start at level 1 and play until they leave.
 ##          If the game sells something, there are n players for every pair of personality and spending type.
 
 func _init() -> void:
-	var o := {"adapter": "", "mode": "sweep", "n": "3", "losses": "15", "worker": "0", "workers": "1", "out": "user://playbots.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "spenders": "free,ads,small,big"}
+	var o := {"adapter": "", "mode": "sweep", "n": "3", "losses": "15", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "spenders": "free,ads,small,big"}
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.split("=", true, 1)
 		if kv.size() == 2:
 			o[kv[0]] = kv[1]
-	var a: PlaybotAdapter = load(o["adapter"]).new()
+	var a: BotcrowdAdapter = load(o["adapter"]).new()
 	a.practice = o["mode"] == "sweep"
 	var f := FileAccess.open(o["out"], FileAccess.WRITE)
 	var last := int(o["to"]) if int(o["to"]) > 0 else a.level_count()
@@ -27,12 +27,12 @@ func _init() -> void:
 					if job % int(o["workers"]) != int(o["worker"]):
 						continue
 					# Same luck for every spending type, so that money is the only difference between them.
-					var bot := Playbot.new(a, PlaybotPersonas.ALL[persona], hash("%s/%s/%d" % [o["seed"], persona, i]))
+					var bot := BotcrowdBot.new(a, BotcrowdPersonas.ALL[persona], hash("%s/%s/%d" % [o["seed"], persona, i]))
 					a.new_player(bot.rng)
 					if kind != "":
 						var luck := RandomNumberGenerator.new()
 						luck.seed = bot.rng.seed + 1
-						bot.wallet = PlaybotSpender.new(a.economy(), kind, luck)
+						bot.wallet = BotcrowdSpender.new(a.economy(), kind, luck)
 					for level in range(int(o["from"]), last):
 						var r := bot.play_level(level, 0)
 						r["persona"] = persona
@@ -50,7 +50,7 @@ func _init() -> void:
 					job += 1
 					if job % int(o["workers"]) != int(o["worker"]):
 						continue
-					var bot := Playbot.new(a, PlaybotPersonas.ALL[persona], hash("%s/%s/%d/%d" % [o["seed"], persona, i, level]))
+					var bot := BotcrowdBot.new(a, BotcrowdPersonas.ALL[persona], hash("%s/%s/%d/%d" % [o["seed"], persona, i, level]))
 					a.new_player(bot.rng)
 					var r := bot.play_level(level, int(o["losses"]))
 					r["persona"] = persona
@@ -59,5 +59,5 @@ func _init() -> void:
 					f.flush()
 					plays += r["losses"] + int(r["won"])
 	f.close()
-	print("PLAYBOTS attempts=%d seconds=%.1f peak_mb=%.0f" % [plays, (Time.get_ticks_msec() - t0) / 1000.0, OS.get_static_memory_peak_usage() / 1048576.0])
+	print("BOTCROWD attempts=%d seconds=%.1f peak_mb=%.0f" % [plays, (Time.get_ticks_msec() - t0) / 1000.0, OS.get_static_memory_peak_usage() / 1048576.0])
 	quit()

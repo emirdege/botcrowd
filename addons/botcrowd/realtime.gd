@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --fixed-fps 60 --path GAME --script addons/playbots/realtime.gd -- adapter=res://x.gd n=5 losses=8 worker=0 workers=3 out=/tmp/r.jsonl
+## godot --headless --fixed-fps 60 --path GAME --script addons/botcrowd/realtime.gd -- adapter=res://x.gd n=5 losses=8 worker=0 workers=3 out=/tmp/r.jsonl
 ## sweep: every persona plays every level n times on the game's real scene.
 ## journey: n new players per persona (and spending type, if the game sells something) go through the levels in order.
 ## --fixed-fps makes it run as fast as the CPU can.
@@ -19,8 +19,8 @@ class ErrorCounter extends Logger:
 			first = "%s:%d %s" % [file, line, rationale if rationale != "" else code]
 		lock.unlock()
 
-var a: PlaybotRealtimeAdapter
-var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://playbots.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big"}
+var a: BotcrowdRealtimeAdapter
+var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big"}
 var jobs: Array = []
 var job: Dictionary = {}
 var f: FileAccess
@@ -44,7 +44,7 @@ var attempts := 0
 var played := 0.0
 var journey := false
 var last := 0
-var wallet: PlaybotSpender
+var wallet: BotcrowdSpender
 var t0 := 0
 
 func _initialize() -> void:
@@ -84,11 +84,11 @@ func _process(delta: float) -> bool:
 	if job.is_empty():
 		if jobs.is_empty():
 			var s := (Time.get_ticks_msec() - t0) / 1000.0
-			print("PLAYBOTS attempts=%d seconds=%.1f played=%.0f speed=%.1fx errors=%d peak_mb=%.0f" % [attempts, s, played, clock / s, errors.count, OS.get_static_memory_peak_usage() / 1048576.0])
+			print("BOTCROWD attempts=%d seconds=%.1f played=%.0f speed=%.1fx errors=%d peak_mb=%.0f" % [attempts, s, played, clock / s, errors.count, OS.get_static_memory_peak_usage() / 1048576.0])
 			OS.remove_logger(errors)
 			return true
 		job = jobs.pop_front()
-		p = PlaybotPersonas.REALTIME[job.persona].duplicate()
+		p = BotcrowdPersonas.REALTIME[job.persona].duplicate()
 		p.merge(tweak, true)
 		rng.seed = hash("%s/%s/%d/%d" % [o.seed, job.persona, job.player, job.level])
 		seed(rng.randi())   # the game's own random numbers repeat too
@@ -101,7 +101,7 @@ func _process(delta: float) -> bool:
 				# Same luck for every spending type, so that money is the only difference between them.
 				var luck := RandomNumberGenerator.new()
 				luck.seed = rng.seed + 1
-				wallet = PlaybotSpender.new(a.economy(), job.spender, luck)
+				wallet = BotcrowdSpender.new(a.economy(), job.spender, luck)
 		if wallet:
 			wallet.start_level()
 			wallet.browse()

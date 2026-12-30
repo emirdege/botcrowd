@@ -1,16 +1,16 @@
-class_name Playbot
+class_name BotcrowdBot
 extends RefCounted
 ## One simulated player.
 
-var a: PlaybotAdapter
+var a: BotcrowdAdapter
 var p: Dictionary
 var rng: RandomNumberGenerator
-var wallet: PlaybotSpender   # null when the game sells nothing or money is not tested
+var wallet: BotcrowdSpender   # null when the game sells nothing or money is not tested
 var failed := {}            # plans that already lost on this level
 var locked: Array[int] = []  # moves shown by a hint; the bot trusts them
 
 
-func _init(adapter: PlaybotAdapter, persona: Dictionary, seed_: int) -> void:
+func _init(adapter: BotcrowdAdapter, persona: Dictionary, seed_: int) -> void:
 	a = adapter
 	p = persona
 	rng = RandomNumberGenerator.new()

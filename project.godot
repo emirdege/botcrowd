@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/name="Playbots example"
+config/name="Botcrowd example"
 run/main_scene="res://example/game.tscn"
 config/features=PackedStringArray("4.5")
 

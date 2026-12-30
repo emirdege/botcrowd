@@ -1,4 +1,4 @@
-class_name PlaybotAdapter
+class_name BotcrowdAdapter
 extends RefCounted
 ## Connects one game to the bots. Claude writes a subclass of this for each game.
 ## This version fits games where a player plans moves and then commits (puzzles, turn based).
@@ -25,4 +25,4 @@ func trusted_after_hint(plan: Array[int]) -> Array[int]: return plan
 func blocked_for() -> float: return 0.0
 func pass_time(_seconds: float) -> void: pass
 ## What this game sells, or null if nothing. Called after new_player(). See economy.gd.
-func economy() -> PlaybotEconomy: return null
+func economy() -> BotcrowdEconomy: return null

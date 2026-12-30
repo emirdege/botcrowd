@@ -1,13 +1,13 @@
 ---
-name: playbots
+name: botcrowd
 description: Mass-test a Godot 4 game with simulated players. Use when someone wants their Godot game playtested, balanced, stress tested, or checked for levels that are too hard, broken or stuck.
 ---
 
-# Playbots
+# Botcrowd
 
 Simulated players (novice, impatient, expert) play the game thousands of times without a screen. They are plain GDScript, so playing costs no tokens. Your work is two things: write one adapter file for this game, and explain the results.
 
-The engine is in `addons/playbots/`, two folders above this file. A complete example is in `example/`.
+The engine is in `addons/botcrowd/`, two folders above this file. A complete example is in `example/`.
 
 ## 1. Look at the game first
 
@@ -22,29 +22,29 @@ If the game has no levels, treat each wave, seed or difficulty setting as a leve
 
 ## 2. Set up
 
-Copy `addons/playbots/` into the game's `addons/`. Work on a branch or a copy, and do not change the game's own code without asking. Godot 4.5 or newer is needed.
+Copy `addons/botcrowd/` into the game's `addons/`. Work on a branch or a copy, and do not change the game's own code without asking. Godot 4.5 or newer is needed.
 
-**Keep test runs away from real services.** Find a switch that already exists, or turn things off in `start_game()`. The launcher sets the environment variable `PLAYBOTS`, so with permission an autoload can skip its network code when `OS.has_environment("PLAYBOTS")`. Set it yourself on the first command as well, as shown below. If analytics or purchases cannot be turned off, ask before running. On Linux, `unshare -rn` in front of the command cuts the network completely.
+**Keep test runs away from real services.** Find a switch that already exists, or turn things off in `start_game()`. The launcher sets the environment variable `BOTCROWD`, so with permission an autoload can skip its network code when `OS.has_environment("BOTCROWD")`. Set it yourself on the first command as well, as shown below. If analytics or purchases cannot be turned off, ask before running. On Linux, `unshare -rn` in front of the command cuts the network completely.
 
 Saves go to a separate folder on their own (tested on Linux only; on Windows and macOS check that the real save did not change).
 
-## 3. Write `playbots_adapter.gd` in the game's root
+## 3. Write `botcrowd_adapter.gd` in the game's root
 
 Write the first line exactly as shown; the launcher reads it to pick the mode.
 
-**Steering all the time** (runner, shooter, platformer, flying): `extends PlaybotRealtimeAdapter`. Read `addons/playbots/realtime_adapter.gd` for the functions and `example/playbots_adapter.gd` for a pattern. The real scene runs and the bots send ordinary input events.
+**Steering all the time** (runner, shooter, platformer, flying): `extends BotcrowdRealtimeAdapter`. Read `addons/botcrowd/realtime_adapter.gd` for the functions and `example/botcrowd_adapter.gd` for a pattern. The real scene runs and the bots send ordinary input events.
 
 - `sense()` must return a copy, not the live object.
 - `decide()` is what a perfect player would do. Do not add mistakes or delay; the engine does that.
 - Write `predict()` and `imagine()` whenever the rules can be stepped without the scene. Without them bots react late, oversteer and make fair levels look unfair.
 - Control goes to the game only through `press`, `drag` and `release`, or your own `InputEvent`s. Never set the game's variables to win.
 
-**Plan, then commit** (puzzle, turn based): `extends PlaybotAdapter`. Read `addons/playbots/adapter.gd`. `judge()` says how close a plan looks to solved, and `commit()` must use the game's real rules.
+**Plan, then commit** (puzzle, turn based): `extends BotcrowdAdapter`. Read `addons/botcrowd/adapter.gd`. `judge()` says how close a plan looks to solved, and `commit()` must use the game's real rules.
 
 ## 4. Run small, then large
 
 ```
-PLAYBOTS=1 godot --headless --path GAME --script res://addons/playbots/run.gd -- n=1 to=3
+BOTCROWD=1 godot --headless --path GAME --script res://addons/botcrowd/run.gd -- n=1 to=3
 ```
 
 Fix script errors and "frozen" reports first; those are usually adapter mistakes. Then check the bots themselves with `n=1 personas=machine` (real-time games only). The machine has no delay and no shaky hands. **If it cannot finish a level, suspect the adapter before the game.**
@@ -53,7 +53,7 @@ When that works, run everything by leaving out `n` and `to`. It uses half of the
 
 ## 5. Read the results
 
-Read `playbots_out/summary.md`. It is short on purpose. Do not read the `.jsonl` files whole; filter them for one level when you need detail.
+Read `botcrowd_out/summary.md`. It is short on purpose. Do not read the `.jsonl` files whole; filter them for one level when you need detail.
 
 Before telling the person that a level is bad:
 
@@ -63,8 +63,8 @@ Before telling the person that a level is bad:
 
 ## 6. Report
 
-Give the person the path of `playbots_out/report.html` and at most three places worth a look, with numbers. You may add a sentence in the voice of each personality, but only if the numbers back it, and say that you wrote it.
+Give the person the path of `botcrowd_out/report.html` and at most three places worth a look, with numbers. You may add a sentence in the voice of each personality, but only if the numbers back it, and say that you wrote it.
 
 Always say that these are simulated players whose settings are guesses. Compare levels with each other. Never say "40% of your players will quit here". The bots cannot judge fun, art, sound, or whether a new player understands what to do.
 
-Do not commit `playbots_out/`.
+Do not commit `botcrowd_out/`.

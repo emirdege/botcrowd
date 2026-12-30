@@ -1,4 +1,4 @@
-extends PlaybotRealtimeAdapter
+extends BotcrowdRealtimeAdapter
 ## Shows the bots how to play example/game.tscn. Use this as a pattern for your own real-time game.
 const Flight := preload("res://example/flight.gd")
 const FINGER := Vector2(480, 400)
@@ -65,12 +65,12 @@ func walls() -> Array: return game.LEVELS[game.level][1]
 # ---- only for mode=journey: what the game sells ----
 func new_player(_rng: RandomNumberGenerator) -> void: game.new_save()
 
-func economy() -> PlaybotEconomy:
+func economy() -> BotcrowdEconomy:
 	var e := Shop.new()
 	e.game = game
 	return e
 
-class Shop extends PlaybotEconomy:
+class Shop extends BotcrowdEconomy:
 	var game: Node
 	var ad_level := -1       # one ad for each level
 

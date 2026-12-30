@@ -12,7 +12,7 @@ static func write(dir: String, run: Dictionary) -> String:
 				if v is Dictionary:
 					rows.append(v)
 	if rows.is_empty():
-		return "PLAYBOTS no results. Look at %s" % dir.path_join("worker_0.log")
+		return "BOTCROWD no results. Look at %s" % dir.path_join("worker_0.log")
 	var realtime: bool = rows[0].has("attempt")
 	var personas: Array = []
 	var levels := {}
@@ -95,7 +95,7 @@ static func write(dir: String, run: Dictionary) -> String:
 		trouble.append("%d of %d workers %s, so results are incomplete." % [run.unfinished, run.workers, "ran out of time" if run.late else "stopped early (see worker_*.log)"])
 	var head := "%d attempts, %.1f hours of play, done in %.1f minutes with %d games at once" % [attempts, played / 3600.0, run.minutes, run.workers]
 
-	var md := "# Playbots summary\n%s\n\nSimulated players, not real ones. Compare levels with each other; do not read the numbers as real player percentages.\n\n" % head
+	var md := "# Botcrowd summary\n%s\n\nSimulated players, not real ones. Compare levels with each other; do not read the numbers as real player percentages.\n\n" % head
 	md += "## Worth a look\n" + ("- " + "\n- ".join(facts) if facts else "Nothing stands out.") + "\n\n"
 	md += "## Problems\n" + ("- " + "\n- ".join(trouble.slice(0, 10)) if trouble else "No stuck games or script errors seen.") + "\n\n"
 	md += "## Hardest levels (players who finished)\n| level | %s | losses | main reason |\n|%s\n" % [" | ".join(personas), "---|".repeat(personas.size() + 3)]
@@ -125,7 +125,7 @@ static func write(dir: String, run: Dictionary) -> String:
 	_save(dir.path_join("report.html"), PAGE % [head, li.call(facts, "Nothing stands out."), li.call(trouble, "No stuck games or script errors seen."),
 		"Each row is a level, from start on the left to finish on the right. Redder means more losses there. " if realtime else "", "Where players lose" if realtime else "Main reason for losing",
 		"".join(personas.map(func(p: String) -> String: return "<th class=n>%s</th>" % p.capitalize())), html, money.html])
-	return "PLAYBOTS %s\nREPORT %s\nSUMMARY %s" % [head, dir.path_join("report.html"), dir.path_join("summary.md")]
+	return "BOTCROWD %s\nREPORT %s\nSUMMARY %s" % [head, dir.path_join("report.html"), dir.path_join("summary.md")]
 
 ## What each spending type went through, and what the shop sold. Empty when the game sells nothing.
 static func _money(rows: Array, realtime: bool) -> Dictionary:
@@ -250,10 +250,10 @@ static func _save(path: String, text: String) -> void:
 	f.store_string(text)
 	f.close()
 
-const PAGE := """<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Playbots report</title><style>
+const PAGE := """<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Botcrowd report</title><style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#171a1d);--ink:light-dark(#15181b,#eef1f3);--mut:light-dark(#56606a,#a7b0b8);--line:light-dark(#dde2e6,#343b42);--hot:light-dark(#d9210f,#ff5a4a)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:32px 16px}h1{margin:0 0 4px;font-size:32px}h2{margin:32px 0 8px;font-size:20px}p,li{max-width:72ch}p{margin:0 0 12px;color:var(--mut)}ul{margin:0;padding-left:20px}
 table{border-collapse:collapse;width:100%%;font-size:14px}th,td{text-align:left;padding:4px 8px 4px 0;font-weight:400}thead th{color:var(--mut);border-bottom:1px solid var(--line)}.n{text-align:right;font-variant-numeric:tabular-nums}.s{width:55%%}.s div{display:grid;grid-template-columns:repeat(20,1fr);gap:2px}.s i{height:18px;background:color-mix(in oklab,var(--hot) calc(var(--v)*100%%),var(--line))}
-</style><main><h1>Playbots report</h1><p>%s</p><h2>Worth a look</h2>%s<h2>Problems</h2>%s<h2>Levels, hardest first</h2><p>%sNumbers are players who finished, out of all who tried.</p><table><thead><tr><th>Level</th><th>%s</th>%s<th class=n>Losses</th></tr></thead><tbody>%s</tbody></table>%s
+</style><main><h1>Botcrowd report</h1><p>%s</p><h2>Worth a look</h2>%s<h2>Problems</h2>%s<h2>Levels, hardest first</h2><p>%sNumbers are players who finished, out of all who tried.</p><table><thead><tr><th>Level</th><th>%s</th>%s<th class=n>Losses</th></tr></thead><tbody>%s</tbody></table>%s
 <h2>How far to trust this</h2><p>These are simulated players with reaction times and patience set by hand, not measured from real people. Use the report to decide where to look, then play that spot yourself. A surprising result can also be a flaw in the bot.</p></main></html>
 """

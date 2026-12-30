@@ -1,6 +1,6 @@
 extends SceneTree
 ## One command for everything: starts the workers, waits, writes the report.
-## godot --headless --path GAME --script res://addons/playbots/run.gd -- adapter=res://playbots_adapter.gd
+## godot --headless --path GAME --script res://addons/botcrowd/run.gd -- adapter=res://botcrowd_adapter.gd
 ##   n=8         players per personality and level
 ##   losses=8    attempts before a player gives up on a level
 ##   workers=    games running at once (default: half of the CPU cores)
@@ -8,21 +8,21 @@ extends SceneTree
 ##   minutes=20  stop everything after this long and report what is there
 ##   mode=journey  turn-based adapters only: new players start at level 1 and play until they leave
 ##   personas=novice,impatient,expert   set=reaction:0.2,error:0.1   seed=1
-##   out=        folder for the results (default: playbots_out in the project)
+##   out=        folder for the results (default: botcrowd_out in the project)
 
 func _initialize() -> void:
 	quit(_run())
 
 func _run() -> int:
-	var o := {"adapter": "res://playbots_adapter.gd", "n": "8", "losses": "8", "out": "res://playbots_out", "minutes": "20", "workers": str(maxi(1, OS.get_processor_count() / 2))}
+	var o := {"adapter": "res://botcrowd_adapter.gd", "n": "8", "losses": "8", "out": "res://botcrowd_out", "minutes": "20", "workers": str(maxi(1, OS.get_processor_count() / 2))}
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.split("=", true, 1)
 		if kv.size() == 2:
 			o[kv[0]] = kv[1]
 	if not FileAccess.file_exists(o.adapter) and not "adapter=" in " ".join(OS.get_cmdline_user_args()):
-		o.adapter = "res://example/playbots_adapter.gd"   # this repo itself, straight after cloning
+		o.adapter = "res://example/botcrowd_adapter.gd"   # this repo itself, straight after cloning
 	if not FileAccess.file_exists(o.adapter):
-		printerr("PLAYBOTS no adapter found. Write res://playbots_adapter.gd or pass adapter=res://your_adapter.gd")
+		printerr("BOTCROWD no adapter found. Write res://botcrowd_adapter.gd or pass adapter=res://your_adapter.gd")
 		return 1
 	var out := ProjectSettings.globalize_path(o.out)
 	DirAccess.make_dir_recursive_absolute(out)
@@ -33,12 +33,12 @@ func _run() -> int:
 	var exe := OS.get_executable_path()
 	var project := ProjectSettings.globalize_path("res://")
 	# Saves of the games being tested go to a folder of their own, never to the player's.
-	OS.set_environment("PLAYBOTS", "1")
-	var realtime := "extends PlaybotRealtimeAdapter" in FileAccess.get_file_as_string(o.adapter)
+	OS.set_environment("BOTCROWD", "1")
+	var realtime := "extends BotcrowdRealtimeAdapter" in FileAccess.get_file_as_string(o.adapter)
 	var home := out.path_join("userdata")
 	var log_ := []
 	if OS.execute(exe, ["--headless", "--path", project, "--import"], log_, true) != 0:
-		printerr("PLAYBOTS import failed\n", "".join(log_).right(2000))
+		printerr("BOTCROWD import failed\n", "".join(log_).right(2000))
 		return 1
 	var pids: Array[int] = []
 	var count := maxi(1, int(o.workers))
@@ -50,7 +50,7 @@ func _run() -> int:
 		var args: Array = ["--headless", "--log-file", out.path_join("worker_%d.log" % w)]
 		if realtime:
 			args += ["--fixed-fps", "60"]
-		args += ["--path", project, "--script", "res://addons/playbots/%s.gd" % ("realtime" if realtime else "runner"), "--"]
+		args += ["--path", project, "--script", "res://addons/botcrowd/%s.gd" % ("realtime" if realtime else "runner"), "--"]
 		for k: String in o:
 			if not k in ["out", "workers", "minutes"]:
 				args.append("%s=%s" % [k, o[k]])
@@ -72,7 +72,7 @@ func _run() -> int:
 	var secs := (Time.get_ticks_msec() - t0) / 1000.0
 	var unfinished := 0
 	for w in count:
-		if not "PLAYBOTS attempts=" in FileAccess.get_file_as_string(out.path_join("worker_%d.log" % w)):
+		if not "BOTCROWD attempts=" in FileAccess.get_file_as_string(out.path_join("worker_%d.log" % w)):
 			unfinished += 1
 	print(preload("report.gd").write(out, {"minutes": secs / 60.0, "workers": count, "mode": o.get("mode", "sweep"), "unfinished": unfinished, "late": late}))
 	return 1 if unfinished else 0

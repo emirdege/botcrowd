@@ -1,4 +1,4 @@
-class_name PlaybotPersonas
+class_name BotcrowdPersonas
 extends RefCounted
 ## Player personalities. They are plain numbers: no AI model is called while bots play.
 ##   think_steps  ideas tried in the head before committing to an attempt

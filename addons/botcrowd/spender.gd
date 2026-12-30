@@ -1,4 +1,4 @@
-class_name PlaybotSpender
+class_name BotcrowdSpender
 extends RefCounted
 ## The wallet side of a simulated player. Uncalibrated starting guesses, like the other personalities.
 ##   ads     chance of watching an ad that would help right now
@@ -13,7 +13,7 @@ const ALL := {
 	"big": {"ads": 0.1, "pay": 0.9, "budget": 30.0, "looks": 0.4},
 }
 
-var e: PlaybotEconomy
+var e: BotcrowdEconomy
 var p: Dictionary
 var rng: RandomNumberGenerator
 var spent := 0.0          # real money, in the game's own currency
@@ -23,7 +23,7 @@ var log_: Array = []      # what happened on this level: {"id", "pay", "price", 
 var missed := {}          # wants that nothing affordable could answer, by kind
 var refused := {}         # kinds of want this player already said no to paying for, on this level
 
-func _init(economy: PlaybotEconomy, kind: String, rng_: RandomNumberGenerator) -> void:
+func _init(economy: BotcrowdEconomy, kind: String, rng_: RandomNumberGenerator) -> void:
 	e = economy
 	p = (ALL.get(kind, {}) as Dictionary).duplicate()
 	p.merge(e.spenders().get(kind, {}), true)

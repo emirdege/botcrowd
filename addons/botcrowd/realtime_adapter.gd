@@ -1,4 +1,4 @@
-class_name PlaybotRealtimeAdapter
+class_name BotcrowdRealtimeAdapter
 extends RefCounted
 ## Connects one real-time game to the bots. Claude writes a subclass of this for each game.
 ## The game's own scene runs untouched; bots watch it and send ordinary input events.
@@ -37,7 +37,7 @@ func retry(_t: float) -> void: pass
 ## New player with an empty save, before the first level.
 func new_player(_rng: RandomNumberGenerator) -> void: pass
 ## What this game sells, or null if nothing. Called after new_player(). See economy.gd.
-func economy() -> PlaybotEconomy: return null
+func economy() -> BotcrowdEconomy: return null
 ## false if players may go on to the next level without winning this one.
 func must_win() -> bool: return true
 

@@ -1,5 +1,5 @@
 extends Node2D
-## A tiny one-button game to try Playbots on. Two levels are wrong on purpose; see if the bots find them.
+## A tiny one-button game to try Botcrowd on. Two levels are wrong on purpose; see if the bots find them.
 const Flight := preload("res://example/flight.gd")
 const LEVELS := [
 	["Meadow", [[500, 270, 230], [850, 200, 220], [1200, 330, 220], [1550, 250, 210], [1900, 300, 210]]],
