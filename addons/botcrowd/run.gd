@@ -10,6 +10,7 @@ extends SceneTree
 ##                 If the game sells something, there are n players for every pair of personality and spending type
 ##   spenders=free,ads,small,big   spending types for mode=journey
 ##   personas=novice,impatient,expert   set=reaction:0.2,error:0.1   seed=1
+##   stuck=20    simulated seconds without progress before a player counts as stuck (real-time games)
 ##   out=        folder for the results (default: botcrowd_out in the project)
 
 func _initialize() -> void:
@@ -42,6 +43,11 @@ func _run() -> int:
 	if OS.execute(exe, ["--headless", "--path", project, "--import"], log_, true) != 0:
 		printerr("BOTCROWD import failed\n", "".join(log_).right(2000))
 		return 1
+	# The project names the version it was made with; another one may rewrite files or behave differently.
+	var here := "%d.%d" % [Engine.get_version_info().major, Engine.get_version_info().minor]
+	for feature: String in ProjectSettings.get_setting("application/config/features", PackedStringArray()):
+		if feature.is_valid_float() and feature != here:
+			print("BOTCROWD note: this project was made with Godot %s and you are running %s" % [feature, here])
 	var pids: Array[int] = []
 	var count := maxi(1, int(o.workers))
 	for w in count:
@@ -76,5 +82,14 @@ func _run() -> int:
 	for w in count:
 		if not "BOTCROWD attempts=" in FileAccess.get_file_as_string(out.path_join("worker_%d.log" % w)):
 			unfinished += 1
-	print(preload("report.gd").write(out, {"minutes": secs / 60.0, "workers": count, "mode": o.get("mode", "sweep"), "unfinished": unfinished, "late": late}))
+	var written: String = preload("report.gd").write(out, {"minutes": secs / 60.0, "workers": count, "mode": o.get("mode", "sweep"), "unfinished": unfinished, "late": late})
+	if written == "":
+		printerr("BOTCROWD no results. The first problems in ", out.path_join("worker_0.log"), ":")
+		var shown := 0
+		for line in FileAccess.get_file_as_string(out.path_join("worker_0.log")).split("\n"):
+			if shown < 6 and ("ERROR" in line or "BOTCROWD no levels" in line or line.strip_edges().begins_with("at:")):
+				printerr("  ", line.strip_edges())
+				shown += 1
+		return 1
+	print(written)
 	return 1 if unfinished else 0

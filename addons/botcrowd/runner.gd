@@ -4,16 +4,24 @@ extends SceneTree
 ## journey: n new players per persona start at level 1 and play until they leave.
 ##          If the game sells something, there are n players for every pair of personality and spending type.
 
-func _init() -> void:
+## Runs on the first frame, when the game's autoloads are ready.
+func _process(_delta: float) -> bool:
 	var o := {"adapter": "", "mode": "sweep", "n": "3", "losses": "15", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "spenders": "free,ads,small,big"}
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.split("=", true, 1)
 		if kv.size() == 2:
 			o[kv[0]] = kv[1]
-	var a: BotcrowdAdapter = load(o["adapter"]).new()
+	var script: GDScript = load(o["adapter"])
+	if script == null or not script.can_instantiate():
+		printerr("BOTCROWD the adapter has a script error, see above")
+		quit(1)
+		return true
+	var a: BotcrowdAdapter = script.new()
 	a.practice = o["mode"] == "sweep"
 	var f := FileAccess.open(o["out"], FileAccess.WRITE)
 	var last := int(o["to"]) if int(o["to"]) > 0 else a.level_count()
+	if last <= int(o["from"]):
+		printerr("BOTCROWD no levels to play: level_count() is %d, from=%s to=%s" % [a.level_count(), o["from"], o["to"]])
 	var job := 0
 	var t0 := Time.get_ticks_msec()
 	var plays := 0
@@ -60,4 +68,4 @@ func _init() -> void:
 					plays += r["losses"] + int(r["won"])
 	f.close()
 	print("BOTCROWD attempts=%d seconds=%.1f peak_mb=%.0f" % [plays, (Time.get_ticks_msec() - t0) / 1000.0, OS.get_static_memory_peak_usage() / 1048576.0])
-	quit()
+	return true

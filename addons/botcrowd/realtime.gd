@@ -4,8 +4,6 @@ extends SceneTree
 ## journey: n new players per persona (and spending type, if the game sells something) go through the levels in order.
 ## --fixed-fps makes it run as fast as the CPU can.
 
-const STUCK_AFTER := 20.0   # simulated seconds without progress
-
 class ErrorCounter extends Logger:
 	var count := 0
 	var first := ""
@@ -20,7 +18,7 @@ class ErrorCounter extends Logger:
 		lock.unlock()
 
 var a: BotcrowdRealtimeAdapter
-var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big"}
+var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big", "stuck": "20"}
 var jobs: Array = []
 var job: Dictionary = {}
 var f: FileAccess
@@ -44,6 +42,7 @@ var attempts := 0
 var played := 0.0
 var journey := false
 var last := 0
+var ready := false
 var wallet: BotcrowdSpender
 var t0 := 0
 
@@ -55,9 +54,19 @@ func _initialize() -> void:
 	for kv: String in str(o.get("set", "")).split(",", false):
 		tweak[kv.get_slice(":", 0)] = float(kv.get_slice(":", 1))
 	OS.add_logger(errors)
-	a = load(o.adapter).new()
+	var script: GDScript = load(o.adapter)
+	if script == null or not script.can_instantiate():
+		printerr("BOTCROWD the adapter has a script error, see above")
+		quit(1)
+		return
+	a = script.new()
 	a.tree = self
-	root.add_child(a.start_game())
+	var game := a.start_game()
+	if game:
+		root.add_child(game)
+
+## Runs on the first frame, when the game's autoloads are ready.
+func _list_jobs() -> void:
 	last = int(o.to) if int(o.to) > 0 else a.level_count()
 	journey = o.mode == "journey"
 	var k := 0
@@ -77,10 +86,17 @@ func _initialize() -> void:
 					if k % int(o.workers) == int(o.worker):
 						jobs.append({"level": level, "persona": persona, "player": i})
 					k += 1
+	if last <= int(o.from):
+		printerr("BOTCROWD no levels to play: level_count() is %d, from=%s to=%s" % [a.level_count(), o.from, o.to])
 	f = FileAccess.open(o.out, FileAccess.WRITE)
 	t0 = Time.get_ticks_msec()
 
 func _process(delta: float) -> bool:
+	if a == null:
+		return true
+	if not ready:
+		ready = true
+		_list_jobs()
 	if job.is_empty():
 		if jobs.is_empty():
 			var s := (Time.get_ticks_msec() - t0) / 1000.0
@@ -175,7 +191,7 @@ func _play(delta: float) -> void:
 	if now > best + 0.002:
 		best = now
 		best_at = in_state
-	elif in_state - best_at > STUCK_AFTER:
+	elif in_state - best_at > float(o.stuck):
 		_log("stuck")
 		job = {}
 		a.release()
