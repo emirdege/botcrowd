@@ -24,7 +24,7 @@ A question often fits another category too. How a racing car improves is close t
 
 ## Find games like yours
 
-`games.tsv` holds 12,591 games with their year, rating, number of reviews and up to 15 tags that players gave them. `find.gd` searches it without a network, in about a second:
+`games.tsv` holds 12,591 games with their year, rating, number of reviews and up to 15 tags that players gave them. `phone_games.tsv` holds 6,775 phone games with their App Store ratings, price, ads and purchases, but no tags. `find.gd` searches both without a network, in about a second:
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/find.gd -- tags="Cozy" any="Puzzle,Cats"
