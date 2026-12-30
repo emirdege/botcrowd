@@ -14,4 +14,6 @@ All drawing and sound is made in code, in `look/`. Afterwards only small things 
 
 **[coin-garden](coin-garden)** is a tiny phone game that is broken on purpose. It shows what the interface, survival and night tests find. **[coin-garden-repaired](coin-garden-repaired)** is the same game afterwards.
 
+**[lamplighter](lamplighter)** is the plan of a game: numbers, 13 briefs, and the player built in Blender and measured against his brief.
+
 Made something with the skill? Add it here with a pull request, with the game as it was on key 1.

@@ -11,7 +11,7 @@ They play hundreds of rounds in minutes, tell you where and why they lost, and C
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Claude Code skill](https://img.shields.io/badge/Claude_Code-skills-d97757)](skills)
 
-[Try it](#try-it-in-a-minute) · [Install](#install) · [Commands](#the-commands) · [Is it fair?](#is-it-fair) · [Does it survive?](#does-it-survive) · [Looks and screens](#looks-and-screens) · [Around the game](#around-the-game) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
+[Try it](#try-it-in-a-minute) · [Install](#install) · [Commands](#the-commands) · [Is it fair?](#is-it-fair) · [Does it survive?](#does-it-survive) · [Looks and screens](#looks-and-screens) · [Briefs](#from-an-idea-to-briefs) · [Around the game](#around-the-game) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
 
 <img src="docs/demo.gif" width="800" alt="42 simulated players fly through level 2 of the example game. All 14 novices, 12 of 14 impatient players and 4 of 14 experts crash into the same wall.">
 
@@ -62,6 +62,7 @@ Say what you want in your own words. Claude picks the command, or you type it.
 | `/botcrowd:look` | "It works, but it looks boring" | A finished new look and feel in your own game, and keys to compare versions while you play |
 | `/botcrowd:mobile` | "Save the progress" "What is still missing?" | Saving, touch, pause on calls, sound, settings, translations, ads and more, built into your game and tried there |
 | `/botcrowd:design` | "I have an idea for a game about night fishing" | Similar games and how they solved it, a brief, and a first version you can play |
+| `/botcrowd:brief` | "Plan the whole game" "Write me a Blender prompt for the hero" | A plan and briefs for characters, animations, maps, screens, effects and sounds that share the same numbers, and a check of every model, sprite sheet and sound that comes back |
 | `/botcrowd:release` | "Can I put it on Google Play?" | Your settings compared with the stores' rules, repaired, and a build to try |
 
 <div align="center">
@@ -241,6 +242,26 @@ A level plan can be tried before a single level exists. Say how many players sho
 ```sh
 godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=0/3
 ```
+
+## From an idea to briefs
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/briefs.gd -- briefs=res://showcase/lamplighter/briefs
+```
+
+Each asset gets a brief with real sizes and times, and a prompt to paste into Claude with Blender MCP, an image generator or a message to an artist. All briefs share one page of numbers, so the script can tell when they contradict each other: a gap wider than the jump, an enemy that hits before anyone can react, a sound on a clip that no longer exists, a screen with no way out.
+
+<div align="center">
+
+<img src="docs/briefs.webp" width="850" alt="Left, a short brief of an old lamplighter with sizes and times. Right, the finished low-poly figure from the front and side, poses of running and lighting a lamp, and four green results of the measurement.">
+
+<br>
+
+<sub>From the <a href="showcase/lamplighter">Lamplighter example</a>: 13 briefs and one finished figure. Claude wrote the briefs and the Blender script together.</sub>
+
+</div>
+
+When a file comes back, it is opened and measured: size, origin, triangles, missing clips, loops that jump, feet that slide at the speed of the game, hits that do not match the picture, empty frames, silence at the start of a sound. [How a brief is written](library/briefs/README.md). Whether it is beautiful, you decide.
 
 ## Around the game
 
