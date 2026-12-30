@@ -32,7 +32,7 @@ Botcrowd plays every level with many players of different skill and shows you wh
 - **Your real game.** In real-time games, bots play your own scene through ordinary input events.
 - **No AI calls while playing.** Bots are plain GDScript, so a thousand runs cost no tokens.
 - **Light on your computer.** No window and no graphics card. It uses half of your CPU cores by default.
-- **Repeatable.** The same seed gives the same result, so you can compare before and after a change.
+- **Repeatable.** The same command with the same seed gives the same result, so you can compare before and after a change.
 
 ## Quick start
 
@@ -183,12 +183,14 @@ On a 30-level 3D flying game, bots made 2,340 attempts. That is 4.7 hours of pla
 
 Botcrowd has also been run on a 200-level puzzle game.
 
+A separate Claude, given only this repo, also tested an open source platformer with 5 levels that it had never seen. That took 27 minutes, most of it writing the adapter. It found a spot where a block can get stuck for good, and it dropped one false finding after checking it again.
+
 ## Limits
 
 - **The players are guesses.** Reaction times, mistakes and spending habits are set by hand, not measured from real people. Compare levels with each other, and do not read the numbers as "40% of my players will quit here".
 - **Bots can be wrong.** In an early test even the experts failed a first level, partly because the bots could not see far enough ahead. Play the spot yourself before you change it.
 - **Bots do not have opinions.** They cannot judge fun, art, sound or whether a new player understands the game.
-- **Early days.** Tested with Godot 4.7.1 on Linux. Windows and macOS are untested, and so is the test skill on a game that Claude has never seen.
+- **Early days.** Tested with Godot 4.7.1 on Linux. Windows and macOS are untested.
 
 ## Contributing
 
