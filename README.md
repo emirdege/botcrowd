@@ -172,7 +172,7 @@ Claude shows you ideas that really differ and names games that use them. For puz
 Your own level plan can be tried before a single level exists. Say how many players should win, and simulated beginners, regular players and experts show where they get stuck:
 
 ```sh
-godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=3
+godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=0/3
 ```
 
 This part is new. It answers one question for each kind of game so far, and [new cards are welcome](library/README.md#what-a-card-must-have).

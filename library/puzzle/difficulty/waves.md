@@ -21,7 +21,7 @@ Long level games where a win should sometimes feel big.
 
 ## Watch out for
 
-- The size of the spike decides everything. Our model uses a big one every five levels and loses the most beginners. Try your own size with `plan.gd`, and lower the spike before anything else.
+- The size of the spike decides everything. Our model uses a big one every five levels and loses the most beginners. Try your own size with `plan.gd`. There, help after losses kept more beginners than smaller spikes did.
 - If a spike is always followed by an offer to buy help, players notice. Do not make a level hard to sell the way out.
 
 ## Sources

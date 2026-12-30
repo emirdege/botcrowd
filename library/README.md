@@ -4,7 +4,7 @@ How existing games answered design questions, by kind of game. Every card names 
 
 | Category | Question | Cards | Try it |
 |---|---|---|---|
-| Puzzle | How should the difficulty rise? | [steady climb](puzzle/difficulty/steady.md), [teach, then combine](puzzle/difficulty/teach.md), [waves](puzzle/difficulty/waves.md), [adaptive help](puzzle/difficulty/adaptive.md), [open paths](puzzle/difficulty/choice.md) | `contest.gd` |
+| Puzzle | How should the difficulty rise? | [steady climb](puzzle/difficulty/steady.md), [teach, then combine](puzzle/difficulty/teach.md), [waves](puzzle/difficulty/waves.md), [adaptive help](puzzle/difficulty/adaptive.md), [open paths](puzzle/difficulty/choice.md) | `plan.gd`, `contest.gd` |
 | Word | What does one visit look like? | [one a day](word/session-shape/one-a-day.md), [stop at any rank](word/session-shape/ranks.md), [take turns](word/session-shape/take-turns.md) | |
 | Merge | What limits a session? | [energy](merge/session-limits/energy.md), [board space](merge/session-limits/board-space.md), [order mix](merge/session-limits/order-mix.md) | |
 | Idle | How does the character grow? | [generators](idle/character-growth/generators.md), [prestige](idle/character-growth/prestige.md), [duplicates](idle/character-growth/duplicates.md), [loot](idle/character-growth/loot.md), [mastery](idle/character-growth/mastery.md) | `grow.gd` |
@@ -25,10 +25,10 @@ A question often fits another category too. How a racing car improves is close t
 Your own level plan, before any level exists. You say how many regular players should win at the first try:
 
 ```sh
-godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=3
+godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=0/3
 ```
 
-This means 10 levels that 95% win, then 20 levels with 85%, and so on. Every 10th level is 20 points harder, and each loss in a row makes a level 3 points easier. The answer shows how often beginners, regular players and experts have to try, where they get stuck and how long it all takes.
+This means 10 levels that 95% win, then 20 levels with 85%, and so on. Every 10th level is 20 points harder, and the plan is tried twice: without help, and with a level getting 3 points easier after each loss in a row. The answer shows how often beginners, regular players and experts have to try, where they get stuck and how long it all takes.
 
 The ideas of a question side by side:
 
