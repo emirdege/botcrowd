@@ -143,10 +143,38 @@ func _look(row: String, shape: String, size: Vector2i, safe: Rect2, rows: Array[
 		_note(close, "the window became %dx%d instead of %dx%d, so this shape is only roughly right. Use a larger screen or --headless" % [root.size.x, root.size.y, size.x, size.y], shape)
 	_measure(row, shape, Rect2(Vector2.ZERO, size), safe, picture)
 
+## Without what lies darkened behind an open window: a covering panel that is drawn later and takes all touches.
+func _in_front(nodes: Array, window: Rect2) -> Array:
+	var veil: Control
+	var at := -1
+	var layer := -9999
+	for i in nodes.size():
+		var c := nodes[i] as Control
+		if c and c.mouse_filter == Control.MOUSE_FILTER_STOP and _layer(c) >= layer and (c is ColorRect and c.color.a > 0.3 or c is Panel or c is PanelContainer or c is TextureRect):
+			var rect: Rect2 = root.get_screen_transform() * c.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, c.size)
+			if c.get_viewport() == root and rect.grow(2).encloses(window):
+				veil = c
+				at = i
+				layer = _layer(c)
+	if veil == null:
+		return nodes
+	var front: Array = []
+	for i in nodes.size():
+		if veil.is_ancestor_of(nodes[i]) or _layer(nodes[i]) > layer or i > at and _layer(nodes[i]) == layer:
+			front.append(nodes[i])
+	return front
+
+static func _layer(node: Node) -> int:
+	while node:
+		if node is CanvasLayer:
+			return node.layer
+		node = node.get_parent()
+	return 0
+
 func _measure(row: String, shape: String, window: Rect2, safe: Rect2, picture: Image) -> void:
 	var targets: Array = []
 	var texts: Array = []
-	for node: Node in _visible(root):
+	for node: Node in _in_front(_visible(root), window):
 		if node is Control:
 			var control: Control = node
 			# Root units to window pixels. A window as large as the phone's screen in dp makes pixels and dp the same.
