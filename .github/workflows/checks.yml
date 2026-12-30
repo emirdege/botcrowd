@@ -43,7 +43,7 @@ jobs:
           curl -fsSL --retry 5 --retry-all-errors -O "$FROM/$ZIP" -O "$FROM/SHA512-SUMS.txt"
           tr -d '\r' < SHA512-SUMS.txt | grep -F "  $ZIP" > sum.txt
           ${{ matrix.system.sum }} -c sum.txt
-          unzip -q "$ZIP"
+          if [ "$RUNNER_OS" = Windows ]; then 7z x -bso0 "$ZIP"; else unzip -q "$ZIP"; fi
           case "$RUNNER_OS" in
             Windows) godot="$(cygpath -m "$(ls "$PWD"/*_console.exe)")" ;;
             macOS)   godot="$PWD/Godot.app/Contents/MacOS/Godot" ;;
@@ -53,6 +53,7 @@ jobs:
           "$godot" --version
 
       - name: Import the project
+        id: import
         run: '"$GODOT" --headless --path . --import'
 
       # Every check says at the end how much it tried and how much was wrong.
@@ -65,13 +66,13 @@ jobs:
           done
 
       - name: Parts, with restarts and killed games
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://parts/check.gd'
 
       - name: Simulated players find the broken levels
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/check.gd'
 
       - name: Test tools find the mistakes made on purpose
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://showcase/check.gd'
