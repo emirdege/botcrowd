@@ -11,6 +11,7 @@ extends SceneTree
 ##   spenders=free,ads,small,big   spending types for mode=journey
 ##   personas=novice,impatient,expert   set=reaction:0.2,error:0.1   seed=1
 ##   stuck=20    simulated seconds without progress before a player counts as stuck (real-time games)
+##   before=     results of an earlier run, to see what a change did: before=res://botcrowd_out out=res://botcrowd_out/after
 ##   out=        folder for the results (default: botcrowd_out in the project)
 
 func _initialize() -> void:
@@ -60,7 +61,7 @@ func _run() -> int:
 			args += ["--fixed-fps", "60"]
 		args += ["--path", project, "--script", "res://addons/botcrowd/%s.gd" % ("realtime" if realtime else "runner"), "--"]
 		for k: String in o:
-			if not k in ["out", "workers", "minutes"]:
+			if not k in ["out", "workers", "minutes", "before"]:
 				args.append("%s=%s" % [k, o[k]])
 		args += ["worker=%d" % w, "workers=%d" % count, "out=" + out.path_join("worker_%d.jsonl" % w)]
 		if OS.get_name() in ["Linux", "macOS"]:   # stay out of the way of other programs
@@ -82,7 +83,7 @@ func _run() -> int:
 	for w in count:
 		if not "BOTCROWD attempts=" in FileAccess.get_file_as_string(out.path_join("worker_%d.log" % w)):
 			unfinished += 1
-	var written: String = preload("report.gd").write(out, {"minutes": secs / 60.0, "workers": count, "mode": o.get("mode", "sweep"), "unfinished": unfinished, "late": late})
+	var written: String = preload("report.gd").write(out, {"minutes": secs / 60.0, "workers": count, "mode": o.get("mode", "sweep"), "unfinished": unfinished, "before": ProjectSettings.globalize_path(o.get("before", "")) if o.get("before", "") != "" else "", "late": late})
 	if written == "":
 		printerr("BOTCROWD no results. The first problems in ", out.path_join("worker_0.log"), ":")
 		var shown := 0
