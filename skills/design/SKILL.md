@@ -17,19 +17,27 @@ This works the same way for every kind of game. Do it before you answer; it take
 2. **Find games to compare with.** Turn the first three into tags, or start from a game the person named:
    `godot --headless --path . --script res://addons/botcrowd/find.gd -- tags="Pixel Graphics,Horror" any="Puzzle,Atmospheric"`
    `godot --headless --path . --script res://addons/botcrowd/find.gd -- like="Vampire Survivors"`
-   Look at the smaller games too. They show what a small team can finish. For a phone game, look again with `phone=1`. The table has no phone-only, new or very small games.
-3. **Read the cards that fit.** `library/README.md` lists them by question. A card from another genre often answers the same question. For money, `library/market.md` shows what is common on phones.
+   Look at the smaller games too. They show what a small team can finish. The table has no new or very small games. Without `tags=`, `any=` or `like=` it lists the tags that exist.
+   For a phone game, also search the phone table by a word in the name or store genre, one word at a time: `find.gd -- phone="Merge"`. It says how many are free and which have ads. Its names are from the US store, so finding nothing says little about other languages.
+3. **Read the cards that fit.** `library/README.md` lists them by question. For a first reply one to three are enough. A card from another genre often answers the same question. For money, `library/market.md` shows what is common on phones.
 4. **Search the web** only for what is still missing, or when a decision depends on it.
 
-The table proves that a game exists, how it is tagged and how players rate it. What a game does and why needs a card or a page you opened. If you say it from memory, mark it as unchecked. Never invent numbers for a real game.
+The table proves that a game exists, how it is tagged and how players rate it. What a game does and why needs a card or a page you opened, and then say exactly what it says, without stretching it to fit your idea. If you say it from memory, mark it as unchecked. Never invent numbers for a real game. Ratings in the table can be a few points away from what the store shows today, so write "about 90%".
 
 ## 2. Answer an idea
 
-First reply, under 300 words and without a web search:
+First, pick a direction and check it. If its rules can be counted (cards, tiles, queues, scores, prices), write a short throwaway script that plays it a few hundred times in three ways: at random, always taking what is best right now, and planning ahead. If planning hardly beats taking the best right now, there is little to think about, so change the rule before you suggest it. Tell the person the result in one sentence.
 
-- **Two or three directions that really differ.** For each: what you see, what you do, the closest game, and the work for this person. Choose look and play together, because each limits the other.
-- **Which one you would pick**, and why.
-- **One question** that decides the most and has not been answered yet, such as who makes the art. Say what you assume without an answer.
+Then reply in under 300 words, without a web search:
+
+- **What stands in the way**, in one sentence, if the idea is too big, a skill is missing, or well-known games already do it. Name the closest one.
+- **Three directions in one line each.** They differ in what the player does, not only in setting.
+- **Your pick**, as the few rules needed to picture one round and build the first test. Someone who reads it once should be able to retell it. Leave the other numbers for later. If the idea has a place or a subject, use something that exists only there.
+- **The way there for these people.** A beginner needs a tool and the first thing to learn, a team needs to know who does what, and someone who must earn needs a place to sell and points at which to stop or shrink. If they gave a deadline, add a rough plan by month and what to leave out.
+- **The first test**, starting tonight with plain shapes or paper. Say what they will see if it works, and what to change if it does not. Risky parts, such as playing online, come first.
+- **One question** that decides the most. Say what you assume without an answer.
+
+Do not tell them how you searched.
 
 Then talk it through, one topic at a time: look, core play, growth and coming back, difficulty, earning. For each, offer two or three choices, give your pick and ask. "You decide" means decide and go on.
 
