@@ -56,6 +56,8 @@ Write it as a studio would, as short as completeness allows. Each rule that can 
 - **Scope:** asset list with counts and where each comes from, what is left out, milestones, the first thing to build this week.
 - **Risks and open questions**, each with its test. Then sources. Say once which numbers are your own.
 
+For the assets themselves (characters, animations, maps, screens, sounds, prompts for Blender) go on with the `brief` skill. It takes its numbers from here.
+
 ## 4. Answer a single question
 
 Keep it under 600 words:

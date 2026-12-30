@@ -1,6 +1,6 @@
 {
   "name": "botcrowd",
-  "description": "Six commands for making Godot games, phones above all: design with thousands of similar games, a finished look and feel, interface checks on every screen size, saving, touch and everything else a phone game needs, tests with simulated players, and store preparation.",
+  "description": "Seven commands for making Godot games, phones above all: design with thousands of similar games, briefs for characters, animations, maps and screens with prompts for Blender and a check of what comes back, a finished look and feel, interface checks on every screen size, saving, touch and everything else a phone game needs, tests with simulated players, and store preparation.",
   "version": "0.2.0",
   "license": "MIT",
   "author": {

@@ -1,0 +1,20 @@
+{
+	"game": "Lamplighter",
+	"view": "side",
+	"dimension": "3d",
+	"screen": [1280, 720],
+	"camera": {"height_shown": 8.0},
+	"player": {"height": 1.2, "width": 0.6, "speed": 4.0, "jump_height": 2.0, "jump_apex": 0.4, "fall": 1.6},
+	"reaction": 0.3,
+	"budget": {"triangles": 100000, "draw_calls": 150, "particles": 200},
+	"palette": {
+		"hero": "#F2B441",
+		"coat": "#2F5D62",
+		"skin": "#E8B796",
+		"ground": "#39324A",
+		"stone": "#5B5273",
+		"danger": "#D8503F",
+		"moth": "#B9AFC9",
+		"night": "#1B1830"
+	}
+}

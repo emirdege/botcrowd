@@ -37,6 +37,10 @@ The directions are our own recipes. The terms are common ones, most of the value
 
 [mobile.md](mobile.md) has what a phone game needs around the game itself: saving, touch, sound, speed, languages, the first minute, ads and purchases.
 
+## Briefs
+
+[briefs/](briefs/README.md) says what a professional brief for a character, an animation, a prop, a map, a screen, an effect or a sound has to decide, with values to start with and the mistakes that come back.
+
 ## Parts
 
 [parts.md](parts.md) goes from a wish, such as "conversations with choices", to what Godot already has for it, and to the few addons that are worth adding, with their licence, their limits and when not to use them.
