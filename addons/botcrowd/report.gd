@@ -81,7 +81,7 @@ static func write(dir: String, run: Dictionary) -> String:
 				var i: int = t.bins.find(top)
 				facts.append("%s: %d of %d losses happen between %d%% and %d%% of the way." % [_title(t), top, t.lost, i * 100 / BINS, (i + 1) * 100 / BINS])
 	var diary: Dictionary = preload("diary.gd").write(rows, realtime, run.get("mode", "") == "journey", list.map(func(t: Dictionary) -> int: return t.level), func(l: int) -> String: return _title(levels[l]), old)
-	facts = _changes(levels, old, realtime) + facts
+	facts = _changes(levels, rows, old, realtime) + facts
 	var money := _money(rows, realtime)
 	facts = money.facts + diary.facts + facts.slice(0, 10)
 	var trouble: Array[String] = []
@@ -133,25 +133,50 @@ static func _read(dir: String) -> Array:
 					rows.append(v)
 	return rows
 
-## What became easier or harder since an earlier run, the largest change first.
-static func _changes(levels: Dictionary, old: Array, realtime: bool) -> Array[String]:
-	var was := {}
-	for r: Dictionary in old:
-		var l: Array = was.get_or_add(int(r.level), [0, 0])
-		l[0] += int(r.result == "lost") if realtime else int(r.losses)
-		l[1] += int(r.result == "won") if realtime else int(r.won)
+## What became easier or harder for whom since an earlier run, the largest change first. Counted for each player,
+## so that runs with more or fewer players can be compared. What two crowds of the same kind could differ by anyway is left out.
+static func _changes(levels: Dictionary, rows: Array, old: Array, realtime: bool) -> Array[String]:
+	var now := _each(rows, realtime)
+	var was := _each(old, realtime)
 	var list: Array = []
 	for l: int in levels:
-		if was.has(l):
-			var won: int = levels[l].passed.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
-			var change: int = levels[l].lost - was[l][0]
-			if absi(change) >= maxi(3, was[l][0] / 10):
-				list.append([absi(change), "%s became %s: %d losses before, %d now. %d players finished it before, %d now." % [_title(levels[l]), "harder" if change > 0 else "easier", was[l][0], levels[l].lost, was[l][1], won]])
+		var parts: Array[String] = []
+		var most := 0.0
+		for p: String in now.get(l, {}):
+			if not was.get(l, {}).has(p):
+				continue
+			var a: Array = was[l][p]     # losses, finished, losses of each player
+			var b: Array = now[l][p]
+			var players_a: int = a[2].size()
+			var players_b: int = b[2].size()
+			var chance := 2.0 * sqrt(_spread(a[2].values()) / players_a + _spread(b[2].values()) / players_b)
+			var share := float(a[1] + b[1]) / (players_a + players_b)
+			var chance_finished := 2.0 * sqrt(maxf(0.0, share * (1.0 - share)) * (1.0 / players_a + 1.0 / players_b))
+			var change := float(b[0]) / players_b - float(a[0]) / players_a
+			var finished := float(b[1]) / players_b - float(a[1]) / players_a
+			if absf(change) >= maxf(0.4, chance) or absf(finished) >= maxf(0.25, chance_finished):
+				most = maxf(most, absf(change) + absf(finished))
+				parts.append("%s for %s players (%.1f losses each before, %.1f now; finished by %d of %d before, %d of %d now)" % ["harder" if change > 0.0 or change == 0.0 and finished < 0.0 else "easier", p, float(a[0]) / players_a, float(b[0]) / players_b, a[1], players_a, b[1], players_b])
+		if not parts.is_empty():
+			list.append([most, "%s became %s." % [_title(levels[l]), ", ".join(parts)]])
 	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var out: Array[String] = []
 	for c: Array in list.slice(0, 4):
 		out.append(c[1])
 	return out
+
+static func _each(rows: Array, realtime: bool) -> Dictionary:
+	var out := {}
+	for r: Dictionary in rows:
+		var one: Array = out.get_or_add(int(r.level), {}).get_or_add(r.persona, [0, 0, {}])
+		one[0] += int(r.result == "lost") if realtime else int(r.losses)
+		one[1] += int(r.result == "won") if realtime else int(r.won)
+		_add(one[2], "%s/%s" % [r.get("spender", ""), r.player], int(r.result == "lost") if realtime else int(r.losses))
+	return out
+
+static func _spread(values: Array) -> float:
+	var middle: float = values.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / values.size()
+	return values.reduce(func(a: float, b: float) -> float: return a + (b - middle) * (b - middle), 0.0) / maxi(1, values.size() - 1)
 
 ## What each spending type went through, and what the shop sold. Empty when the game sells nothing.
 static func _money(rows: Array, realtime: bool) -> Dictionary:
