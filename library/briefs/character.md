@@ -18,6 +18,9 @@ In a blind comparison a fox whose feet did not slide and whose letter really lef
 - **Give the face its own round.** Render the head alone, from the front and at the angle of the game, larger than it will ever be seen. Repair it until a stranger would name the mood in one word.
 - **Eyes:** large, dark, with one light spot at the same side in both. Brows or lids carry the mood. A figure that has to be liked needs a mouth that can be seen, with corners that go up; an enemy needs brows that go down.
 - **A light patch must not become a moustache or a beard.** A muzzle goes under the mouth and up the cheeks, not in one straight band across. Look at the picture and say what it could be mistaken for: in shape, age and sex as well.
+- **Judge it at game size too,** next to the box it replaces. If the face is lost there, the head is too small: 2 to 2.5 heads for a figure under a fifth of the screen height. Compare two head sizes before you build the clips.
+- **Both directions.** What tells who it is (bag, badge, tool) has to be seen when it faces left as well.
+- **Material by contrast, not by one colour.** Rust is worn paint with rust breaking through at edges and rivets, not an orange-brown body. Old wood, moss, dirt: the same. Say what it was before.
 - **Clothes with a few clear lines:** an edge in a light colour at collar, cuffs and hat, one badge, one thing that tells the job from behind too. Legs and arms in values that differ from the body, or they melt together when it runs.
 - **Large stones, plates and limbs need light edges** in the colour of the palette. From far away they are otherwise one dark lump.
 - **Not the same on both sides:** one larger arm, a patch, a plant on one shoulder. It is the thing people remember.

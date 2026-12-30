@@ -55,7 +55,7 @@ Fields for every kind: `id`, `kind`, `file` (where the delivery goes), `source` 
 godot --headless --path GAME --script res://addons/botcrowd/briefs.gd
 ```
 
-Without any delivery it compares the briefs with each other: a gap wider than the jump, a sound on a clip that does not exist, a screen with no way out, a button too small for a thumb. For every file that has arrived it opens the file and measures: size, origin, triangles, clips, whether a loop closes, whether the feet slide at the speed of the game, when a hit is farthest forward, empty frames in a sprite sheet, silence at the start of a sound. `pictures=yes` without `--headless` adds pictures of models and poses. Everything goes into one page, `botcrowd_out/briefs.html`.
+It also runs from outside the game, with the full path of `briefs.gd` after `--script`; then nothing has to be copied. Without any delivery it compares the briefs with each other: a gap wider than the jump, a sound on a clip that does not exist, a screen with no way out, a button too small for a thumb. For every file that has arrived it opens the file and measures: size, origin, triangles, clips, whether a loop closes, whether the feet slide at the speed of the game, when a hit is farthest forward, empty frames in a sprite sheet, silence at the start of a sound. `pictures=yes` without `--headless` adds pictures of models and poses. Everything goes into one page, `botcrowd_out/briefs.html`.
 
 It cannot judge beauty. Every brief therefore also says what to look at by eye.
 
