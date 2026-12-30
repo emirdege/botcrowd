@@ -23,6 +23,7 @@ The report should still say that nobody finishes level 6 and that level 2 has on
 
 - Bots stay plain GDScript. No AI calls and no network while they play.
 - Bots play through the game's own input and rules. They never set variables to win.
+- No real store, ad network or analytics is ever contacted.
 - Nothing about one particular game goes into `addons/botcrowd`. That belongs in an adapter.
 - The report says only what was measured.
 

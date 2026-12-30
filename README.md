@@ -5,13 +5,13 @@
 # Botcrowd
 
 **A crowd of simulated players for your Godot game.**<br>
-Find the levels that are too hard, broken or stuck before real players do.
+Find the levels that are too hard, broken or pay-to-win before real players do.
 
 [![Godot 4.5+](https://img.shields.io/badge/Godot-4.5%2B-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-d97757)](skills/botcrowd/SKILL.md)
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Your own game](#test-your-own-game) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Paying players](#paying-and-not-paying) · [Your own game](#test-your-own-game) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
 
 <img src="docs/demo.gif" width="800" alt="42 simulated players fly through level 2 of the example game. All 14 novices, 12 of 14 impatient players and 4 of 14 experts crash into the same wall.">
 
@@ -28,6 +28,7 @@ You have played your own levels a hundred times, so you can no longer tell which
 Botcrowd plays every level with many players of different skill and shows you where they lose. It does not replace playtesters. It tells you where to look first.
 
 - **Different kinds of players.** Novices react late, impatient players take risks, experts look ahead.
+- **Players who pay and players who do not.** See whether free players hit a wall that money opens, and which shop items nobody wants.
 - **Your real game.** In real-time games, bots play your own scene through ordinary input events.
 - **No AI calls while playing.** Bots are plain GDScript, so a thousand runs cost no tokens.
 - **Light on your computer.** No window and no graphics card. It uses half of your CPU cores by default.
@@ -45,7 +46,7 @@ A few seconds later, open `botcrowd_out/report.html`:
 
 <img src="docs/report.png" width="800" alt="Report of the example game. Nobody finishes level 6, and every loss in level 2 happens at the same spot.">
 
-Two of the six levels are wrong on purpose: level 2 has a sudden narrow gap and level 6 cannot be finished. Open the project in Godot and press play to try them yourself.
+Two of the six levels are wrong on purpose: level 2 has a sudden narrow gap and level 6 cannot be finished without buying a shield. Open the project in Godot and press play to try them yourself.
 
 ## How it works
 
@@ -69,6 +70,25 @@ The **engine** turns that perfect player into believable ones by adding late rea
 
 These are the numbers for real-time games. All of them live in [one file](addons/botcrowd/personas.gd).
 
+## Paying and not paying
+
+Tell Botcrowd what your game sells and it also sends players with different wallets through the game, from the first level until they leave:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/run.gd -- mode=journey
+```
+
+| | Watches ads | Pays real money |
+|---|---|---|
+| Never pays | sometimes | never |
+| Watches ads | almost always | never |
+| Pays a little | sometimes | when stuck, up to 2 small packs |
+| Pays a lot | rarely | most of the time it helps |
+
+The report compares how far each type gets, how long they wait, what they buy and what nobody buys.
+
+Every game sells different things, so the shop is part of your adapter: coins, lives, hints, upgrades, cosmetics, ads, packs, or none of these. **No real store or ad network is ever contacted.** The bots use your game's own rule for "the purchase went through". The results are for finding unfair spots, not for predicting income.
+
 ## Test your own game
 
 ### With Claude Code
@@ -86,7 +106,7 @@ Playtest my game with botcrowd
 ### By hand
 
 1. Copy `addons/botcrowd` into your project.
-2. Write `botcrowd_adapter.gd` in the project root. Start from the [example adapter](example/botcrowd_adapter.gd), which is about 60 lines.
+2. Write `botcrowd_adapter.gd` in the project root. Start from the [example adapter](example/botcrowd_adapter.gd), which is under 100 lines with its shop.
 3. Run the bots:
 
 ```sh
@@ -119,7 +139,8 @@ Add these after `--`, for example `-- n=20 from=3 to=6`.
 | `minutes=` | `20` | Stop after this long and report what is there |
 | `personas=` | `novice,impatient,expert` | Add `machine` for a player without mistakes (real-time only) |
 | `set=` | | Change a personality, for example `set=reaction:0.2` (real-time only) |
-| `mode=journey` | | Players start at the first level and play until they quit (turn-based only) |
+| `mode=journey` | | Players start at the first level and play on until they leave |
+| `spenders=` | `free,ads,small,big` | Spending types for `mode=journey` |
 | `seed=` | `1` | Another crowd of players |
 
 Results go to `botcrowd_out/`: `report.html` for you and a short `summary.md` for Claude.
@@ -134,7 +155,7 @@ Botcrowd has also been run on a 200-level puzzle game.
 
 ## Limits
 
-- **The players are guesses.** Reaction times and mistakes are set by hand, not measured from real people. Compare levels with each other, and do not read the numbers as "40% of my players will quit here".
+- **The players are guesses.** Reaction times, mistakes and spending habits are set by hand, not measured from real people. Compare levels with each other, and do not read the numbers as "40% of my players will quit here".
 - **Bots can be wrong.** In an early test even the experts failed a first level, partly because the bots could not see far enough ahead. Play the spot yourself before you change it.
 - **Bots do not have opinions.** They cannot judge fun, art, sound or whether a new player understands the game.
 - **Early days.** Tested with Godot 4.7.1 on Linux. Windows and macOS are untested.
