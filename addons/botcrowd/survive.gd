@@ -46,7 +46,12 @@ func _initialize() -> void:
 	seed(int(o.seed))
 	auto_accept_quit = false
 	quit_on_go_back = false
-	call_deferred("_" + o.part)
+	_begin.call_deferred()
+
+func _begin() -> void:
+	if o.window == "yes":
+		await Alone.hide_window(self)
+	call("_" + o.part)
 
 func _parent() -> int:
 	var links: Array = []
@@ -85,7 +90,7 @@ func _parent() -> int:
 	return 1 if bad else 0
 
 func _part(part: String, title: String, data: String, broken := "") -> int:
-	var result := Alone.start("res://addons/botcrowd/survive.gd", data, PackedStringArray(["part=" + part, "broken=" + broken, "seconds=" + o.seconds, "seed=" + o.seed, "scene=" + o.scene, "restarts=" + o.restarts]), ["--fixed-fps", "60", "--audio-driver", "Dummy", "--position", "-8000,0"] if o.window == "yes" else ["--headless", "--fixed-fps", "60"], float(o.patience))
+	var result := Alone.start("res://addons/botcrowd/survive.gd", data, PackedStringArray(["part=" + part, "broken=" + broken, "seconds=" + o.seconds, "seed=" + o.seed, "scene=" + o.scene, "restarts=" + o.restarts]), ["--fixed-fps", "60", "--audio-driver", "Dummy"] + Array(Alone.window_args()) if o.window == "yes" else ["--headless", "--fixed-fps", "60"], float(o.patience))
 	var text: String = result[1]
 	var bad := "BOTCROWD   PROBLEM" in text
 	if result[0] == Alone.HANG:

@@ -50,7 +50,7 @@ func _parent() -> int:
 	if o.window == "no" or OS.get_name() == "Linux" and OS.get_environment("DISPLAY") + OS.get_environment("WAYLAND_DISPLAY") == "":
 		print("BOTCROWD drawing was not looked at", "" if o.window == "no" else ": there is no screen here. Put xvfb-run -a in front")
 	else:
-		_part("draw", ["--audio-driver", "Dummy", "--position", "-8000,0"])
+		_part("draw", ["--audio-driver", "Dummy"] + Array(Alone.window_args()))
 	return 0
 
 func _part(part: String, how: Array) -> String:
@@ -172,7 +172,7 @@ func _measure() -> float:
 	return _middle(times)
 
 func _draw() -> void:
-	root.position = Vector2i(-8000, 0)
+	await Alone.hide_window(self)
 	await _start()
 	var most := {"draw calls": 0, "texture memory in MB": 0}
 	var began := Time.get_ticks_msec()

@@ -52,7 +52,8 @@ func _start() -> int:
 	var data := Alone.folder(o.out).path_join("userdata/screens")
 	if o.save != "keep" and DirAccess.dir_exists_absolute(data):
 		Alone.clear(data)
-	var how: PackedStringArray = ["--fixed-fps", "60", "--audio-driver", "Dummy", "--position", "-8000,0"]
+	var how: PackedStringArray = ["--fixed-fps", "60", "--audio-driver", "Dummy"]
+	how.append_array(Alone.window_args())
 	if o.pictures == "no" or OS.get_name() == "Linux" and OS.get_environment("DISPLAY") + OS.get_environment("WAYLAND_DISPLAY") == "":
 		how = ["--fixed-fps", "60", "--headless"]
 		print("BOTCROWD no pictures, and contrast is not checked", "" if o.pictures == "no" else ": there is no screen here. Put xvfb-run -a in front")
@@ -64,8 +65,7 @@ func _start() -> int:
 	return 0
 
 func _run() -> void:
-	root.unfocusable = true
-	root.position = Vector2i(-8000, 0)
+	await Alone.hide_window(self)
 	var longer := float(o.longer)
 	if longer > 1.0:
 		var domain := TranslationServer.get_or_add_domain(&"")

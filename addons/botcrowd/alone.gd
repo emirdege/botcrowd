@@ -5,6 +5,27 @@ extends RefCounted
 const MARK := "BOTCROWD_ALONE"
 const HANG := -99
 
+## Engine arguments for a window that nobody sees. Windows puts a window with a far position back on the
+## screen at first, so there it starts as a small one in a corner.
+static func window_args() -> PackedStringArray:
+	return ["--resolution", "64x64", "--position", "99999,99999"] if OS.get_name() == "Windows" else ["--position", "-8000,0"]
+
+## Moves the window out of sight and gives the keyboard back to whoever had it.
+static func hide_window(tree: SceneTree) -> void:
+	var root := tree.root
+	root.unfocusable = true
+	if OS.get_name() == "Windows":
+		root.mode = Window.MODE_MINIMIZED   # only this gives the focus back
+		await tree.process_frame
+		root.mode = Window.MODE_WINDOWED
+		await tree.process_frame
+		var size := Vector2i(_window("window_width_override"), _window("window_height_override"))
+		root.size = size if size.x > 0 and size.y > 0 else Vector2i(_window("viewport_width"), _window("viewport_height"))
+	root.position = Vector2i(-8000, 0)
+
+static func _window(what: String) -> int:
+	return ProjectSettings.get_setting("display/window/size/" + what, 0)
+
 static func is_child() -> bool:
 	return OS.has_environment(MARK)
 
