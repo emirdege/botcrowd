@@ -22,9 +22,10 @@ Free games with many players, most of whom will never pay.
 - It earns little without many players.
 - If the normal reward feels too small, the ad is no longer a choice.
 - Reports about ad income often come from companies that sell ads. The interview above was sponsored by one.
-- Children, consent and tracking have their own rules in the stores and in many countries. Check them before choosing an ad service.
+- Google Play has rules against full-screen ads that interrupt people, and ads that players choose to watch are exempt [3]. Children, consent and tracking have their own rules in the stores and in many countries. Check them before choosing an ad service.
 
 ## Sources
 
 1. [PocketGamer.biz, interview with Fingersoft](https://www.pocketgamer.biz/interview/78587/diversifying-monetisation-fingersoft-right-balance/) (sponsored)
 2. [PocketGamer.biz, Deconstructing Travel Town](https://www.pocketgamer.biz/deconstructing-magmatic-games-travel-town)
+3. [Google Play, Better Ads Experiences](https://support.google.com/googleplay/android-developer/answer/12271244)
