@@ -1,15 +1,17 @@
 extends SceneTree
-## Finds existing games to compare an idea with, from library/games.tsv. No network, takes about a second.
+## Finds existing games to compare an idea with, from library/games.tsv and phone_games.tsv. No network, takes about a second.
 ## godot --headless --path . --script res://addons/botcrowd/find.gd -- tags="Anime,Action" skip=Multiplayer
 ##   tags=    games that have all of these tags
 ##   any=     games with more of these tags come first. Together with tags= none of them is needed
 ##   Nothing at all lists every tag that exists.
 ##   like=    games that share the most, and the rarest, tags with this one, for example like="Vampire Survivors"
 ##   skip=    leave out games with these tags
-##   phone=1  only games that are also in the table of mobile games
+##   phone=1  only games that are also in the table of phone games
+##   phone="Merge"   phone games with this word in their name or store genre. Use it alone. Phone games have no tags
 ##   n=8      games in each list
 
 const DATA := "res://library/games.tsv"
+const PHONES := "res://library/phone_games.tsv"
 var games: Array[Dictionary] = []
 var count := {}   # how many games have each tag
 
@@ -18,20 +20,29 @@ func _initialize() -> void:
 
 func _run() -> int:
 	var o := preload("cards.gd").options({"tags": "", "any": "", "like": "", "skip": "", "phone": "0", "n": "8"})
+	if not o.phone in ["0", "1"]:
+		return _phones(o.phone, int(o.n))
 	_read()
 	var need := _tags(o.tags)
 	var want := _tags(o.any)
 	var skip := _tags(o.skip)
-	if need.has("?") or want.has("?") or skip.has("?"):
+	if need.has("?") or skip.has("?"):
 		return 1
+	want = want.filter(func(t: String) -> bool: return t != "?")   # one unknown wish does not stop the search
+	var weight := {}
+	for t: String in want + need:
+		weight[t] = 1.0
 	var own := ""
 	if o.like != "":
 		var base := _game(o.like)
 		if base.is_empty():
-			printerr("BOTCROWD no game called \"%s\". The table has PC games with at least 300 reviews. Use tags=, or search the web if it is only on phones" % o.like)
+			printerr("BOTCROWD no game called \"%s\". The table has PC games with at least 300 reviews. For a phone game use phone=\"%s\", otherwise describe it with any=" % [o.like, o.like])
 			return 1
 		own = base.name
-		want.append_array(Array(base.tags))
+		for i in base.tags.size():
+			if not base.tags[i] in want:
+				want.append(base.tags[i])
+				weight[base.tags[i]] = 1.0 - 0.05 * i   # the first tags describe a game best
 		print("%s (%s): %s\n" % [base.name, base.year, ", ".join(base.tags)])
 	if need.is_empty() and want.is_empty():
 		var all := count.keys()
@@ -43,10 +54,10 @@ func _run() -> int:
 		if g.name == own or (o.phone == "1" and g.phone != "1") or skip.any(func(t: String) -> bool: return t in g.tags) or not need.all(func(t: String) -> bool: return t in g.tags):
 			continue
 		g.fit = 0.0
-		for t: String in want + need:
-			var place: int = g.tags.find(t)   # the first tags describe a game best
+		for t: String in weight:
+			var place: int = g.tags.find(t)
 			if place >= 0:
-				g.fit += log(float(games.size()) / count[t]) * (1.0 - 0.05 * place)   # sharing a rare tag says more
+				g.fit += weight[t] * pow(log(float(games.size()) / count[t]), 0.7) * (1.0 - 0.05 * place)   # sharing a rare tag says more
 		if g.fit > 0.0:
 			found.append(g)
 	if found.is_empty():
@@ -55,8 +66,10 @@ func _run() -> int:
 	var best := 0.0
 	for g in found:
 		best = maxf(best, g.fit)
+	for g in found:
+		g.fit /= best
 	if need.is_empty():
-		found = found.filter(func(g: Dictionary) -> bool: return g.fit >= best * 0.6)   # leave out games that only touch the idea
+		found = found.filter(func(g: Dictionary) -> bool: return g.fit >= 0.5)   # leave out games that only touch the idea
 	print("%d games fit. Players' rating in the middle: %d%% positive." % [found.size(), _middle(found)])
 	var n := int(o.n)
 	var known := found.duplicate()
@@ -69,7 +82,30 @@ func _run() -> int:
 
 ## Closeness first, then how many people played it.
 func _rank(g: Dictionary) -> float:
-	return g.fit + 0.4 * log(g.reviews)
+	return 12.0 * g.fit + log(g.reviews)
+
+## Words match from their start, so "merge" does not find "Emergency".
+func _phones(text: String, n: int) -> int:
+	var words := text.to_lower().replace(":", " ").replace("-", " ").split(" ", false)
+	var found: Array[PackedStringArray] = []
+	var f := FileAccess.open(PHONES, FileAccess.READ)
+	f.get_csv_line("\t")
+	while not f.eof_reached():
+		var c := f.get_csv_line("\t")
+		if c.size() < 8:
+			continue
+		var where := " " + (c[0] + " " + c[7]).to_lower().replace(":", " ").replace(";", " ").replace("-", " ")
+		if Array(words).all(func(w: String) -> bool: return (" " + w) in where):
+			found.append(c)
+	if found.is_empty():
+		print("No phone game has \"%s\" in its name or store genre. The table has games with at least 1,000 App Store ratings in the US. Try one word." % text)
+		return 0
+	var free := found.filter(func(c: PackedStringArray) -> bool: return c[4] == "Free").size()
+	print("%d phone games have \"%s\" in their name or store genre. %d are free to download. Most rated first." % [found.size(), text, free])
+	print("\n| Game | Year | Stars | Ratings | Price | Ads | Purchases | Store genres |\n|---|---|---|---|---|---|---|---|")
+	for c in found.slice(0, n):
+		print("| %s | %s | %s | %s | %s | %s | %s | %s |" % [c[0], c[1], c[3], c[2], c[4], c[5], c[6], c[7].replace(";", ", ")])
+	return 0
 
 func _show(title: String, list: Array, asked: Array) -> void:
 	if list.is_empty():
@@ -97,7 +133,7 @@ func _read() -> void:
 		for t in tags:
 			count[t] = count.get(t, 0) + 1
 
-## Tag names as the table writes them, or ["?"] after saying which one is unknown.
+## Tag names as the table writes them, with "?" for each unknown one after saying so.
 func _tags(text: String) -> Array:
 	var out := []
 	for t in text.split(",", false):
@@ -107,8 +143,9 @@ func _tags(text: String) -> Array:
 			var close := count.keys()
 			close.sort_custom(func(a: String, b: String) -> bool: return a.to_lower().similarity(t.to_lower()) > b.to_lower().similarity(t.to_lower()))
 			printerr("BOTCROWD no tag \"%s\". The closest are: %s" % [t, ", ".join(close.slice(0, 8))])
-			return ["?"]
-		out.append(known[0])
+			out.append("?")
+		else:
+			out.append(known[0])
 	return out
 
 func _game(text: String) -> Dictionary:
