@@ -1,6 +1,6 @@
 # Design library
 
-How existing games answered design questions. Every card names its sources, and three questions also have small models that you can run.
+How existing games answered design questions, by kind of game. Every card names its sources, and three questions also have small models that you can run.
 
 | Category | Question | Cards | Try it |
 |---|---|---|---|
@@ -16,19 +16,28 @@ How existing games answered design questions. Every card names its sources, and 
 | Tower defense | How is the player made to change the plan? | [new enemies](tower-defense/forcing-change/new-enemy.md), [immunity](tower-defense/forcing-change/immunity.md), [resistance](tower-defense/forcing-change/resistance.md) | |
 | Card | How do matches stay short and tense? | [energy that fills up](card/short-tense-matches/rising-energy.md), [fixed turns](card/short-tense-matches/fixed-rounds.md), [raise the stakes](card/short-tense-matches/raise-the-stakes.md) | |
 | Role-playing | What makes a battle interesting? | [strong against weak](rpg/interesting-battles/type-chart.md), [break the guard](rpg/interesting-battles/break.md), [points to spend](rpg/interesting-battles/action-points.md) | |
+| Any | How can it earn without annoying people? | [ads the player asks for](earning/without-annoying/chosen-ads.md), [one unlock](earning/without-annoying/one-unlock.md), [a shop without chance](earning/without-annoying/open-shop.md), [pay once](earning/without-annoying/pay-once.md), and [what is common in each genre](market.md) | |
 
 A question often fits another category too. How a racing car improves is close to how an idle character grows.
 
-[How mobile games in each genre earn](market.md) summarises an open dataset of 8,055 games.
-
 ## Try the ideas
+
+Your own level plan, before any level exists. You say how many regular players should win at the first try:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=3
+```
+
+This means 10 levels that 95% win, then 20 levels with 85%, and so on. Every 10th level is 20 points harder, and each loss in a row makes a level 3 points easier. The answer shows how often beginners, regular players and experts have to try, where they get stuck and how long it all takes.
+
+The ideas of a question side by side:
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/contest.gd -- cards=res://library/puzzle/difficulty
 godot --headless --path . --script res://addons/botcrowd/grow.gd -- cards=res://library/idle/character-growth
 ```
 
-`contest.gd` lets beginners, regular players and experts try levels or races again and again. `grow.gd` follows players for 30 days. Both take a few seconds and write their table to `botcrowd_out/`.
+All of them write their table to `botcrowd_out/`. Every option is listed at the top of the script.
 
 ## What a card must have
 
