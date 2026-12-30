@@ -54,13 +54,21 @@ func press(at: Vector2) -> void:
 func drag(to: Vector2) -> void:
 	if to == _at:
 		return
-	var e := InputEventMouseMotion.new()
-	e.position = to
-	e.global_position = to
-	e.relative = to - _at
-	e.button_mask = MOUSE_BUTTON_MASK_LEFT if _down else 0
+	var relative := tree.root.get_screen_transform().basis_xform(to - _at)
 	_at = to
-	tree.root.push_input(e, true)
+	if _touches():
+		if _down:
+			var t := InputEventScreenDrag.new()
+			t.position = tree.root.get_screen_transform() * to
+			t.relative = relative
+			_send(t)
+		return
+	var e := InputEventMouseMotion.new()
+	e.position = tree.root.get_screen_transform() * to
+	e.global_position = e.position
+	e.relative = relative
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if _down else 0
+	_send(e)
 
 ## Holds or lets go of an input action such as "jump". For keyboard and gamepad games, also those that ask Input every frame.
 func hold(action: StringName, on: bool) -> void:
@@ -81,10 +89,25 @@ func release() -> void:
 		_button(false)
 
 func _button(on: bool) -> void:
+	if _touches():
+		var t := InputEventScreenTouch.new()
+		t.position = tree.root.get_screen_transform() * _at
+		t.pressed = on
+		_send(t)
+		return
 	var e := InputEventMouseButton.new()
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = on
-	e.position = _at
-	e.global_position = _at
+	e.position = tree.root.get_screen_transform() * _at
+	e.global_position = e.position
 	e.button_mask = MOUSE_BUTTON_MASK_LEFT if on else 0
-	tree.root.push_input(e, true)
+	_send(e)
+
+## A finger, as on a phone. Godot also makes a mouse click of it; games that turned that off get a mouse.
+func _touches() -> bool:
+	return Input.emulate_mouse_from_touch
+
+## Through Input, so that games that ask get_global_mouse_position() see the finger too.
+func _send(e: InputEvent) -> void:
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
