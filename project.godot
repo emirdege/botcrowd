@@ -1,0 +1,13 @@
+config_version=5
+
+[application]
+
+config/name="Playbots example"
+run/main_scene="res://example/game.tscn"
+config/features=PackedStringArray("4.5")
+
+[display]
+
+window/size/viewport_width=960
+window/size/viewport_height=540
+window/stretch/mode="canvas_items"
