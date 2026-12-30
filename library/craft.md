@@ -24,10 +24,10 @@ Values without a source are our own starting points. Change them by playing. Fra
 | "My punch has no force" | Hit stop: both sides freeze [2] | 50 ms light, 120 ms heavy | The game around them goes on, input is still read |
 | "It came out of nowhere" | Telegraph, startup frames | 0.4-0.6 s, shape and sound | A bot with 0.3 s reaction time can avoid it |
 | "I can hit without thinking" | Recovery frames, commitment | 12-20 frames | Missing costs something |
-| "My combo does not come out" | Input buffer, cancel window | 0.15 s, last third of the recovery | Fast presses are never lost |
+| "My combo does not come out" | Input buffer, cancel window | 0.15 s, room for one press, used once; last third of the recovery | A press inside the window comes out, an older one does not |
 | "He keeps hitting me" | Invincibility frames | 0.8 s with blinking | Two enemies cannot trap the player |
 | "I cannot move after a hit" | Hit stun | 0.15-0.3 s, always shorter than the invincibility | Seconds until the player has control again |
-| "The enemy flies away and I miss" | Knockback against reach | Shorter than the reach of the next hit | The second hit of a series lands |
+| "The enemy flies away and I miss" | Knockback against reach | Distance at the hit + knockback stays inside the reach, or the attacker steps along | A hit at full reach, then a second one: it lands |
 | "Everybody attacks at once" | Attack tokens | 1-2 attackers at a time | Count the attackers in a crowd |
 | "The shaking makes me sick" | Trauma-based shake with a setting | trauma² x 8 px, gone in 0.4 s | The setting at 0 turns it off |
 | "It is unfair" | Hurtbox smaller than the picture | 70-80% for the player, 100-110% for targets | Turn on Visible Collision Shapes |
@@ -49,7 +49,7 @@ Values without a source are our own starting points. Change them by playing. Fra
 | "The colours do not fit" | Limited palette, hue shifting | About 60% main, 30% second, 10% accent on the screen; shadows shift in hue | Measure the share in a screenshot; the accent marks only what matters |
 | "It looks dead" | Secondary motion, idle animation, ambient particles | 2-4% movement, out of step | One second of standing still still lives |
 | "It looks cheap" | Consistency and finish: line width, pixel size, light direction, depth | One rule for each; three tones on what matters; every screen is designed, the end screens too | Put five things from the game side by side: one hand made them |
-| "It is too small to love" | Screen presence of the main figure | 1/8 to 1/5 of the screen height | A thumbnail 300 px wide still shows its face |
+| "It is too small to love" | Screen presence of the focal object | Figure games 1/8 to 1/5 of the screen height. The picture may be larger than its collision shape | People name it from a thumbnail 300 px wide |
 | "It moves like a robot" | Anticipation, follow-through, easing | 3-5 frames before, 6-10 after | Starts and stops are eased where something has weight; machines and shots may move evenly |
 
 ## Sound
@@ -58,6 +58,7 @@ Values without a source are our own starting points. Change them by playing. Fra
 |---|---|---|---|
 | "The sound gets on my nerves" | Pitch and sample variation | ±5-8%, 3 variants, never the same twice | Play it 20 times in a row |
 | "I cannot hear the important things" | Ducking, sound priority | Music -6 dB for 0.3 s | Danger is heard in the loudest moment |
+| "I have no sounds" | Procedural audio | `AudioStreamWAV` filled in code: noise for paper and steps, a falling sine for a hit, a pentatonic scale for success | Someone has to listen: Claude cannot hear |
 | "It needs more punch" | Layering: attack, body, tail | Click, low hit, short room | Mute each layer: something is missing |
 | "The music does not fit the action" | Vertical layering | 3 stems that fade in over 1 bar | Changes happen on the beat |
 
@@ -80,6 +81,7 @@ Values without a source are our own starting points. Change them by playing. Fra
 | "I cannot tell the colours apart" | Redundant coding | Shape or sign as well as colour | A grey screenshot can still be played |
 | "It flashes too much" | Reduce motion and flashes | At most 3 flashes in any second, all effects together [6] | Fast hits in a row stay below it; a setting lowers the rest |
 | "The camera hole covers the button" | Safe area | `DisplayServer.get_display_safe_area()` | Test long and short screens |
+| "It sits small in a corner of the phone" | Stretch mode and aspect | `canvas_items` and `expand`, controls tied to the edges | Windows of 9:16, 9:21 and 3:4 |
 | "It gets slow" | Frame budget, draw calls, overdraw | 16.7 ms for 60 pictures a second | Measure on a cheap phone, not on the computer |
 
 ## Sources
