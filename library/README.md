@@ -32,7 +32,7 @@ godot --headless --path . --script res://addons/botcrowd/find.gd -- like="Papers
 ```
 
 - It is made from the [Steam Games Dataset](https://huggingface.co/datasets/FronkonGames/steam-games-dataset) by Fronkon Games (MIT, December 2026). Only games with at least 300 reviews are in it, and no pornographic ones.
-- These are PC games. The phone column says that a game of the same name is in the [table of mobile games](https://boltshorts.com/data/) (Boltshorts, CC BY 4.0). Empty means unknown, not "no". Games that exist only on phones are missing.
+- `games.tsv` has PC games. The phone column says that a game of the same name is in the [table of mobile games](https://boltshorts.com/data/) (Boltshorts, CC BY 4.0). Empty means unknown, not "no". `phone_games.tsv` is a part of that same table: games with at least 1,000 App Store ratings in the US.
 - Games that failed have few reviews and are missing too, so the ratings say nothing about your chance of success.
 
 ## Try the ideas
