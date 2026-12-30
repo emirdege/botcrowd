@@ -24,3 +24,5 @@ func trusted_after_hint(plan: Array[int]) -> Array[int]: return plan
 ## Seconds the player must wait before the next attempt (lives, energy). 0 = can play.
 func blocked_for() -> float: return 0.0
 func pass_time(_seconds: float) -> void: pass
+## What this game sells, or null if nothing. Called after new_player(). See economy.gd.
+func economy() -> PlaybotEconomy: return null

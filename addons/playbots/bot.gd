@@ -5,6 +5,7 @@ extends RefCounted
 var a: PlaybotAdapter
 var p: Dictionary
 var rng: RandomNumberGenerator
+var wallet: PlaybotSpender   # null when the game sells nothing or money is not tested
 var failed := {}            # plans that already lost on this level
 var locked: Array[int] = []  # moves shown by a hint; the bot trusts them
 
@@ -19,22 +20,34 @@ func _init(adapter: PlaybotAdapter, persona: Dictionary, seed_: int) -> void:
 ## Plays one level until it is won or the bot gives up.
 func play_level(level: int, max_losses: int) -> Dictionary:
 	a.begin_level(level)
+	if wallet:
+		wallet.start_level()
+		wallet.browse()
 	failed.clear()
 	locked = []
-	var out := {"level": level, "won": false, "losses": 0, "hints": 0, "seconds": 0.0, "waits": 0, "reasons": {}, "issues": [], "quit": ""}
+	var out := {"level": level, "won": false, "losses": 0, "hints": 0, "seconds": 0.0, "waits": 0, "waited": 0.0, "reasons": {}, "issues": [], "quit": ""}
 	var plan: Array[int] = []
 	var limit := max_losses if max_losses > 0 else maxi(1, int(round(p["patience"] * rng.randf_range(0.5, 1.5))))
 	var hint_at: int = p["hint_after"]
 	while true:
 		var wait := a.blocked_for()
+		if wait > 0.0 and wallet and wallet.want("lives", 1.0):
+			continue
 		if wait > 0.0:
 			out["waits"] += 1
 			if max_losses <= 0 and rng.randf() > p["wait_ok"]:
 				out["quit"] = "no_lives"
 				return out
+			out["waited"] += wait
 			a.pass_time(wait)
 		if out["losses"] >= hint_at:
 			var h = a.hint(plan)
+			if h == null and wallet:
+				var pressure := clampf(float(out["losses"]) / limit, 0.2, 1.0)
+				if wallet.want("hint", pressure):
+					h = a.hint(plan)
+				else:
+					wallet.want("power", pressure)
 			if h != null:
 				locked = a.trusted_after_hint(h)
 				plan = h

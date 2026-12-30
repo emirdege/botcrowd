@@ -2,9 +2,10 @@ extends SceneTree
 ## godot --headless --path GAME --script addons/playbots/runner.gd -- adapter=res://x.gd mode=sweep|journey n=5 worker=0 workers=2 out=/tmp/r.jsonl
 ## sweep: every persona plays every level n times (difficulty without survivor bias).
 ## journey: n new players per persona start at level 1 and play until they leave.
+##          If the game sells something, there are n players for every pair of personality and spending type.
 
 func _init() -> void:
-	var o := {"adapter": "", "mode": "sweep", "n": "3", "losses": "15", "worker": "0", "workers": "1", "out": "user://playbots.jsonl", "seed": "1", "from": "0", "to": "0"}
+	var o := {"adapter": "", "mode": "sweep", "n": "3", "losses": "15", "worker": "0", "workers": "1", "out": "user://playbots.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "spenders": "free,ads,small,big"}
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.split("=", true, 1)
 		if kv.size() == 2:
@@ -16,24 +17,34 @@ func _init() -> void:
 	var job := 0
 	var t0 := Time.get_ticks_msec()
 	var plays := 0
-	for persona: String in PlaybotPersonas.ALL:
+	for persona: String in o["personas"].split(","):
 		for i in int(o["n"]):
 			if o["mode"] == "journey":
-				job += 1
-				if job % int(o["workers"]) != int(o["worker"]):
-					continue
-				var seed_ := hash("%s/%s/%d" % [o["seed"], persona, i])
-				var bot := Playbot.new(a, PlaybotPersonas.ALL[persona], seed_)
-				a.new_player(bot.rng)
-				for level in range(int(o["from"]), last):
-					var r := bot.play_level(level, 0)
-					r["persona"] = persona
-					r["player"] = i
-					f.store_line(JSON.stringify(r))
-					f.flush()
-					plays += r["losses"] + int(r["won"])
-					if r["quit"] != "":
-						break
+				a.new_player(RandomNumberGenerator.new())
+				var kinds: PackedStringArray = o["spenders"].split(",") if a.economy() else PackedStringArray([""])
+				for kind in kinds:
+					job += 1
+					if job % int(o["workers"]) != int(o["worker"]):
+						continue
+					# Same luck for every spending type, so that money is the only difference between them.
+					var bot := Playbot.new(a, PlaybotPersonas.ALL[persona], hash("%s/%s/%d" % [o["seed"], persona, i]))
+					a.new_player(bot.rng)
+					if kind != "":
+						var luck := RandomNumberGenerator.new()
+						luck.seed = bot.rng.seed + 1
+						bot.wallet = PlaybotSpender.new(a.economy(), kind, luck)
+					for level in range(int(o["from"]), last):
+						var r := bot.play_level(level, 0)
+						r["persona"] = persona
+						r["player"] = i
+						if bot.wallet:
+							r["spender"] = kind
+							r.merge(bot.wallet.facts())
+						f.store_line(JSON.stringify(r))
+						f.flush()
+						plays += r["losses"] + int(r["won"])
+						if r["quit"] != "":
+							break
 			else:
 				for level in range(int(o["from"]), last):
 					job += 1
