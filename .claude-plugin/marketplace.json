@@ -2,6 +2,6 @@
   "name": "botcrowd",
   "owner": {"name": "Botcrowd contributors"},
   "plugins": [
-    {"name": "botcrowd", "source": "./", "description": "Simulated players with different personalities test your Godot game and show where they get stuck and whether paying is fair."}
+    {"name": "botcrowd", "source": "./", "description": "A design partner and a test crew for your game: compares ideas with thousands of existing games, writes briefs, tries level plans, and tests Godot games with simulated players."}
   ]
 }
