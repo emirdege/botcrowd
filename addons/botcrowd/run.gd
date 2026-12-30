@@ -40,9 +40,9 @@ func _run() -> int:
 	OS.set_environment("BOTCROWD", "1")
 	var realtime := "extends BotcrowdRealtimeAdapter" in FileAccess.get_file_as_string(o.adapter)
 	var home := out.path_join("userdata")
-	var log_ := []
-	if OS.execute(exe, ["--headless", "--path", project, "--import"], log_, true) != 0:
-		printerr("BOTCROWD import failed\n", "".join(log_).right(2000))
+	var wrong := preload("alone.gd").import(project)
+	if wrong != "":
+		printerr("BOTCROWD ", wrong)
 		return 1
 	# The project names the version it was made with; another one may rewrite files or behave differently.
 	var here := "%d.%d" % [Engine.get_version_info().major, Engine.get_version_info().minor]

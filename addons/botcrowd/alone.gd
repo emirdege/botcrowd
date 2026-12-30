@@ -25,6 +25,13 @@ static func hide_window(tree: SceneTree) -> void:
 		full_size(root)
 	root.position = Vector2i(-8000, 0)
 
+## Waits until a frame is drawn. macOS draws nothing for a window that nobody can see, so there it has to be asked for.
+static func drawn() -> void:
+	if OS.get_name() == "macOS":
+		RenderingServer.force_draw(false)
+	else:
+		await RenderingServer.frame_post_draw
+
 ## The size the project asks for. Without a screen Godot would run the game in a square of 100 x 100.
 static func full_size(root: Window) -> void:
 	var size := Vector2i(_window("window_width_override"), _window("window_height_override"))
@@ -76,6 +83,16 @@ static func run(script: String, log_: String, args: PackedStringArray, engine_ar
 			OS.kill(pid)
 			return [HANG, FileAccess.get_file_as_string(log_)]
 	return [OS.get_process_exit_code(pid), FileAccess.get_file_as_string(log_)]
+
+## Lets Godot import a project. It returns "" or what went wrong. Godot itself crashes now and then
+## while it imports several files at once, so it gets three tries.
+static func import(project: String) -> String:
+	var said := []
+	for i in 3:
+		said.clear()
+		if OS.execute(OS.get_executable_path(), ["--headless", "--path", project, "--import"], said, true) == 0:
+			return ""
+	return "Godot could not import the project\n" + "".join(said).right(2000)
 
 ## Prints the lines meant for people and returns the errors of the engine that the child could not catch itself.
 static func pass_on(output: String) -> void:

@@ -181,6 +181,8 @@ func _draw() -> void:
 			break
 		_play_frame(i)
 		await process_frame
+		if OS.get_name() == "macOS":
+			RenderingServer.force_draw(false)   # it draws nothing for a window that nobody can see
 		most["draw calls"] = maxi(most["draw calls"], int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 		most["texture memory in MB"] = maxi(most["texture memory in MB"], int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0))
 	player.release()
