@@ -8,6 +8,7 @@ extends SceneTree
 ##   wait=1     seconds before each picture. Give more if the game starts with a logo
 ##   save=keep  go on with the save of the last run, to get past an introduction (default: a new player)
 ##   pictures=no  open no window at all. Then there are no pictures and contrast is not checked
+##   before=    screens.png of an earlier run, also the one this run replaces. Writes before_after.png with both
 ##   out=       folder for the results (default: botcrowd_out in the project)
 ## For the pictures a window opens outside the visible screen. On Linux without a screen, put xvfb-run -a in front.
 ## Sizes are in dp (Android) or points (Apple): about the same size on a real phone, whatever its pixels.
@@ -24,7 +25,7 @@ class Errors extends Logger:
 		if type != ERROR_TYPE_WARNING:
 			seen["%s:%d %s" % [file, line, why if why != "" else code]] = true
 
-var o := {"scene": "", "go": "", "shapes": ",".join(SHAPES.keys()), "longer": "1", "wait": "1", "save": "new", "pictures": "yes", "out": "res://botcrowd_out"}
+var o := {"scene": "", "go": "", "shapes": ",".join(SHAPES.keys()), "longer": "1", "wait": "1", "save": "new", "pictures": "yes", "before": "", "out": "res://botcrowd_out"}
 const Alone := preload("alone.gd")
 var found := {}      # problem: {shape: measured value}
 var close := {}      # the same for things that are only near a limit
@@ -393,7 +394,19 @@ func _report(rows: Array[String], shapes: Array, pictures: Dictionary) -> void:
 					one.resize(wides[i], high, Image.INTERPOLATE_LANCZOS)
 					sheet.blit_rect(one, Rect2i(Vector2i.ZERO, one.get_size()), Vector2i(x, r * (high + 8)))
 				x += wides[i] + 8
+		var old: Image = Image.load_from_file(ProjectSettings.globalize_path(o.before)) if FileAccess.file_exists(o.before) else null
 		sheet.save_png(out.path_join("screens.png"))
+		if old != null:
+			old.convert(Image.FORMAT_RGB8)
+			var both := Image.create(maxi(old.get_width(), sheet.get_width()), old.get_height() + sheet.get_height() + 32, false, Image.FORMAT_RGB8)
+			both.fill_rect(Rect2i(0, 0, both.get_width(), 16), Color("d1495b"))
+			both.blit_rect(old, Rect2i(Vector2i.ZERO, old.get_size()), Vector2i(0, 16))
+			both.fill_rect(Rect2i(0, old.get_height() + 16, both.get_width(), 16), Color("3a9d5d"))
+			both.blit_rect(sheet, Rect2i(Vector2i.ZERO, sheet.get_size()), Vector2i(0, old.get_height() + 32))
+			both.save_png(out.path_join("before_after.png"))
+			print("BOTCROWD %s: before under the red line, after under the green one" % out.path_join("before_after.png"))
+		elif o.before != "":
+			print("BOTCROWD there is no picture at ", o.before)
 		print("BOTCROWD %s: rows are %s, columns are %s" % [out.path_join("screens.png"), ", ".join(rows), ", ".join(shapes)])
 	print("BOTCROWD %d problems, %d close to a limit, %d script errors" % [found.size(), close.size(), errors.seen.size()])
 	quit()

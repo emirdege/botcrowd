@@ -50,6 +50,6 @@ Change as little as possible: the same style, the same scenes, the keyboard stil
 
 ## 4. Measure again
 
-Run the same command again, for all sizes, because a repair on one can break another. Then show the two pictures, and say in a few lines: what was wrong, what you changed, what you left and why. Say what only a real phone can tell: the true cut-out, how it feels under a thumb, sunlight and speed.
+Run the same command again with `before=res://botcrowd_out/screens.png`, for all sizes, because a repair on one can break another. That also writes `before_after.png`. Show it, and say in a few lines: what was wrong, what you changed, what you left and why. Say what only a real phone can tell: the true cut-out, how it feels under a thumb, sunlight and speed.
 
 Take `addons/botcrowd/` and `botcrowd_out/` out again, or keep them out of the commit, unless the person wants to keep using them.
