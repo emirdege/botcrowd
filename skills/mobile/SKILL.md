@@ -17,7 +17,7 @@ Look at how the game does it now. Half of the time something is there, and repai
 
 ## 2. Build it
 
-- **Four things are finished** in `parts/`: `save_file.gd`, `safe_area.gd`, `interruptions.gd` and `pretend_store.gd`. The lines at the top say how to use them. Copy only the one that is needed, and give it the game's own names. If the game already does half of it, take the few lines that are missing instead. They need Godot 4.5.
+- **Four files are there to copy** in `parts/`: `save_file.gd`, `safe_area.gd`, `interruptions.gd` and `pretend_store.gd`. The lines at the top say how to use them. Copy only the one that is needed, and give it the game's own names. If the game already does half of it, take the few lines that are missing instead. They need Godot 4.5, and come with checks in `parts/check.gd`, but they have not been in a released game yet: say so, above all before real money goes through them.
 - **The rest is a few lines** of Godot each, written for this game. For something large, such as dialogue or online play, read `library/parts.md` before you write it yourself.
 - **An existing save is sacred.** Before you change how a game saves, write down what is in the old file, and read it into the new one. `save_file.gd` explains how at the top. Let the unchanged game write a save, keep that file, and start the new version with it. Players who update must keep everything.
 - If a version of Godot or a rule of a store matters, look it up. Do not trust your memory.
