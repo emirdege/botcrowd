@@ -1,6 +1,6 @@
 ---
 name: botcrowd
-description: Mass-test a Godot 4 game with simulated players. Use when someone wants their Godot game playtested, balanced, stress tested, or checked for levels that are too hard, broken or stuck.
+description: Mass-test a Godot 4 game with simulated players. Use when someone wants their Godot game playtested, balanced, stress tested, or checked for levels that are too hard, broken, stuck or pay-to-win.
 ---
 
 # Botcrowd
@@ -41,6 +41,17 @@ Write the first line exactly as shown; the launcher reads it to pick the mode.
 
 **Plan, then commit** (puzzle, turn based): `extends BotcrowdAdapter`. Read `addons/botcrowd/adapter.gd`. `judge()` says how close a plan looks to solved, and `commit()` must use the game's real rules.
 
+### If the game sells something
+
+Every game sells different things, so describe this game's own shop. Look for coins or gems, lives or energy, hints, upgrades, cosmetics, rewarded ads, coin packs and one-time unlocks. Tell the person in a few lines what you found and what you will leave out, then write a subclass of `BotcrowdEconomy` (see `addons/botcrowd/economy.gd`) inside the adapter and return it from `economy()`. The end of `example/botcrowd_adapter.gd` shows one.
+
+- `offers()` lists only what the shop would show at that moment, with the daily limits the game has.
+- `buy()` calls the function the game itself runs **after** a purchase or an ad has gone through. Never call the store or the ad SDK, not even in test mode.
+- Read prices from the game's data. If real-money prices exist only in the store, ask for them, or use round numbers and say so in the report.
+- `new_player()` must empty the save, coins included.
+- Games without a shop leave `economy()` alone, and that part of the report disappears.
+- Change the spending types with `spenders()` if this game's players are different.
+
 ## 4. Run small, then large
 
 ```
@@ -49,7 +60,9 @@ BOTCROWD=1 godot --headless --path GAME --script res://addons/botcrowd/run.gd --
 
 Fix script errors and "frozen" reports first; those are usually adapter mistakes. Then check the bots themselves with `n=1 personas=machine` (real-time games only). The machine has no delay and no shaky hands. **If it cannot finish a level, suspect the adapter before the game.**
 
-When that works, run everything by leaving out `n` and `to`. It uses half of the CPU cores at low priority. Options are listed at the top of `run.gd`.
+When that works, run everything by leaving out `n` and `to`. This compares levels. Then, if the game has a shop, run `mode=journey`. It sends new players from the first level on, with four spending types that otherwise have the same luck: never pays, watches ads, pays a little, pays a lot.
+
+A run uses half of the CPU cores at low priority. Options are listed at the top of `run.gd`.
 
 ## 5. Read the results
 
@@ -61,10 +74,18 @@ Before telling the person that a level is bad:
 2. Run that level again with other settings, for example `set=lookahead:0.9` or `set=error:0.12`. If the finding disappears, it was about the bot.
 3. Say which findings held up and which did not.
 
+For the shop, answer these from the summary:
+
+- Do players who never pay get stuck somewhere that paying players pass? That is a pay wall, and the person should know even if they did not ask.
+- Does paying help at all? If both get equally far, the shop may be selling something nobody needs.
+- What did nobody buy, and are coins piling up with nothing to spend them on?
+
+These need many players. With fewer than about 8 for each pair (`n=8`), differences are mostly luck.
+
 ## 6. Report
 
 Give the person the path of `botcrowd_out/report.html` and at most three places worth a look, with numbers. You may add a sentence in the voice of each personality, but only if the numbers back it, and say that you wrote it.
 
-Always say that these are simulated players whose settings are guesses. Compare levels with each other. Never say "40% of your players will quit here". The bots cannot judge fun, art, sound, or whether a new player understands what to do.
+Always say that these are simulated players whose settings are guesses. Compare levels with each other. Never say "40% of your players will quit here", and never turn the spending numbers into expected income or a share of players who will pay. Do not suggest making the game harder to sell more. The bots cannot judge fun, art, sound, or whether a new player understands what to do.
 
 Do not commit `botcrowd_out/`.

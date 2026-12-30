@@ -2,6 +2,6 @@
   "name": "botcrowd",
   "owner": {"name": "Botcrowd contributors"},
   "plugins": [
-    {"name": "botcrowd", "source": "./", "description": "Simulated players with different personalities test your Godot game and show where they get stuck."}
+    {"name": "botcrowd", "source": "./", "description": "Simulated players with different personalities test your Godot game and show where they get stuck and whether paying is fair."}
   ]
 }
