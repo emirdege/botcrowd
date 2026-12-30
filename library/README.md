@@ -1,0 +1,57 @@
+# Design library
+
+How existing games answered design questions, by kind of game. Every card names its sources, and three questions also have small models that you can run.
+
+| Category | Question | Cards | Try it |
+|---|---|---|---|
+| Puzzle | How should the difficulty rise? | [steady climb](puzzle/difficulty/steady.md), [teach, then combine](puzzle/difficulty/teach.md), [waves](puzzle/difficulty/waves.md), [adaptive help](puzzle/difficulty/adaptive.md), [open paths](puzzle/difficulty/choice.md) | `plan.gd`, `contest.gd` |
+| Word | What does one visit look like? | [one a day](word/session-shape/one-a-day.md), [stop at any rank](word/session-shape/ranks.md), [take turns](word/session-shape/take-turns.md) | |
+| Merge | What limits a session? | [energy](merge/session-limits/energy.md), [board space](merge/session-limits/board-space.md), [order mix](merge/session-limits/order-mix.md) | |
+| Idle | How does the character grow? | [generators](idle/character-growth/generators.md), [prestige](idle/character-growth/prestige.md), [duplicates](idle/character-growth/duplicates.md), [loot](idle/character-growth/loot.md), [mastery](idle/character-growth/mastery.md) | `grow.gd` |
+| Simulation | Why does the player come back? | [things that get ready](simulation/reasons-to-return/timers.md), [no skipping](simulation/reasons-to-return/no-skipping.md), [a day with an end](simulation/reasons-to-return/game-day.md) | |
+| Runner | How does an endless run get harder? | [rising speed](runner/getting-harder/speed.md), [blocks and rests](runner/getting-harder/rhythm.md), [missions](runner/getting-harder/missions.md) | |
+| Platformer | How can it be hard but fair? | [quiet forgiveness](platformer/hard-but-fair/forgiveness.md), [assist options](platformer/hard-but-fair/assist.md), [one button](platformer/hard-but-fair/one-button.md) | |
+| Racing | How do races stay close? | [fixed field](racing/close-races/fixed.md), [catch-up items](racing/close-races/catch-up.md), [planned pack](racing/close-races/planned-pack.md), [ghosts](racing/close-races/ghosts.md), [medals](racing/close-races/medals.md) | `contest.gd` |
+| Action | What stays after a run? | [choices inside a run](action/progress-between-runs/run-choices.md), [permanent upgrades](action/progress-between-runs/permanent-upgrades.md), [a story that goes on](action/progress-between-runs/story-in-runs.md) | |
+| Tower defense | How is the player made to change the plan? | [new enemies](tower-defense/forcing-change/new-enemy.md), [immunity](tower-defense/forcing-change/immunity.md), [resistance](tower-defense/forcing-change/resistance.md) | |
+| Card | How do matches stay short and tense? | [energy that fills up](card/short-tense-matches/rising-energy.md), [fixed turns](card/short-tense-matches/fixed-rounds.md), [raise the stakes](card/short-tense-matches/raise-the-stakes.md) | |
+| Role-playing | What makes a battle interesting? | [strong against weak](rpg/interesting-battles/type-chart.md), [break the guard](rpg/interesting-battles/break.md), [points to spend](rpg/interesting-battles/action-points.md) | |
+| Any | How can it earn without annoying people? | [ads the player asks for](earning/without-annoying/chosen-ads.md), [one unlock](earning/without-annoying/one-unlock.md), [a shop without chance](earning/without-annoying/open-shop.md), [pay once](earning/without-annoying/pay-once.md), and [what is common in each genre](market.md) | |
+
+A question often fits another category too. How a racing car improves is close to how an idle character grows.
+
+## Try the ideas
+
+Your own level plan, before any level exists. You say how many regular players should win at the first try:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=0/3
+```
+
+This means 10 levels that 95% win, then 20 levels with 85%, and so on. Every 10th level is 20 points harder, and the plan is tried twice: without help, and with a level getting 3 points easier after each loss in a row. The answer shows how often beginners, regular players and experts have to try, where they get stuck and how long it all takes.
+
+The ideas of a question side by side:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/contest.gd -- cards=res://library/puzzle/difficulty
+godot --headless --path . --script res://addons/botcrowd/grow.gd -- cards=res://library/idle/character-growth
+```
+
+All of them write their table to `botcrowd_out/`. Every option is listed at the top of the script.
+
+## What a card must have
+
+- One idea per card, at `library/<genre>/<question>/<idea>.md`.
+- At the top: `title`, `checked` (the day you checked the sources), and if there are any, `example_games` and `model`.
+- The parts **How it works**, **Good for**, **Watch out for** and **Sources**.
+- A numbered source for every claim about a real game. Prefer developers and official pages, and say when it is a community wiki.
+- Your own words. Do not copy text, pictures, code or data files from the games.
+- If a claim comes from our model, say "in our model".
+
+A model is a subclass of [`BotcrowdGrowth`](../addons/botcrowd/growth.gd) or [`BotcrowdChallenge`](../addons/botcrowd/challenge.gd), usually under 100 lines. Mark which numbers come from a source. The rest are guesses.
+
+Check your card before you open a pull request:
+
+```sh
+godot --headless --path . --script res://library/check.gd
+```

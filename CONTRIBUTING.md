@@ -7,6 +7,7 @@ Thank you for helping. Small pull requests are welcome, and so are reports that 
 - **Run the example on Windows or macOS** and open an issue with what happened. Include your Godot version.
 - **Compare bots with real players.** If you know how many real people pass each level of your game, tell us how the bots' order of difficulty compares. No need to share the game.
 - **Add a personality.** They are a few numbers in `addons/botcrowd/personas.gd`. Say what kind of player it stands for.
+- **Add a design card.** How did a game you know well solve something? See [what a card must have](library/README.md#what-a-card-must-have).
 - **Try a new kind of game** and tell us what the adapter could not express.
 
 ## Working on the code

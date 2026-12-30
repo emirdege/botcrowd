@@ -5,7 +5,7 @@ extends RefCounted
 
 var tree: SceneTree
 
-## Returns the root node of the game. Turn off saving, network and intro here if the game allows it.
+## Returns the root node of the game, or null if begin_level() changes scenes itself. Turn off saving, network and intro here if the game allows it.
 func start_game() -> Node: return null
 func level_count() -> int: return 0
 func level_name(level: int) -> String: return str(level)
@@ -44,6 +44,7 @@ func must_win() -> bool: return true
 # ---- input helpers ----
 var _down := false
 var _at := Vector2.ZERO
+var _held := {}
 
 func press(at: Vector2) -> void:
 	_down = true
@@ -61,7 +62,20 @@ func drag(to: Vector2) -> void:
 	_at = to
 	tree.root.push_input(e, true)
 
+## Holds or lets go of an input action such as "jump". For keyboard and gamepad games, also those that ask Input every frame.
+func hold(action: StringName, on: bool) -> void:
+	if on == _held.get(action, false):
+		return
+	_held[action] = on
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = on
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
 func release() -> void:
+	for action: StringName in _held:
+		hold(action, false)
 	if _down:
 		_down = false
 		_button(false)

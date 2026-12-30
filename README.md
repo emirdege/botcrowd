@@ -11,7 +11,7 @@ Find the levels that are too hard, broken or pay-to-win before real players do.
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-d97757)](skills/botcrowd/SKILL.md)
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Paying players](#paying-and-not-paying) · [Your own game](#test-your-own-game) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Paying players](#paying-and-not-paying) · [Your own game](#test-your-own-game) · [Design library](#design-library) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
 
 <img src="docs/demo.gif" width="800" alt="42 simulated players fly through level 2 of the example game. All 14 novices, 12 of 14 impatient players and 4 of 14 experts crash into the same wall.">
 
@@ -32,7 +32,7 @@ Botcrowd plays every level with many players of different skill and shows you wh
 - **Your real game.** In real-time games, bots play your own scene through ordinary input events.
 - **No AI calls while playing.** Bots are plain GDScript, so a thousand runs cost no tokens.
 - **Light on your computer.** No window and no graphics card. It uses half of your CPU cores by default.
-- **Repeatable.** The same seed gives the same result, so you can compare before and after a change.
+- **Repeatable.** The same command with the same seed gives the same result, so you can compare before and after a change.
 
 ## Quick start
 
@@ -149,11 +149,41 @@ Results go to `botcrowd_out/`: `report.html` for you and a short `summary.md` fo
 
 </details>
 
+## Design library
+
+Before you have levels to test, you have questions. The [design library](library/README.md) collects how existing games answered them, with sources, for 12 kinds of mobile games: puzzle, word, merge, idle, simulation, runner, platformer, racing, action, tower defense, card and role-playing. It also covers ways to earn money without annoying people.
+
+```
+/botcrowd:design How should my character grow in an idle game?
+```
+
+Claude shows you ideas that really differ and names games that use them. For puzzle, racing and idle games it can also try them out with simulated players:
+
+| Character growth in an idle game | Example | Growth of the first month done on day 1 | Visits with nothing to do |
+|---|---|---|---|
+| [Generators](library/idle/character-growth/generators.md) | Cookie Clicker | 85% | 2% |
+| [Prestige](library/idle/character-growth/prestige.md) | Cookie Clicker | 53% | 0% |
+| [Duplicates](library/idle/character-growth/duplicates.md) | AFK Arena | 21% | 90% |
+| [Loot](library/idle/character-growth/loot.md) | Legend of Mushroom | 33% | 59% |
+| [Mastery](library/idle/character-growth/mastery.md) | Melvor Idle | 19% | 8% |
+
+<sub>Our small models with three visits a day, not measurements of these games. Most numbers in the models are guesses, so change them to yours.</sub>
+
+Your own level plan can be tried before a single level exists. Say how many players should win, and simulated beginners, regular players and experts show where they get stuck:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/plan.gd -- plan=95x10,85x20,75x30,70x40 peak=10:20 help=0/3
+```
+
+This part is new. It answers one question for each kind of game so far, and [new cards are welcome](library/README.md#what-a-card-must-have).
+
 ## Tried on real games
 
 On a 30-level 3D flying game, bots made 2,340 attempts. That is 4.7 hours of play, done in about 3 minutes with 4 games at once on a 4-core Linux machine. A smaller run at normal speed gave nearly the same results as the fast one.
 
 Botcrowd has also been run on a 200-level puzzle game.
+
+A separate Claude, given only this repo, also tested an open source platformer with 5 levels that it had never seen. That took 27 minutes, most of it writing the adapter. It found a spot where a block can get stuck for good, and it dropped one false finding after checking it again.
 
 ## Limits
 
