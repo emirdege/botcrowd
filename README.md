@@ -188,7 +188,7 @@ Botcrowd has also been run on a 200-level puzzle game.
 - **The players are guesses.** Reaction times, mistakes and spending habits are set by hand, not measured from real people. Compare levels with each other, and do not read the numbers as "40% of my players will quit here".
 - **Bots can be wrong.** In an early test even the experts failed a first level, partly because the bots could not see far enough ahead. Play the spot yourself before you change it.
 - **Bots do not have opinions.** They cannot judge fun, art, sound or whether a new player understands the game.
-- **Early days.** Tested with Godot 4.7.1 on Linux. Windows and macOS are untested.
+- **Early days.** Tested with Godot 4.7.1 on Linux. Windows and macOS are untested, and so is the test skill on a game that Claude has never seen.
 
 ## Contributing
 
