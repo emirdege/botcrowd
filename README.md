@@ -124,7 +124,7 @@ at that moment, 1.47 ms for a frame, 83 nodes, 3 scripts at work:
 godot --headless --path . --script res://addons/botcrowd/night.gd -- hours=8
 ```
 
-It pays off for rare bugs. In our broken test game, one short run missed the crash on the 25th flower. The night found it in 9 of 14 rounds, with the command that plays it again.
+It pays off for rare bugs. In our [broken test game](showcase/coin-garden), one short run missed the crash on the 25th flower. The night found it in 9 of 14 rounds, with the command that plays it again.
 
 **Is it fair?** uses a crowd. You have played your own levels a hundred times, so you can no longer tell which ones are too hard. Playtesters can, but they are few and slow to find.
 
