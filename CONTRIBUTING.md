@@ -12,13 +12,17 @@ Thank you for helping. Small pull requests are welcome, and so are reports that 
 
 ## Working on the code
 
-Run the example after every change:
+Run the checks that belong to your change. Each takes less than a minute and says at the end how much was wrong:
 
 ```sh
-godot --headless --path . --script res://addons/botcrowd/run.gd
+godot --headless --path . --import
+godot --headless --path . --script res://example/check.gd    # the bots still find levels 2 and 6, the same seed gives the same numbers
+godot --headless --path . --script res://showcase/check.gd   # the test tools still find the mistakes made on purpose
+godot --headless --path . --script res://parts/check.gd      # saves, interruptions, safe area, pretend store
+godot --headless --path . --script res://library/check.gd    # cards, sources and links
 ```
 
-The report should still say that nobody finishes level 6 and that level 2 has one spot where players lose. The same seed must give the same numbers when you run it twice.
+GitHub runs all of them on every pull request, with Godot 4.5 and 4.7.2 on Linux, Windows and macOS.
 
 ## Rules of thumb
 

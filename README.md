@@ -7,6 +7,7 @@
 **A crowd of simulated players for your Godot game, and the commands to repair what they find.**<br>
 They play hundreds of rounds in minutes, tell you where and why they lost, and Claude does the rest: difficulty, looks, phone screens, saves, stores.
 
+[![Checks](https://github.com/emirdege/botcrowd/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/emirdege/botcrowd/actions/workflows/checks.yml)
 [![Godot 4.5+](https://img.shields.io/badge/Godot-4.5%2B-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Claude Code skill](https://img.shields.io/badge/Claude_Code-skills-d97757)](skills)
