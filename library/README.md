@@ -1,26 +1,48 @@
 # Design library
 
-Ways that existing games solved a design question, each with its sources and, where possible, a small model you can run.
+How existing games answered design questions. Every card names its sources, and three questions also have small models that you can run.
 
-| Genre | Question | Cards |
-|---|---|---|
-| Idle | How does the character grow? | [generators](idle/character-progression/generators.md), [prestige](idle/character-progression/prestige.md), [duplicates](idle/character-progression/duplicates.md), [loot](idle/character-progression/loot.md), [mastery](idle/character-progression/mastery.md) |
+| Category | Question | Cards | Try it |
+|---|---|---|---|
+| Puzzle | How should the difficulty rise? | [steady climb](puzzle/difficulty/steady.md), [teach, then combine](puzzle/difficulty/teach.md), [waves](puzzle/difficulty/waves.md), [adaptive help](puzzle/difficulty/adaptive.md), [open paths](puzzle/difficulty/choice.md) | `contest.gd` |
+| Word | What does one visit look like? | [one a day](word/session-shape/one-a-day.md), [stop at any rank](word/session-shape/ranks.md), [take turns](word/session-shape/take-turns.md) | |
+| Merge | What limits a session? | [energy](merge/session-limits/energy.md), [board space](merge/session-limits/board-space.md), [order mix](merge/session-limits/order-mix.md) | |
+| Idle | How does the character grow? | [generators](idle/character-growth/generators.md), [prestige](idle/character-growth/prestige.md), [duplicates](idle/character-growth/duplicates.md), [loot](idle/character-growth/loot.md), [mastery](idle/character-growth/mastery.md) | `grow.gd` |
+| Simulation | Why does the player come back? | [things that get ready](simulation/reasons-to-return/timers.md), [no skipping](simulation/reasons-to-return/no-skipping.md), [a day with an end](simulation/reasons-to-return/game-day.md) | |
+| Runner | How does an endless run get harder? | [rising speed](runner/getting-harder/speed.md), [blocks and rests](runner/getting-harder/rhythm.md), [missions](runner/getting-harder/missions.md) | |
+| Platformer | How can it be hard but fair? | [quiet forgiveness](platformer/hard-but-fair/forgiveness.md), [assist options](platformer/hard-but-fair/assist.md), [one button](platformer/hard-but-fair/one-button.md) | |
+| Racing | How do races stay close? | [fixed field](racing/close-races/fixed.md), [catch-up items](racing/close-races/catch-up.md), [planned pack](racing/close-races/planned-pack.md), [ghosts](racing/close-races/ghosts.md), [medals](racing/close-races/medals.md) | `contest.gd` |
+| Action | What stays after a run? | [choices inside a run](action/progress-between-runs/run-choices.md), [permanent upgrades](action/progress-between-runs/permanent-upgrades.md), [a story that goes on](action/progress-between-runs/story-in-runs.md) | |
+| Tower defense | How is the player made to change the plan? | [new enemies](tower-defense/forcing-change/new-enemy.md), [immunity](tower-defense/forcing-change/immunity.md), [resistance](tower-defense/forcing-change/resistance.md) | |
+| Card | How do matches stay short and tense? | [energy that fills up](card/short-tense-matches/rising-energy.md), [fixed turns](card/short-tense-matches/fixed-rounds.md), [raise the stakes](card/short-tense-matches/raise-the-stakes.md) | |
+| Role-playing | What makes a battle interesting? | [strong against weak](rpg/interesting-battles/type-chart.md), [break the guard](rpg/interesting-battles/break.md), [points to spend](rpg/interesting-battles/action-points.md) | |
 
-Compare all cards of one question with simulated players:
+A question often fits another category too. How a racing car improves is close to how an idle character grows.
+
+[How mobile games in each genre earn](market.md) summarises an open dataset of 8,055 games.
+
+## Try the ideas
 
 ```sh
-godot --headless --path . --script res://addons/botcrowd/grow.gd -- cards=res://library/idle/character-progression
+godot --headless --path . --script res://addons/botcrowd/contest.gd -- cards=res://library/puzzle/difficulty
+godot --headless --path . --script res://addons/botcrowd/grow.gd -- cards=res://library/idle/character-growth
 ```
 
-The table is also written to `botcrowd_out/growth.md`.
+`contest.gd` lets beginners, regular players and experts try levels or races again and again. `grow.gd` follows players for 30 days. Both take a few seconds and write their table to `botcrowd_out/`.
 
 ## What a card must have
 
 - One idea per card, at `library/<genre>/<question>/<idea>.md`.
-- At the top: `title`, `example_games`, `checked` (the day you checked the sources), and `model` if there is one.
+- At the top: `title`, `checked` (the day you checked the sources), and if there are any, `example_games` and `model`.
 - The parts **How it works**, **Good for**, **Watch out for** and **Sources**.
 - A numbered source for every claim about a real game. Prefer developers and official pages, and say when it is a community wiki.
 - Your own words. Do not copy text, pictures, code or data files from the games.
 - If a claim comes from our model, say "in our model".
 
-A model is a subclass of [`BotcrowdGrowth`](../addons/botcrowd/growth.gd), usually under 100 lines. Mark which numbers come from a source. The rest are guesses.
+A model is a subclass of [`BotcrowdGrowth`](../addons/botcrowd/growth.gd) or [`BotcrowdChallenge`](../addons/botcrowd/challenge.gd), usually under 100 lines. Mark which numbers come from a source. The rest are guesses.
+
+Check your card before you open a pull request:
+
+```sh
+godot --headless --path . --script res://library/check.gd
+```
