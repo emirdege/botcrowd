@@ -1,0 +1,7 @@
+{
+  "name": "playbots",
+  "owner": {"name": "Playbots contributors"},
+  "plugins": [
+    {"name": "playbots", "source": "./", "description": "Simulated players with different personalities test your Godot game and show where they get stuck."}
+  ]
+}

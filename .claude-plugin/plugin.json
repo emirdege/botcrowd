@@ -1,0 +1,6 @@
+{
+  "name": "playbots",
+  "description": "Simulated players with different personalities test your Godot game and show where they get stuck.",
+  "version": "0.1.0",
+  "license": "MIT"
+}
