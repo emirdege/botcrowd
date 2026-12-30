@@ -10,7 +10,7 @@ The game costs money, and everything is included.
 ## How it works
 
 - GRID Autosport was listed at £7.49 in the UK with the words "buy once, race forever", and its extra cars and tracks are free [1].
-- Rush Rally 3 costs $4.99 and sells extra packs of cars and countries for $2.99 each [2].
+- A variant: Rush Rally 3 costs $4.99 and also sells extra packs of cars and countries for $2.99 each [2].
 - Nothing in the game has to be bent around a shop.
 
 ## Good for
