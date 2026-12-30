@@ -13,8 +13,8 @@ extends SceneTree
 class Errors extends Logger:
 	var seen := {}
 	var lock := Mutex.new()
-	func _log_error(_fn: String, file: String, line: int, code: String, why: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
-		if type != ERROR_TYPE_WARNING:
+	func _log_error(fn: String, file: String, line: int, code: String, why: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type != ERROR_TYPE_WARNING and not Alone.harmless(fn, code):
 			lock.lock()
 			var what := "%s:%d %s" % [file, line, why if why != "" else code]
 			seen[what] = seen.get(what, 0) + 1
@@ -49,8 +49,7 @@ func _initialize() -> void:
 	_begin.call_deferred()
 
 func _begin() -> void:
-	if o.window == "yes":
-		await Alone.hide_window(self)
+	await Alone.hide_window(self)
 	call("_" + o.part)
 
 func _parent() -> int:

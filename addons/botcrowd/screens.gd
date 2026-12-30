@@ -21,8 +21,8 @@ const SHAPES := {"small": [360, 640, 0, 0], "tall": [412, 915, 40, 24], "notch":
 
 class Errors extends Logger:
 	var seen := {}
-	func _log_error(_fn: String, file: String, line: int, code: String, why: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
-		if type != ERROR_TYPE_WARNING:
+	func _log_error(fn: String, file: String, line: int, code: String, why: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type != ERROR_TYPE_WARNING and not Alone.harmless(fn, code):
 			seen["%s:%d %s" % [file, line, why if why != "" else code]] = true
 
 var o := {"scene": "", "go": "", "shapes": ",".join(SHAPES.keys()), "longer": "1", "wait": "1", "save": "new", "pictures": "yes", "before": "", "out": "res://botcrowd_out"}
@@ -390,7 +390,12 @@ func _press(button: BaseButton, row: String, shape: String) -> void:
 	var feel := func() -> void: felt[0] = true
 	if button.get_viewport() == root:
 		button.button_down.connect(feel, CONNECT_ONE_SHOT)
-		var at: Vector2 = root.get_screen_transform() * button.get_global_transform_with_canvas() * (button.size / 2)
+		var part := PARTS[0]
+		for one: Vector2 in PARTS:   # a button behind a window, to close it, is free only at its sides
+			if _top_at(button, one) == null:
+				part = one
+				break
+		var at: Vector2 = root.get_screen_transform() * button.get_global_transform_with_canvas() * (button.size * part)
 		for down: bool in [true, false]:
 			var touch := InputEventScreenTouch.new()
 			touch.position = at
@@ -401,16 +406,26 @@ func _press(button: BaseButton, row: String, shape: String) -> void:
 			return
 		button.button_down.disconnect(feel)
 		if _over(button) == null:   # what lies over it is named when the screen is measured
-			_note(found, "%s does not react to a finger in its middle" % name_, shape)
+			_note(found, "%s does not react to a finger" % name_, shape)
 	if button.toggle_mode:
 		button.button_pressed = not button.button_pressed
 	button.button_down.emit()
 	button.pressed.emit()
 	button.button_up.emit()
 
-## What takes the touch in the middle of this control instead of it, or nothing. The engine itself is asked.
+const PARTS: Array[Vector2] = [Vector2(0.5, 0.5), Vector2(0.2, 0.2), Vector2(0.8, 0.2), Vector2(0.2, 0.8), Vector2(0.8, 0.8)]
+
+## What takes the touch instead of this control, or nothing if some part of it is free. The engine itself is asked.
 func _over(control: Control) -> Control:
-	var at: Vector2 = root.get_screen_transform() * control.get_global_transform_with_canvas() * (control.size / 2)
+	var top: Control
+	for part: Vector2 in PARTS:
+		top = _top_at(control, part)
+		if top == null:
+			return null
+	return top
+
+func _top_at(control: Control, part: Vector2) -> Control:
+	var at: Vector2 = root.get_screen_transform() * control.get_global_transform_with_canvas() * (control.size * part)
 	if not Rect2(Vector2.ZERO, root.size).has_point(at):
 		return null
 	var hover := InputEventMouseMotion.new()

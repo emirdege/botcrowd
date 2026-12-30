@@ -8,8 +8,8 @@ class ErrorCounter extends Logger:
 	var count := 0
 	var first := ""
 	var lock := Mutex.new()
-	func _log_error(_fn: String, file: String, line: int, code: String, rationale: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
-		if type == ERROR_TYPE_WARNING:
+	func _log_error(fn: String, file: String, line: int, code: String, rationale: String, _ed: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_WARNING or preload("alone.gd").harmless(fn, code):
 			return
 		lock.lock()
 		count += 1
@@ -64,6 +64,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	a = script.new()
+	if DisplayServer.get_name() == "headless":
+		preload("alone.gd").full_size(root)
 	a.tree = self
 	var game := a.start_game()
 	if game:

@@ -13,18 +13,29 @@ static func window_args() -> PackedStringArray:
 ## Moves the window out of sight and gives the keyboard back to whoever had it.
 static func hide_window(tree: SceneTree) -> void:
 	var root := tree.root
+	if DisplayServer.get_name() == "headless":
+		full_size(root)
+		return
 	root.unfocusable = true
 	if OS.get_name() == "Windows":
 		root.mode = Window.MODE_MINIMIZED   # only this gives the focus back
 		await tree.process_frame
 		root.mode = Window.MODE_WINDOWED
 		await tree.process_frame
-		var size := Vector2i(_window("window_width_override"), _window("window_height_override"))
-		root.size = size if size.x > 0 and size.y > 0 else Vector2i(_window("viewport_width"), _window("viewport_height"))
+		full_size(root)
 	root.position = Vector2i(-8000, 0)
 
+## The size the project asks for. Without a screen Godot would run the game in a square of 100 x 100.
+static func full_size(root: Window) -> void:
+	var size := Vector2i(_window("window_width_override"), _window("window_height_override"))
+	root.size = size if size.x > 0 and size.y > 0 else Vector2i(_window("viewport_width"), _window("viewport_height"))
+
 static func _window(what: String) -> int:
-	return ProjectSettings.get_setting("display/window/size/" + what, 0)
+	return ProjectSettings.get_setting_with_override("display/window/size/" + what)
+
+## Godot 4.5 complains about itself when a touched button changes the scene. The game did nothing wrong.
+static func harmless(function: String, code: String) -> bool:
+	return function == "can_process" and "is_inside_tree" in code
 
 static func is_child() -> bool:
 	return OS.has_environment(MARK)
