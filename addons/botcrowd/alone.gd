@@ -84,6 +84,16 @@ static func run(script: String, log_: String, args: PackedStringArray, engine_ar
 			return [HANG, FileAccess.get_file_as_string(log_)]
 	return [OS.get_process_exit_code(pid), FileAccess.get_file_as_string(log_)]
 
+## Lets Godot import a project. It returns "" or what went wrong. Godot itself crashes now and then
+## while it imports several files at once, so it gets three tries.
+static func import(project: String) -> String:
+	var said := []
+	for i in 3:
+		said.clear()
+		if OS.execute(OS.get_executable_path(), ["--headless", "--path", project, "--import"], said, true) == 0:
+			return ""
+	return "Godot could not import the project\n" + "".join(said).right(2000)
+
 ## Prints the lines meant for people and returns the errors of the engine that the child could not catch itself.
 static func pass_on(output: String) -> void:
 	for line in output.split("\n"):

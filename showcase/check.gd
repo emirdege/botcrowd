@@ -3,6 +3,7 @@ extends SceneTree
 ## and nothing may be found in the repaired one.
 ## godot --headless --path . --script res://showcase/check.gd
 
+const Alone := preload("res://addons/botcrowd/alone.gd")
 const WORK := "res://botcrowd_out/showcase"
 var bad := 0
 var tried := 0
@@ -22,7 +23,10 @@ func _tool(game: String, tool_: String, expected: int) -> String:
 	var copy := WORK.path_join(game)
 	_copy("res://showcase/" + game, copy)
 	_copy("res://addons/botcrowd", copy.path_join("addons/botcrowd"))
-	_godot(copy, ["--import"])
+	var wrong := Alone.import(ProjectSettings.globalize_path(copy))
+	_is("%s can be imported" % game, wrong == "")
+	if wrong != "":
+		print(wrong)
 	var result := _godot(copy, ["--script", "res://addons/botcrowd/" + tool_])
 	print("== %s in %s, %d s" % [tool_, game, (Time.get_ticks_msec() - start) / 1000])
 	_is("%s in %s ends with %d" % [tool_, game, expected], result[0] == expected)

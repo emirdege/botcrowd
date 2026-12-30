@@ -54,7 +54,12 @@ jobs:
 
       - name: Import the project
         id: import
-        run: '"$GODOT" --headless --path . --import'
+        # Godot itself crashes now and then while it imports several files at once.
+        run: |
+          for try in 1 2 3; do
+            "$GODOT" --headless --path . --import && exit 0
+          done
+          exit 1
 
       # Every check says at the end how much it tried and how much was wrong.
       - name: Library
