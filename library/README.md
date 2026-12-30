@@ -33,6 +33,10 @@ godot --headless --path . --script res://addons/botcrowd/directions.gd -- kind=l
 
 The directions are our own recipes. The terms are common ones, most of the values are starting points to change by playing.
 
+## Parts
+
+[parts.md](parts.md) goes from a wish, such as "conversations with choices", to what Godot already has for it, and to the few addons that are worth adding, with their licence, their limits and when not to use them.
+
 ## Find games like yours
 
 `games.tsv` holds 12,591 games with their year, rating, number of reviews and up to 15 tags that players gave them. `phone_games.tsv` holds 6,775 phone games with their App Store ratings, price, ads and purchases, but no tags. `find.gd` searches both without a network, in about a second:
