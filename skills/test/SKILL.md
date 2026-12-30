@@ -54,7 +54,7 @@ Read `project.godot`, the main scene's script and the files that hold the rules 
 - What touches the outside world: saves, analytics, ads, purchases, online play. Check the autoloads too, because they run before the adapter does.
 - Whether the rules live apart from drawing. If they do, the bots can think ahead.
 
-If the game has no levels, treat each wave, seed or difficulty setting as a level. If neither adapter type fits, say so and stop. Online multiplayer and games won by reading text do not fit.
+If the game has no levels, treat each wave, seed or difficulty setting as a level. For an endless game, set a goal, such as 40 pieces placed. If neither adapter type fits, say so and stop. Online multiplayer and games won by reading text do not fit.
 
 ## 2. Set up
 
@@ -75,6 +75,7 @@ Write the first line exactly as shown; the launcher reads it to pick the mode.
 - Write `predict()` and `imagine()` whenever the rules can be stepped without the scene. Without them bots react late, oversteer and make fair levels look unfair.
 - For levels with a route (platformers, mazes), `decide()` first needs the way to the exit. Work it out once per level from the tile map and the jump height, and let `progress()` measure the share of that route already done, not the x position.
 - If the game changes scenes itself, return `null` from `start_game()`, change the scene in `begin_level()` and answer "wait" in `state()` until it is there.
+- In games where something is picked up, aimed or dragged, let players sometimes touch it and let go again without dragging, and count how often the game takes that as a move. Say in the report how often you made them do it, because that number is yours.
 - Control goes to the game only through `press`, `drag`, `hold` and `release`. Use `hold("jump", true)` for keyboard and gamepad games. Never set the game's variables to win.
 
 **Plan, then commit** (puzzle, turn based): `extends BotcrowdAdapter`. Read `addons/botcrowd/adapter.gd`. `judge()` says how close a plan looks to solved, and `commit()` must use the game's real rules.
