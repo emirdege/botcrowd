@@ -32,6 +32,7 @@ var close := {}      # the same for things that are only near a limit
 var own_drawing := {}
 var errors := Errors.new()
 var asks_safe := Alone.code().values().any(func(text: String) -> bool: return "get_display_safe_area" in text)
+var pretends := Alone.code().values().any(func(text: String) -> bool: return "pretend_safe_area" in text)
 var headless := DisplayServer.get_name() == "headless"
 
 func _initialize() -> void:
@@ -95,6 +96,7 @@ func _run() -> void:
 			root.borderless = true
 			root.min_size = Vector2i.ZERO
 			root.size = size
+			root.set_meta("pretend_safe_area", Rect2i(safe))   # for games that ask, see parts/safe_area.gd
 			await process_frame
 			if change_scene_to_file(scene) != OK:
 				printerr("BOTCROWD cannot open ", scene)
@@ -166,7 +168,7 @@ func _measure(row: String, shape: String, window: Rect2, safe: Rect2, picture: I
 				if not window.grow(1).encloses(seen):
 					_note(found, "%s is partly outside the screen" % name_, shape)
 				elif not safe.grow(1).encloses(seen) and seen.get_area() < window.get_area() * 0.5:
-					_note(found if _covered(seen, safe) and not asks_safe else close, "%s lies under the camera cut-out or the system bar" % name_, shape)
+					_note(found if _covered(seen, safe) and (pretends or not asks_safe) else close, "%s lies under the camera cut-out or the system bar" % name_, shape)
 			var words := _text(control)
 			if words != "":
 				_measure_text(control, name_, words, rect, to_window.get_scale().y, window, picture, shape)
@@ -374,8 +376,8 @@ func _report(rows: Array[String], shapes: Array, pictures: Dictionary) -> void:
 		print("BOTCROWD not measured, drawn by the game itself: ", ", ".join(own_drawing.keys().slice(0, 8)), " ..." if own_drawing.size() > 8 else "")
 	if not asks_safe:
 		print("BOTCROWD note: the game never asks for DisplayServer.get_display_safe_area()")
-	else:
-		print("BOTCROWD note: the game uses get_display_safe_area(), which knows nothing about cut-outs on a computer. Try it with a made-up area, then on a real phone")
+	elif not pretends:
+		print("BOTCROWD note: the game uses get_display_safe_area(), which knows nothing about cut-outs on a computer. parts/safe_area.gd shows how to let this script pretend one")
 	if not pictures.is_empty():
 		var high := 600
 		var x := 0
