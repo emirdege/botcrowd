@@ -1,6 +1,10 @@
 {
   "name": "botcrowd",
-  "description": "A design partner and a test crew for your game: compares ideas with thousands of existing games, writes briefs, tries level plans, and tests Godot games with simulated players.",
-  "version": "0.1.0",
-  "license": "MIT"
+  "description": "Five commands for making Godot games, phones above all: design with thousands of similar games, a finished look and feel, interface checks on every screen size, tests with simulated players, and store preparation.",
+  "version": "0.2.0",
+  "license": "MIT",
+  "author": {
+    "name": "Botcrowd contributors",
+    "url": "https://github.com/emirdege/botcrowd"
+  }
 }

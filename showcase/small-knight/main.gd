@@ -31,9 +31,9 @@ func _ready() -> void:
 		e.book = book
 		e.beaten.connect(_on_beaten)
 		add_child(e)
-	var flag := box(Vector2(12, 90), Color.GOLD)
-	flag.position = Vector2(2690, 415)
 	if not book:
+		var flag := box(Vector2(12, 90), Color.GOLD)
+		flag.position = Vector2(2690, 415)
 		add_child(flag)
 	player = Player.new()
 	player.position = Vector2(80, 430)

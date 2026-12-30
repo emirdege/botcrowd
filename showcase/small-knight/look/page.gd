@@ -151,7 +151,7 @@ static func vine(ci: CanvasItem, root: Vector2, side: float, size: float, grown:
 			ci.draw_circle(path[i] - out * 9, 3.4, Ink.c("gold"), true, -1, true)
 			ci.draw_arc(path[i] - out * 9, 3.4, 0, TAU, 12, wash("line", .6), 1.0, true)
 	if grown > .92 or not painted:
-		var r := size * .2 * (1.0 if not painted else clampf((grown - .92) / .08, 0, 1))
+		var r := size * .2 * (1.0 if not painted else clampf((grown - .92) / .08, .15, 1))   # never zero, a flat petal cannot be drawn
 		for k in 6:
 			var petal := Ink.oval(heart + Vector2.from_angle(TAU * k / 6) * r * .8, Vector2(r * .62, r * .45), TAU * k / 6, 14)
 			if painted:

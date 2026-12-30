@@ -68,7 +68,7 @@ Values without a source are our own starting points. Change them by playing. Fra
 |---|---|---|---|
 | "They leave at once" | First-time user experience, time to fun | First success within 10 s, no menu before it | Bots show how early a success is possible, only strangers show if it is understood |
 | "They do not understand it" | Teach by playing: safe try, use, twist | One new idea at a time, no text wall | A stranger needs no explanation |
-| "It is boring after a while" | Difficulty curve with rests, interest curve | Every 4th-5th part easier | `plan.gd` or the `botcrowd` skill |
+| "It is boring after a while" | Difficulty curve with rests, interest curve | Every 4th-5th part easier | `plan.gd` or the `test` skill |
 | "They do not come back" | Open loop: something visibly unfinished | One at the end of every visit | Ask strangers what they would do next. Bots cannot tell |
 | "They have too much money" | Sources and sinks | Hours needed for the next thing grow slowly and never jump | Money left and hours to the next buy over 30 days, with `grow.gd` or the real shop |
 | "It is only luck" | Meaningful choice; luck before the decision, not after | Two good options that differ | Good players do not always pick the same one |
