@@ -26,7 +26,7 @@ Search for what the person says. Each row gives the way in Godot, the mistake th
 
 | They say | In Godot | The usual mistake | Check |
 |---|---|---|---|
-| "A volume setting" | Buses Music and Effects, `AudioServer.set_bus_volume_db(bus, linear_to_db(x))`, and `set_bus_mute` at 0 | Putting 0 to 1 into decibels directly | Slider at 0, 0.5 and 1, then a new start |
+| "A volume setting" | One slider on the bus Master is enough for a start. Two switches need buses Music and Effects in `default_bus_layout.tres`. `AudioServer.set_bus_volume_db(bus, linear_to_db(x))`, and `set_bus_mute` at 0 | Putting 0 to 1 into decibels directly. The standard knob of a slider is too small for a thumb | Slider at 0, 0.5 and 1, then a new start |
 | "The same sound gets on my nerves" | `AudioStreamRandomizer` with 3 to 5 sounds and pitch 1.05 | Playing ten at once when ten coins arrive. Limit with `max_polyphony` | Listen |
 | "Music that follows the game" | `AudioStreamInteractive`, `AudioStreamSynchronized` | Cutting hard between two songs | Listen |
 | "It is silent on the iPhone" | `audio/general/ios/session_category`. `Playback` plays even in silent mode | Playing over the silent switch in a game for the bus. Often it is better to respect it | On a phone |

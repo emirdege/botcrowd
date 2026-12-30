@@ -17,16 +17,16 @@ Look at how the game does it now. Half of the time something is there, and repai
 
 ## 2. Build it
 
-- **Four things are finished** in `parts/`: `save_file.gd`, `safe_area.gd`, `interruptions.gd` and `pretend_store.gd`. The lines at the top say how to use them. Copy only the one that is needed, and give it the game's own names. They need Godot 4.5.
+- **Four things are finished** in `parts/`: `save_file.gd`, `safe_area.gd`, `interruptions.gd` and `pretend_store.gd`. The lines at the top say how to use them. Copy only the one that is needed, and give it the game's own names. If the game already does half of it, take the few lines that are missing instead. They need Godot 4.5.
 - **The rest is a few lines** of Godot each, written for this game. For something large, such as dialogue or online play, read `library/parts.md` before you write it yourself.
-- **An existing save is sacred.** Before you change how a game saves, write down what is in the old file, and read it into the new one. Try it with a real old save. Players who update must keep everything.
+- **An existing save is sacred.** Before you change how a game saves, write down what is in the old file, and read it into the new one. `save_file.gd` explains how at the top. Let the unchanged game write a save, keep that file, and start the new version with it. Players who update must keep everything.
 - If a version of Godot or a rule of a store matters, look it up. Do not trust your memory.
 
 ## 3. Show that it works in this game
 
-A demo proves nothing about their game. Take the check from the row and run it on the real scenes: start, do the thing, close, start again, compare. For saves, take `parts/check.gd` as a pattern and use the coins, levels and items of this game. Then run `survive.gd` as the `test` command describes, because everything here touches starting, saving and stopping.
+A demo proves nothing about their game. Take the check from the row and run it on the real scenes: start, do the thing, close, start again, compare. For saves, start the real scenes from a script in a copy of the game, change coins, levels and items, stop it with `OS.kill(OS.get_process_id())` as an empty battery would, and start again. Then run `survive.gd` in the copy as section 0 of the `test` command describes, because everything here touches starting, saving and stopping. Nothing of botcrowd stays in the game except the part you copied.
 
-Then say in a few lines what the player notices, which files changed, what you tried, and what can only be tried on a phone. If you replaced something, say how to go back.
+Then say in a few lines what the player notices, which files changed, what you tried, and what can only be tried on a phone. Without git, keep a copy of the files outside the project before you start, and say where it is. Bugs you met on the way: name them and ask, do not repair them unasked.
 
 ## 4. Where to go on
 
