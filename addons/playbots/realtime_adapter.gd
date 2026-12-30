@@ -1,0 +1,68 @@
+class_name PlaybotRealtimeAdapter
+extends RefCounted
+## Connects one real-time game to the bots. Claude writes a subclass of this for each game.
+## The game's own scene runs untouched; bots watch it and send ordinary input events.
+
+var tree: SceneTree
+
+## Returns the root node of the game. Turn off saving, network and intro here if the game allows it.
+func start_game() -> Node: return null
+func level_count() -> int: return 0
+func level_name(level: int) -> String: return str(level)
+func begin_level(_level: int, _rng: RandomNumberGenerator) -> void: pass
+## "wait" (loading, animation), "ready" (needs launch), "playing", "won" or "lost"
+func state() -> String: return "wait"
+## Called every frame while ready. t: seconds since ready. p: personality numbers.
+func launch(_t: float, _p: Dictionary, _rng: RandomNumberGenerator) -> void: pass
+## Everything a player could see right now. The bot receives it late, by its reaction time.
+func sense() -> Variant: return null
+## Where things will be after these controls, one per frame of delta seconds. A rough guess is enough.
+## Without this, slow reactions make bots oversteer in games where the controls build up speed or turning.
+func predict(seen: Variant, _controls: Array, _delta: float) -> Variant: return seen
+## Best control (-1..1 on both axes) for what was seen. No need to add mistakes; the bot does.
+func decide(_seen: Variant, _p: Dictionary) -> Vector2: return Vector2.ZERO
+## What if I hold this control for hold seconds and then carry on as planned? Share of the next seconds survived, 0..1.
+## Return 1.0 if the game cannot be imagined ahead; bots then simply follow decide().
+func imagine(_seen: Variant, _control: Vector2, _hold: float, _seconds: float, _p: Dictionary) -> float: return 1.0
+## Turns the control into input events.
+func act(_control: Vector2) -> void: pass
+## 0..1 through the level; used for the death map and to notice that a player is stuck.
+func progress() -> float: return 0.0
+## Extra facts about the finished attempt: {"reason", "seconds", ...}
+func outcome() -> Dictionary: return {}
+## Called every frame after a loss until the state leaves "lost".
+func retry(_t: float) -> void: pass
+
+# ---- input helpers ----
+var _down := false
+var _at := Vector2.ZERO
+
+func press(at: Vector2) -> void:
+	_down = true
+	_at = at
+	_button(true)
+
+func drag(to: Vector2) -> void:
+	if to == _at:
+		return
+	var e := InputEventMouseMotion.new()
+	e.position = to
+	e.global_position = to
+	e.relative = to - _at
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if _down else 0
+	_at = to
+	tree.root.push_input(e, true)
+
+func release() -> void:
+	if _down:
+		_down = false
+		_button(false)
+
+func _button(on: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = on
+	e.position = _at
+	e.global_position = _at
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if on else 0
+	tree.root.push_input(e, true)
