@@ -117,7 +117,7 @@ func _run() -> void:
 				if target.disabled:
 					_note(found, "%s: the button \"%s\" is switched off" % [row, button], shape)
 					break
-				_press(target)
+				_press(target, row, shape)
 				row += " > " + button.strip_edges()
 				await _look(row, shape, size, safe, rows, pictures)
 	_report(rows, shapes, pictures)
@@ -211,6 +211,11 @@ func _measure(row: String, shape: String, window: Rect2, safe: Rect2, picture: I
 				_note(found, "%s is too small to touch safely (44 or more)" % name_, shape, "%d x %d" % [roundi(rect.size.x), roundi(rect.size.y)])
 		if node is CanvasItem and node.get_script() and node.has_method("_draw"):
 			own_drawing[_name(node)] = true
+	for t: Array in targets:
+		if t[0] is BaseButton and not t[0].disabled and t[1].has_point(t[3].get_center()):
+			var top := _over(t[0])
+			if top and not targets.any(func(other: Array) -> bool: return other[0] == top):   # two buttons: see below
+				_note(found, "%s cannot be pressed, %s (%s) lies over it" % [t[2], _name(top), top.get_class()], shape)
 	for i in targets.size():
 		for j in range(i + 1, targets.size()):
 			var a: Node = targets[i][0]
@@ -378,12 +383,42 @@ func _button(from: Node, called: String) -> BaseButton:
 			return node
 	return null
 
-func _press(button: BaseButton) -> void:
+## With a finger, as on a phone. If that does not reach the button, says so and presses it anyway to go on.
+func _press(button: BaseButton, row: String, shape: String) -> void:
+	var name_ := "%s: %s" % [row, _name(button)]
+	var felt := [false]
+	var feel := func() -> void: felt[0] = true
+	if button.get_viewport() == root:
+		button.button_down.connect(feel, CONNECT_ONE_SHOT)
+		var at: Vector2 = root.get_screen_transform() * button.get_global_transform_with_canvas() * (button.size / 2)
+		for down: bool in [true, false]:
+			var touch := InputEventScreenTouch.new()
+			touch.position = at
+			touch.pressed = down
+			Input.parse_input_event(touch)
+			Input.flush_buffered_events()
+		if felt[0]:
+			return
+		button.button_down.disconnect(feel)
+		if _over(button) == null:   # what lies over it is named when the screen is measured
+			_note(found, "%s does not react to a finger in its middle" % name_, shape)
 	if button.toggle_mode:
 		button.button_pressed = not button.button_pressed
 	button.button_down.emit()
 	button.pressed.emit()
 	button.button_up.emit()
+
+## What takes the touch in the middle of this control instead of it, or nothing. The engine itself is asked.
+func _over(control: Control) -> Control:
+	var at: Vector2 = root.get_screen_transform() * control.get_global_transform_with_canvas() * (control.size / 2)
+	if not Rect2(Vector2.ZERO, root.size).has_point(at):
+		return null
+	var hover := InputEventMouseMotion.new()
+	hover.position = at
+	hover.global_position = at
+	root.push_input(hover)
+	var top := root.gui_get_hovered_control()
+	return null if top == null or top == control or control.is_ancestor_of(top) or top.is_ancestor_of(control) else top
 
 static func _covered(rect: Rect2, safe: Rect2) -> bool:   # more than a third is hidden, or the middle is
 	return rect.intersection(safe).get_area() < rect.get_area() * 0.66 or not safe.has_point(rect.get_center())

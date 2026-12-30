@@ -222,7 +222,7 @@ It pays off for rare bugs. In the [broken test game](showcase/coin-garden), one 
 godot --headless --path . --script res://addons/botcrowd/screens.gd -- go="Play>Pause"
 ```
 
-This presses your buttons, measures each screen at five sizes and names what is too small to touch or read, too pale, cut off, overlapping or under the camera. Add `longer=1.4` to see what a longer language does to your texts. It works outside the visible screen. On Windows a small window can flash for a moment.
+This touches your buttons as a finger would, measures each screen at five sizes and names what is too small to touch or read, too pale, cut off, overlapping, under the camera or out of reach below something invisible. Add `longer=1.4` to see what a longer language does to your texts. It works outside the visible screen. On Windows a small window can flash for a moment.
 
 <div align="center">
 
