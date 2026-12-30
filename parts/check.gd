@@ -65,6 +65,29 @@ func _save() -> void:
 	next.write()
 	old = Save.new(PATH, 1, {"gold": 0})
 	_is("an older game does not overwrite a newer save", old.read() == Save.Found.NEWER and old.write() != OK and next.read() == Save.Found.GOOD)
+	_before()
+
+## A game that is out already, and saved in its own way.
+func _before() -> void:
+	var path := "user://check_before.json"
+	for end in ["", ".bak", ".old", ".new", ".damaged"]:
+		DirAccess.remove_absolute(path + end)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string('{"gold": 137, "best": 41, "own": ["hat"]}')
+	f.close()
+	var s := Save.new(path, 1, {"coins": 0, "best": 0})
+	s.steps[0] = func(old: Dictionary) -> void: old["coins"] = old.get("gold", 0)
+	_is("a plain JSON save from before is taken over", s.read() == Save.Found.OLD and s.data.coins == 137 and s.data.best == 41 and s.data.own == ["hat"])
+	s.data.coins += 1
+	_is("and saved in the new way, with a copy of the old file", s.write() == OK and s.read() == Save.Found.GOOD and s.data.coins == 138 and FileAccess.get_file_as_string(path + ".old").contains("137"))
+	var t := Save.new(path, 1, {"coins": 0})
+	t.before = func() -> Dictionary: return {"coins": 5}
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path + ".bak")
+	_is("a save of another kind is read by the game's own function", t.read() == Save.Found.OLD and t.data.coins == 5)
+	t.write()
+	t.before = func() -> Dictionary: return {"coins": 0}
+	_is("but never instead of a good new one", t.read() == Save.Found.GOOD and t.data.coins == 5)
 	_clean()
 
 func _safe() -> void:

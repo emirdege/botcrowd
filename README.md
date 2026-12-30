@@ -105,7 +105,7 @@ This presses your buttons, measures each screen and names what is too small to t
 
 A phone game needs more than the game: a save that survives an empty battery, a pause when somebody calls, a volume switch, a second language. [library/mobile.md](library/mobile.md) has a row for each, with the way in Godot, the usual mistake and a check.
 
-Four things that are easy to get wrong are [finished files](parts) with 32 checks: a save with backup and updates, the safe area, interruptions with the back button, and a pretend store that cancels, answers twice or closes in the middle of a purchase.
+Four things that are easy to get wrong are [finished files](parts) with 36 checks: a save with backup and updates, the safe area, interruptions with the back button, and a pretend store that cancels, answers twice or closes in the middle of a purchase.
 
 ## Testing
 

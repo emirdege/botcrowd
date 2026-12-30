@@ -8,15 +8,26 @@ extends RefCounted
 ##   save.data.coins += 5
 ##   save.write()
 ##
-## Write after everything the player would hate to lose, and when the game goes to the background. Not in every frame.
+## Write after everything the player would hate to lose, and when the game goes to the background. If something changes
+## with every tap, note that it changed and write every two seconds. Not in every frame.
+##
+## The game is out already and saves in its own way? Players must keep everything:
+## - a plain JSON file at the same path is read by itself, as version 0. steps[0] changes it. A copy stays as save.json.old
+## - anything else: say how to read it. It is asked only when there is no good save of the new kind
+##       save.before = func() -> Dictionary:
+##           var c := ConfigFile.new()
+##           return {"coins": c.get_value("player", "coins", 0)} if c.load("user://player.cfg") == OK else {}
+## Try it with a file that the old version of the game really wrote.
+##
 ## It is plain text: a player can change it. That matters only if scores are compared online, and then a server has to decide.
 
-enum Found { NEW, GOOD, BACKUP, DAMAGED, NEWER }
+enum Found { NEW, GOOD, BACKUP, DAMAGED, NEWER, OLD }
 
 var path := ""
 var version := 1
 var defaults := {}
 var steps := {}            # old version: what to change so that it becomes the next one
+var before := Callable()   # reads the save of a game that did not use this file yet
 var data := {}
 var found := Found.NEW     # what read() met. Tell the player about DAMAGED and NEWER
 
@@ -43,8 +54,21 @@ func read() -> Found:
 			if steps.has(v):
 				steps[v].call(old.data)
 		_take(data, old.data)
-		found = Found.GOOD if file == path else Found.BACKUP
+		if int(old.version) == 0:
+			found = Found.OLD
+			if file == path and not FileAccess.file_exists(path + ".old"):
+				DirAccess.copy_absolute(path, path + ".old")
+		else:
+			found = Found.GOOD if file == path else Found.BACKUP
 		return found
+	if before.is_valid():
+		var kept: Variant = before.call()
+		if kept is Dictionary and not kept.is_empty():
+			_take(data, kept)
+			found = Found.OLD
+			if any and FileAccess.file_exists(path):
+				DirAccess.copy_absolute(path, path + ".old")
+			return found
 	found = Found.DAMAGED if any else Found.NEW
 	if found == Found.DAMAGED:   # keep it, perhaps it can be repaired
 		DirAccess.rename_absolute(path, path + ".damaged")
@@ -73,6 +97,8 @@ func _parse(file: String) -> Variant:
 	if json.parse(FileAccess.get_file_as_string(file)) != OK or not json.data is Dictionary:
 		return null
 	var whole: Dictionary = json.data
+	if not whole.is_empty() and not whole.has("check"):   # plain JSON from before
+		return {"version": 0, "data": whole}
 	if not whole.get("data") is String or whole.get("check") != whole.data.md5_text() or json.parse(whole.data) != OK or not json.data is Dictionary:
 		return null
 	return {"version": whole.get("version", 1), "data": json.data}
