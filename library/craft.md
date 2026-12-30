@@ -1,0 +1,88 @@
+# Words of the trade
+
+What people say, what professionals call it, a value to start with and how to check it. Use the professional name when you write a brief or build something: it says exactly what is meant. When you talk to the person, add what it means the first time.
+
+Values without a source are our own starting points. Change them by playing. At 60 frames per second one frame is 17 ms.
+
+## Movement and controls
+
+| What people say | What it is called | Start with | Check |
+|---|---|---|---|
+| "I pressed jump and it did not jump" | Jump buffering [1] | 0.1 s | Press 5 frames before landing: it jumps |
+| "I fell although I was on the edge" | Coyote time [1] | 0.08-0.1 s | Press 4 frames after the edge: it jumps |
+| "Jumping feels like the moon" | Fall gravity multiplier, time to apex | x1.8, 0.35 s; gravity = 2h/t² | Measure height and time, not the constants |
+| "I want small and big jumps" | Variable jump height | Cut the upward speed by half on release | Tap and hold differ by 2 times or more |
+| "I need a bit more time at the top" | Apex modifier (half gravity at the peak [1]) | Below 40 px/s | Only while the button is held |
+| "I bumped my head on a corner" | Corner correction [1] | 4-6 px | Jump against a ledge corner: it slides past |
+| "It slides like on ice" | Acceleration and deceleration time | 0.06 s and 0.05 s | Frames to top speed and to standstill |
+| "My finger covers the game" | Thumb zone, floating joystick, touch offset | Lower third; aim point 60 px above the finger | Play on a real phone with one hand |
+
+## Hits and fights
+
+| What people say | What it is called | Start with | Check |
+|---|---|---|---|
+| "My punch has no force" | Hit stop: both sides freeze [2] | 50 ms light, 120 ms heavy | The game around them goes on, input is still read |
+| "It came out of nowhere" | Telegraph, startup frames | 0.4-0.6 s, shape and sound | A bot with 0.3 s reaction time can avoid it |
+| "I can hit without thinking" | Recovery frames, commitment | 12-20 frames | Missing costs something |
+| "My combo does not come out" | Input buffer, cancel window | 0.15 s, last third of the recovery | Fast presses are never lost |
+| "He keeps hitting me" | Invincibility frames, hit stun | 0.8 s with blinking | Two enemies cannot trap the player |
+| "Everybody attacks at once" | Attack tokens | 1-2 attackers at a time | Count the attackers in a crowd |
+| "The shaking makes me sick" | Trauma-based shake with a setting | trauma² x 8 px, gone in 0.4 s | The setting at 0 turns it off |
+| "It is unfair" | Hurtbox smaller than the picture | 70-80% for the player, 100-110% for targets | Turn on Visible Collision Shapes |
+
+## Camera
+
+| What people say | What it is called | Start with | Check |
+|---|---|---|---|
+| "I cannot see where I am going" | Look-ahead, dual-forward focus [3] | 12-15% of the screen, 0.5 s to change side | Turning back and forth does not swing the picture |
+| "The picture jumps with every jump" | Platform snapping [3] | Height changes only after landing | Ten jumps on the spot: the camera stays |
+| "It follows every little step" | Camera window (dead zone) [3] | 10% of the width | Small steps do not move the camera |
+
+## Look
+
+| What people say | What it is called | Start with | Check |
+|---|---|---|---|
+| "It looks messy" | Value structure, focal point | 3 groups of brightness; the brightest contrast on the player | A small grey screenshot still shows who is who |
+| "All enemies look the same" | Silhouette, shape language | Round is friendly, pointed is dangerous | Black shapes at 48 px can be told apart |
+| "The colours do not fit" | Limited palette, hue shifting | 60-30-10 share; shadows turn cooler | Count the colours; no plain grey shadows |
+| "It looks dead" | Secondary motion, idle animation, ambient particles | 2-4% movement, out of step | One second of standing still still lives |
+| "It looks cheap" | Consistency: line width, pixel size, light direction | One rule for each | Put five things from the game side by side |
+| "It moves like a robot" | Anticipation, follow-through, easing | 3-5 frames before, 6-10 after | Nothing important moves in a straight, even way |
+
+## Sound
+
+| What people say | What it is called | Start with | Check |
+|---|---|---|---|
+| "The sound gets on my nerves" | Pitch and sample variation | ±5-8%, 3 variants, never the same twice | Play it 20 times in a row |
+| "I cannot hear the important things" | Ducking, sound priority | Music -6 dB for 0.3 s | Danger is heard in the loudest moment |
+| "It needs more punch" | Layering: attack, body, tail | Click, low hit, short room | Mute each layer: something is missing |
+| "The music does not fit the action" | Vertical layering | 3 stems that fade in over 1 bar | Changes happen on the beat |
+
+## The first minutes and coming back
+
+| What people say | What it is called | Start with | Check |
+|---|---|---|---|
+| "They leave at once" | First-time user experience, time to fun | First success within 10 s, no menu before it | Bots or strangers: seconds until the first success |
+| "They do not understand it" | Teach by playing: safe try, use, twist | One new idea at a time, no text wall | A stranger needs no explanation |
+| "It is boring after a while" | Difficulty curve with rests, interest curve | Every 4th-5th part easier | `plan.gd` or the `botcrowd` skill |
+| "They do not come back" | Open loop: something visibly unfinished | One at the end of every visit | Ask what they would do next |
+| "They have too much money" | Sources and sinks | Prices grow faster than income | Play 30 days with `grow.gd` or the real shop |
+| "It is only luck" | Meaningful choice; luck before the decision, not after | Two good options that differ | Planning beats taking the best right now |
+
+## For everyone
+
+| What people say | What it is called | Start with | Check |
+|---|---|---|---|
+| "I cannot read it" | Text size and contrast | On phones at least 18 px at 100 DPI [4]; contrast 4.5:1 for text, 3:1 for large text [5] | Measure on the brightest and darkest background |
+| "I cannot tell the colours apart" | Redundant coding | Shape or sign as well as colour | A grey screenshot can still be played |
+| "It flashes too much" | Reduce motion and flashes | At most 3 flashes in a second | A setting, on the first screen |
+| "The camera hole covers the button" | Safe area | `DisplayServer.get_display_safe_area()` | Test long and short screens |
+| "It gets slow" | Frame budget, draw calls, overdraw | 16.7 ms for 60 pictures a second | Measure on a cheap phone, not on the computer |
+
+## Sources
+
+1. [Maddy Thorson, Celeste and Forgiveness](https://maddymakesgames.com/articles/celeste_and_forgiveness/index.html) names these techniques. The values are ours.
+2. [Capcom, Street Fighter seminar](https://game.capcom.com/cfn/sfv/column/131545?lang=en) explains hit stop and uses 8, 12 and 16 frames as an example.
+3. [Itay Keren, Scroll Back](https://www.gamedeveloper.com/design/scroll-back-the-theory-and-practice-of-cameras-in-side-scrollers) describes and names the ways a camera can follow.
+4. [Xbox Accessibility Guideline 101](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101)
+5. [Xbox Accessibility Guideline 102](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102)
