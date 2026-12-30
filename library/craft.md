@@ -2,14 +2,14 @@
 
 What people say, what professionals call it, a value to start with and how to check it. Use the professional name when you write a brief or build something: it says exactly what is meant. When you talk to the person, add what it means the first time.
 
-Values without a source are our own starting points. Change them by playing. At 60 frames per second one frame is 17 ms.
+Values without a source are our own starting points. Change them by playing. Frames here are physics ticks at 60 per second, 17 ms each. Test a time window from both sides: just inside it works, just outside it does not.
 
 ## Movement and controls
 
 | What people say | What it is called | Start with | Check |
 |---|---|---|---|
-| "I pressed jump and it did not jump" | Jump buffering [1] | 0.1 s | Press 5 frames before landing: it jumps |
-| "I fell although I was on the edge" | Coyote time [1] | 0.08-0.1 s | Press 4 frames after the edge: it jumps |
+| "I pressed jump and it did not jump" | Jump buffering [1] | 0.1 s | 5 ticks before landing it jumps, 8 before it does not |
+| "I fell although I was on the edge" | Coyote time [1] | 0.08-0.1 s | 4 ticks after the edge it jumps, 8 after it does not |
 | "Jumping feels like the moon" | Fall gravity multiplier, time to apex | x1.8, 0.35 s; gravity = 2h/t² | Measure height and time, not the constants |
 | "I want small and big jumps" | Variable jump height | Cut the upward speed by half on release | Tap and hold differ by 2 times or more |
 | "I need a bit more time at the top" | Apex modifier (half gravity at the peak [1]) | Below 40 px/s | Only while the button is held |
@@ -25,7 +25,9 @@ Values without a source are our own starting points. Change them by playing. At 
 | "It came out of nowhere" | Telegraph, startup frames | 0.4-0.6 s, shape and sound | A bot with 0.3 s reaction time can avoid it |
 | "I can hit without thinking" | Recovery frames, commitment | 12-20 frames | Missing costs something |
 | "My combo does not come out" | Input buffer, cancel window | 0.15 s, last third of the recovery | Fast presses are never lost |
-| "He keeps hitting me" | Invincibility frames, hit stun | 0.8 s with blinking | Two enemies cannot trap the player |
+| "He keeps hitting me" | Invincibility frames | 0.8 s with blinking | Two enemies cannot trap the player |
+| "I cannot move after a hit" | Hit stun | 0.15-0.3 s, always shorter than the invincibility | Seconds until the player has control again |
+| "The enemy flies away and I miss" | Knockback against reach | Shorter than the reach of the next hit | The second hit of a series lands |
 | "Everybody attacks at once" | Attack tokens | 1-2 attackers at a time | Count the attackers in a crowd |
 | "The shaking makes me sick" | Trauma-based shake with a setting | trauma² x 8 px, gone in 0.4 s | The setting at 0 turns it off |
 | "It is unfair" | Hurtbox smaller than the picture | 70-80% for the player, 100-110% for targets | Turn on Visible Collision Shapes |
@@ -44,10 +46,11 @@ Values without a source are our own starting points. Change them by playing. At 
 |---|---|---|---|
 | "It looks messy" | Value structure, focal point | 3 groups of brightness; the brightest contrast on the player | A small grey screenshot still shows who is who |
 | "All enemies look the same" | Silhouette, shape language | Round is friendly, pointed is dangerous | Black shapes at 48 px can be told apart |
-| "The colours do not fit" | Limited palette, hue shifting | 60-30-10 share; shadows turn cooler | Count the colours; no plain grey shadows |
+| "The colours do not fit" | Limited palette, hue shifting | About 60% main, 30% second, 10% accent on the screen; shadows shift in hue | Measure the share in a screenshot; the accent marks only what matters |
 | "It looks dead" | Secondary motion, idle animation, ambient particles | 2-4% movement, out of step | One second of standing still still lives |
-| "It looks cheap" | Consistency: line width, pixel size, light direction | One rule for each | Put five things from the game side by side |
-| "It moves like a robot" | Anticipation, follow-through, easing | 3-5 frames before, 6-10 after | Nothing important moves in a straight, even way |
+| "It looks cheap" | Consistency and finish: line width, pixel size, light direction, depth | One rule for each; three tones on what matters; every screen is designed, the end screens too | Put five things from the game side by side: one hand made them |
+| "It is too small to love" | Screen presence of the main figure | 1/8 to 1/5 of the screen height | A thumbnail 300 px wide still shows its face |
+| "It moves like a robot" | Anticipation, follow-through, easing | 3-5 frames before, 6-10 after | Starts and stops are eased where something has weight; machines and shots may move evenly |
 
 ## Sound
 
@@ -62,20 +65,20 @@ Values without a source are our own starting points. Change them by playing. At 
 
 | What people say | What it is called | Start with | Check |
 |---|---|---|---|
-| "They leave at once" | First-time user experience, time to fun | First success within 10 s, no menu before it | Bots or strangers: seconds until the first success |
+| "They leave at once" | First-time user experience, time to fun | First success within 10 s, no menu before it | Bots show how early a success is possible, only strangers show if it is understood |
 | "They do not understand it" | Teach by playing: safe try, use, twist | One new idea at a time, no text wall | A stranger needs no explanation |
 | "It is boring after a while" | Difficulty curve with rests, interest curve | Every 4th-5th part easier | `plan.gd` or the `botcrowd` skill |
-| "They do not come back" | Open loop: something visibly unfinished | One at the end of every visit | Ask what they would do next |
-| "They have too much money" | Sources and sinks | Prices grow faster than income | Play 30 days with `grow.gd` or the real shop |
-| "It is only luck" | Meaningful choice; luck before the decision, not after | Two good options that differ | Planning beats taking the best right now |
+| "They do not come back" | Open loop: something visibly unfinished | One at the end of every visit | Ask strangers what they would do next. Bots cannot tell |
+| "They have too much money" | Sources and sinks | Hours needed for the next thing grow slowly and never jump | Money left and hours to the next buy over 30 days, with `grow.gd` or the real shop |
+| "It is only luck" | Meaningful choice; luck before the decision, not after | Two good options that differ | Good players do not always pick the same one |
 
 ## For everyone
 
 | What people say | What it is called | Start with | Check |
 |---|---|---|---|
-| "I cannot read it" | Text size and contrast | On phones at least 18 px at 100 DPI [4]; contrast 4.5:1 for text, 3:1 for large text [5] | Measure on the brightest and darkest background |
+| "I cannot read it" | Text size and contrast | On phones at least 18 px at 100 DPI and growing with it, so 72 px at 400 DPI [4]; contrast 4.5:1 for text, 3:1 for large text [5] | Measure where the background is closest to the text |
 | "I cannot tell the colours apart" | Redundant coding | Shape or sign as well as colour | A grey screenshot can still be played |
-| "It flashes too much" | Reduce motion and flashes | At most 3 flashes in a second | A setting, on the first screen |
+| "It flashes too much" | Reduce motion and flashes | At most 3 flashes in any second, all effects together [6] | Fast hits in a row stay below it; a setting lowers the rest |
 | "The camera hole covers the button" | Safe area | `DisplayServer.get_display_safe_area()` | Test long and short screens |
 | "It gets slow" | Frame budget, draw calls, overdraw | 16.7 ms for 60 pictures a second | Measure on a cheap phone, not on the computer |
 
@@ -86,3 +89,4 @@ Values without a source are our own starting points. Change them by playing. At 
 3. [Itay Keren, Scroll Back](https://www.gamedeveloper.com/design/scroll-back-the-theory-and-practice-of-cameras-in-side-scrollers) describes and names the ways a camera can follow.
 4. [Xbox Accessibility Guideline 101](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101)
 5. [Xbox Accessibility Guideline 102](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102)
+6. [W3C, Three Flashes or Below Threshold](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)
