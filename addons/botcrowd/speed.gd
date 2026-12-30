@@ -70,7 +70,7 @@ func _part(part: String, how: Array) -> String:
 # ---- in the process of the game ----
 
 func _process(_delta: float) -> bool:
-	if o.part != "" and Time.get_ticks_msec() - told > 2000:
+	if Alone.is_child() and Time.get_ticks_msec() - told > 2000:
 		told = Time.get_ticks_msec()
 		print("alive")
 	return false
