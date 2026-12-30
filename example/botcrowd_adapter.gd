@@ -70,6 +70,8 @@ func economy() -> BotcrowdEconomy:
 	e.game = game
 	return e
 
+## The game itself sells only the shield. The ad and the coin packs are made up to show how they are written.
+## In your own game list only what the shop really offers.
 class Shop extends BotcrowdEconomy:
 	var game: Node
 	var ad_level := -1       # one ad for each level
