@@ -1,0 +1,157 @@
+extends RefCounted
+## Turns worker_*.jsonl into report.html (for people) and summary.md (short, for Claude).
+
+const BINS := 20
+
+static func write(dir: String, run: Dictionary) -> String:
+	var rows: Array = []
+	for f in DirAccess.get_files_at(dir):
+		if f.begins_with("worker_") and f.ends_with(".jsonl"):
+			for line in FileAccess.get_file_as_string(dir.path_join(f)).split("\n", false):
+				var v: Variant = JSON.parse_string(line)   # the last line may be cut off if a worker was stopped
+				if v is Dictionary:
+					rows.append(v)
+	if rows.is_empty():
+		return "PLAYBOTS no results. Look at %s" % dir.path_join("worker_0.log")
+	var realtime: bool = rows[0].has("attempt")
+	var personas: Array = []
+	var levels := {}
+	var attempts := 0
+	var played := 0.0
+	var problems := {}
+	for r: Dictionary in rows:
+		var l := int(r.level)
+		if not r.persona in personas:
+			personas.append(r.persona)
+		if not levels.has(l):
+			levels[l] = {"level": l, "name": str(r.get("name", "")), "players": {}, "passed": {}, "lost": 0, "bins": [], "reasons": {}}
+			levels[l].bins.resize(BINS)
+			levels[l].bins.fill(0)
+		var t: Dictionary = levels[l]
+		if not t.players.has(r.persona):
+			t.players[r.persona] = {}
+			t.passed[r.persona] = 0
+		t.players[r.persona][r.player] = true
+		var bad := ""
+		if realtime:
+			attempts += 1
+			played += float(r.sim_seconds)
+			if r.result == "won":
+				t.passed[r.persona] += 1
+			elif r.result == "lost":
+				t.lost += 1
+				t.bins[clampi(int(float(r.progress) * BINS), 0, BINS - 1)] += 1
+				_add(t.reasons, str(r.get("reason", "")))
+			else:
+				bad = r.result
+			if r.has("errors"):
+				bad += (", " if bad else "") + "script error: " + str(r.first_error)
+		else:
+			attempts += int(r.losses) + int(r.won)
+			played += float(r.seconds)
+			t.passed[r.persona] += int(r.won)
+			t.lost += int(r.losses)
+			for k: String in r.reasons:
+				_add(t.reasons, k, int(r.reasons[k]))
+			if not r.issues.is_empty():
+				bad = str(r.issues[0])
+		if bad:
+			_add(problems, "%s: %s" % [_title(t), bad])
+	personas.sort_custom(func(a: String, b: String) -> bool: return _rank(a) < _rank(b))
+	var list: Array = levels.values()
+	for t: Dictionary in list:
+		t.share = 0.0
+		for p: String in t.passed:
+			t.share += float(t.passed[p]) / t.players[p].size() / t.players.size()
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.level < b.level if a.share == b.share and a.lost == b.lost else (a.lost > b.lost if a.share == b.share else a.share < b.share))
+
+	var facts: Array[String] = []
+	for t: Dictionary in list:
+		if t.share == 0.0 and run.get("mode", "") != "journey":
+			facts.append("Nobody finished %s. Play it yourself: the level may be broken, or the bots may be." % _title(t))
+	if run.get("mode", "") == "journey":
+		var left := {}
+		for r: Dictionary in rows:
+			if str(r.get("quit", "")) != "":
+				_add(left, "%s on %s" % [r.persona, _title(levels[int(r.level)])])
+		var order: Array = left.keys()
+		order.sort_custom(func(x: String, y: String) -> bool: return left[x] > left[y])
+		for k: String in order.slice(0, 5):
+			facts.append("Left the game: %d %s." % [left[k], k])
+	if realtime:
+		for t: Dictionary in list:
+			var top: int = t.bins.max()
+			if t.lost >= 8 and top >= t.lost * 0.4:
+				var i: int = t.bins.find(top)
+				facts.append("%s: %d of %d losses happen between %d%% and %d%% of the way." % [_title(t), top, t.lost, i * 100 / BINS, (i + 1) * 100 / BINS])
+	facts = facts.slice(0, 8)
+	var trouble: Array[String] = []
+	for k: String in problems:
+		trouble.append("%s (%d times)" % [k, problems[k]])
+	if run.get("unfinished", 0) > 0:
+		trouble.append("%d of %d workers %s, so results are incomplete." % [run.unfinished, run.workers, "ran out of time" if run.late else "stopped early (see worker_*.log)"])
+	var head := "%d attempts, %.1f hours of play, done in %.1f minutes with %d games at once" % [attempts, played / 3600.0, run.minutes, run.workers]
+
+	var md := "# Playbots summary\n%s\n\nSimulated players, not real ones. Compare levels with each other; do not read the numbers as real player percentages.\n\n" % head
+	md += "## Worth a look\n" + ("- " + "\n- ".join(facts) if facts else "Nothing stands out.") + "\n\n"
+	md += "## Problems\n" + ("- " + "\n- ".join(trouble.slice(0, 10)) if trouble else "No stuck games or script errors seen.") + "\n\n"
+	md += "## Hardest levels (players who finished)\n| level | %s | losses | main reason |\n|%s\n" % [" | ".join(personas), "---|".repeat(personas.size() + 3)]
+	for t: Dictionary in list.slice(0, 12):
+		md += "| %s | %s | %d | %s |\n" % [_title(t), " | ".join(personas.map(func(p: String) -> String: return _passed(t, p))), t.lost, _main(t.reasons)]
+	_save(dir.path_join("summary.md"), md)
+
+	var worst := 1
+	for t: Dictionary in list:
+		worst = maxi(worst, t.bins.max())
+	var html := ""
+	for t: Dictionary in list:
+		html += "<tr><th>%s</th>" % _title(t).xml_escape(true)
+		if realtime:
+			html += "<td class=s><div>"
+			for i in BINS:
+				html += "<i style='--v:%.2f' title='%d losses between %d%% and %d%%'></i>" % [float(t.bins[i]) / worst, t.bins[i], i * 100 / BINS, (i + 1) * 100 / BINS]
+			html += "</div></td>"
+		else:
+			html += "<td>%s</td>" % _main(t.reasons).xml_escape(true)
+		for p: String in personas:
+			html += "<td class=n>%s</td>" % _passed(t, p)
+		html += "<td class=n>%d</td></tr>" % t.lost
+	var li := func(a: Array[String], none: String) -> String:
+		return "<ul>%s</ul>" % "".join(a.map(func(x: String) -> String: return "<li>%s</li>" % x.xml_escape())) if a else "<p>%s</p>" % none
+	_save(dir.path_join("report.html"), PAGE % [head, li.call(facts, "Nothing stands out."), li.call(trouble, "No stuck games or script errors seen."),
+		"Each row is a level, from start on the left to finish on the right. Redder means more losses there. " if realtime else "", "Where players lose" if realtime else "Main reason for losing",
+		"".join(personas.map(func(p: String) -> String: return "<th class=n>%s</th>" % p.capitalize())), html])
+	return "PLAYBOTS %s\nREPORT %s\nSUMMARY %s" % [head, dir.path_join("report.html"), dir.path_join("summary.md")]
+
+static func _add(d: Dictionary, k: String, n := 1) -> void:
+	d[k] = int(d.get(k, 0)) + n
+
+static func _rank(p: String) -> int:
+	var i := ["novice", "impatient", "expert"].find(p)
+	return i if i >= 0 else 99
+
+static func _title(t: Dictionary) -> String:
+	return "Level %d" % (t.level + 1) + (" (%s)" % t.name if t.name != "" else "")
+
+static func _passed(t: Dictionary, p: String) -> String:
+	return "%d/%d" % [t.passed[p], t.players[p].size()] if t.players.has(p) else "-"
+
+static func _main(d: Dictionary) -> String:
+	var best := ""
+	for k: String in d:
+		if k != "" and (best == "" or d[k] > d[best]):
+			best = k
+	return best
+
+static func _save(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+const PAGE := """<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Playbots report</title><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171a1d);--ink:light-dark(#15181b,#eef1f3);--mut:light-dark(#56606a,#a7b0b8);--line:light-dark(#dde2e6,#343b42);--hot:light-dark(#d9210f,#ff5a4a)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:32px 16px}h1{margin:0 0 4px;font-size:32px}h2{margin:32px 0 8px;font-size:20px}p,li{max-width:72ch}p{margin:0 0 12px;color:var(--mut)}ul{margin:0;padding-left:20px}
+table{border-collapse:collapse;width:100%%;font-size:14px}th,td{text-align:left;padding:4px 8px 4px 0;font-weight:400}thead th{color:var(--mut);border-bottom:1px solid var(--line)}.n{text-align:right;font-variant-numeric:tabular-nums}.s{width:55%%}.s div{display:grid;grid-template-columns:repeat(20,1fr);gap:2px}.s i{height:18px;background:color-mix(in oklab,var(--hot) calc(var(--v)*100%%),var(--line))}
+</style><main><h1>Playbots report</h1><p>%s</p><h2>Worth a look</h2>%s<h2>Problems</h2>%s<h2>Levels, hardest first</h2><p>%sNumbers are players who finished, out of all who tried.</p><table><thead><tr><th>Level</th><th>%s</th>%s<th class=n>Losses</th></tr></thead><tbody>%s</tbody></table>
+<h2>How far to trust this</h2><p>These are simulated players with reaction times and patience set by hand, not measured from real people. Use the report to decide where to look, then play that spot yourself. A surprising result can also be a flaw in the bot.</p></main></html>
+"""
