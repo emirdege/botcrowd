@@ -25,6 +25,13 @@ static func hide_window(tree: SceneTree) -> void:
 		full_size(root)
 	root.position = Vector2i(-8000, 0)
 
+## Waits until a frame is drawn. macOS draws nothing for a window that nobody can see, so there it has to be asked for.
+static func drawn() -> void:
+	if OS.get_name() == "macOS":
+		RenderingServer.force_draw(false)
+	else:
+		await RenderingServer.frame_post_draw
+
 ## The size the project asks for. Without a screen Godot would run the game in a square of 100 x 100.
 static func full_size(root: Window) -> void:
 	var size := Vector2i(_window("window_width_override"), _window("window_height_override"))

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Opens what was delivered and measures it against its brief. Used by briefs.gd.
 
+const Alone := preload("alone.gd")
 const POSES := 6           # pictures of each clip
 const STEPS := 60          # how many moments of a clip are looked at
 const UNSEEN := "[-_$](colonly|convcolonly|navmesh|occonly|noimp)\\d*$"   # Godot makes no picture of these
@@ -357,7 +358,7 @@ func _shot(view: SubViewport, camera: Camera3D, box: AABB, turn: float) -> Image
 	camera.position = box.get_center() + camera.basis.z * 50
 	for i in 2:
 		await root.get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await Alone.drawn()
 	var image := view.get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	return image
