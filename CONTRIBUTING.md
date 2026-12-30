@@ -31,3 +31,9 @@ The report should still say that nobody finishes level 6 and that level 2 has on
 ## Reporting a problem
 
 Attach `botcrowd_out/summary.md` and `botcrowd_out/worker_0.log`. Read them first and remove anything private.
+
+Found a security problem? Do not open an issue, follow [SECURITY.md](SECURITY.md).
+
+## How we treat each other
+
+Everybody here follows the [code of conduct](CODE_OF_CONDUCT.md).
