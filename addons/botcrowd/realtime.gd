@@ -38,6 +38,10 @@ var wobble := Vector2.ZERO
 var next_think := 0.0
 var best := 0.0
 var best_at := 0.0
+var danger := -1.0            # since when the bot has seen trouble ahead, -1 if it sees none
+var way_out := false          # it found a way around that trouble
+var scares := 0               # times it saw trouble and got away
+var imagines := false         # the adapter can look ahead at all
 var attempts := 0
 var played := 0.0
 var journey := false
@@ -147,6 +151,8 @@ func _process(delta: float) -> bool:
 			next_think = 0.0
 			best = 0.0
 			best_at = 0.0
+			danger = -1.0
+			scares = 0
 		elif s == "ready":
 			p.boldness = boldness * pow(0.8, losses)   # people play safer after losing
 	in_state += delta
@@ -205,7 +211,14 @@ func _choose(now: Variant) -> Vector2:
 	var best_option := plan
 	var best_score := a.imagine(now, plan, 0.0, see, p)
 	if best_score >= 1.0:
+		if danger >= 0.0:
+			scares += 1
+		danger = -1.0
 		return plan
+	imagines = true
+	if danger < 0.0:
+		danger = in_state
+		way_out = false
 	for hold: float in [0.2, 0.45]:
 		for i in 8:
 			var option := Vector2.from_angle(i * PI / 4.0)
@@ -215,12 +228,18 @@ func _choose(now: Variant) -> Vector2:
 				best_option = option
 		if best_score >= 1.0:
 			break
+	way_out = way_out or best_score >= 1.0
 	return best_option
 
 func _log(result: String) -> void:
 	attempts += 1
 	var r := {"persona": job.persona, "player": job.player, "level": job.level, "name": a.level_name(job.level), "attempt": losses + 1, "result": result, "progress": snappedf(a.progress(), 0.001), "sim_seconds": snappedf(in_state, 0.01)}
 	r.merge(a.outcome())
+	if imagines:   # what the bot knew. See diary.gd
+		r["scares"] = scares
+		if result == "lost" and danger >= 0.0:
+			r["warned"] = snappedf(in_state - danger, 0.01)
+			r["way_out"] = way_out
 	if wallet:
 		r["spender"] = job.spender
 		r.merge(wallet.facts())

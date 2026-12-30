@@ -6,6 +6,7 @@ var a: BotcrowdAdapter
 var p: Dictionary
 var rng: RandomNumberGenerator
 var wallet: BotcrowdSpender   # null when the game sells nothing or money is not tested
+var sure := 0.0             # how good the last plan looked to this player, not how good it is
 var failed := {}            # plans that already lost on this level
 var locked: Array[int] = []  # moves shown by a hint; the bot trusts them
 
@@ -25,7 +26,7 @@ func play_level(level: int, max_losses: int) -> Dictionary:
 		wallet.browse()
 	failed.clear()
 	locked = []
-	var out := {"level": level, "won": false, "losses": 0, "hints": 0, "seconds": 0.0, "waits": 0, "waited": 0.0, "reasons": {}, "issues": [], "quit": ""}
+	var out := {"level": level, "won": false, "losses": 0, "hints": 0, "seconds": 0.0, "waits": 0, "waited": 0.0, "reasons": {}, "issues": [], "tries": [], "quit": ""}
 	var plan: Array[int] = []
 	var limit := max_losses if max_losses > 0 else maxi(1, int(round(p["patience"] * rng.randf_range(0.5, 1.5))))
 	var hint_at: int = p["hint_after"]
@@ -55,6 +56,8 @@ func play_level(level: int, max_losses: int) -> Dictionary:
 			hint_at = out["losses"] + 1
 		plan = _think(plan, out)
 		var r := a.commit(plan)
+		if out["tries"].size() < 40:
+			out["tries"].append({"sure": snappedf(clampf(sure, 0.0, 1.0), 0.01), "won": r["won"], "reason": r["reason"], "hint": out["hints"]})
 		out["seconds"] += r["seconds"]
 		a.pass_time(r["seconds"])
 		if r.get("issue", "") != "":
@@ -115,6 +118,7 @@ func _think(start: Array[int], out: Dictionary) -> Array[int]:
 			if v > best_seen or best.is_empty():
 				best = idea
 				best_seen = v
+	sure = best_seen
 	return best
 
 
