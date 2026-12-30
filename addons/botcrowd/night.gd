@@ -60,10 +60,10 @@ func _night() -> int:
 		calm = 0 if found.size() > before else calm + 1
 		_write()
 		if rounds % 10 == 0:
-			print("BOTCROWD %d rounds, %.1f hours, %d different problems" % [rounds, _hours(), found.size()])
+			print("BOTCROWD %d rounds, %.1f hours, %d different problems in random play" % [rounds, _hours(), found.size()])
 	state = "stopped early, because %d rounds in a row found nothing new" % calm if calm >= int(o.calm) else "finished"
 	_write()
-	print("BOTCROWD night: %s after %.1f hours and %d rounds. %d different problems. Read %s" % [state, _hours(), rounds, found.size(), out.path_join("night.md")])
+	print("BOTCROWD night: %s after %.1f hours and %d rounds. %d different problems in random play. Screens, settings and speed are on the page too. Read %s" % [state, _hours(), rounds, found.size(), out.path_join("night.md")])
 	return 1 if not found.is_empty() else 0
 
 func _hours() -> float:
