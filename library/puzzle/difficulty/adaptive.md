@@ -11,7 +11,7 @@ The game becomes a little easier for a player who is struggling.
 
 - In a field experiment with more than 300,000 players of a match-3 game, players likely to quit got easier boards, mainly through more pieces of the same colour [1]. The study does not name the game.
 - Over a month they played about ten more rounds and one more day than the others, and were more likely to still be there after 1, 7 and 14 days [1].
-- Spending on extras in a single round went down, but revenue over the whole period went up [1].
+- Spending on extras in a single round went down, but over the whole period advertising revenue rose 21% and purchases by up to 79% [1].
 
 ## Good for
 
