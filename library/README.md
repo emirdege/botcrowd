@@ -25,7 +25,7 @@ A question often fits another category too. How a racing car improves is close t
 ## Professional terms and directions
 
 - [craft.md](craft.md) goes from what people say, such as "my punch has no force", to the professional term, a value to start with and a check.
-- `directions.tsv` holds 41 directions with their rules: 27 looks, 8 ways to move and 6 ways to touch. This picks some that fit a mood and differ from each other:
+- `directions.tsv` holds 42 directions with their rules: 28 looks, 8 ways to move and 6 ways to touch. This picks some that fit a mood and differ from each other:
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/directions.gd -- kind=look mood="cozy,folk" art=shapes
