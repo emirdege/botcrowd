@@ -17,10 +17,23 @@ How existing games answered design questions, by kind of game. Every card names 
 | Tower defense | How is the player made to change the plan? | [new enemies](tower-defense/forcing-change/new-enemy.md), [immunity](tower-defense/forcing-change/immunity.md), [resistance](tower-defense/forcing-change/resistance.md) | |
 | Card | How do matches stay short and tense? | [energy that fills up](card/short-tense-matches/rising-energy.md), [fixed turns](card/short-tense-matches/fixed-rounds.md), [raise the stakes](card/short-tense-matches/raise-the-stakes.md) | |
 | Role-playing | What makes a battle interesting? | [strong against weak](rpg/interesting-battles/type-chart.md), [break the guard](rpg/interesting-battles/break.md), [points to spend](rpg/interesting-battles/action-points.md) | |
-| Look | How do I get an anime look? | [3D that looks drawn](look/anime/cel-3d.md), [small figures, big moments](look/anime/small-figures.md), [illustrations that move](look/anime/moving-illustration.md), [quiet places, clear characters](look/anime/quiet-backgrounds.md) | |
+| Any | What can it look like, with the people we have? | [plain shapes](look/style/plain-shapes.md), [very few colours](look/style/few-colours.md), [ready-made art](look/style/ready-made.md), [simple 3D with big pixels](look/style/low-resolution-3d.md), [3D that looks drawn](look/style/cel-3d.md), [small figures, big moments](look/style/small-figures.md), [illustrations that move](look/style/moving-illustration.md), [quiet places, clear characters](look/style/quiet-backgrounds.md) | |
 | Any | How can it earn without annoying people? | [ads the player asks for](earning/without-annoying/chosen-ads.md), [one unlock](earning/without-annoying/one-unlock.md), [a shop without chance](earning/without-annoying/open-shop.md), [pay once](earning/without-annoying/pay-once.md), and [what is common in each genre](market.md) | |
 
 A question often fits another category too. How a racing car improves is close to how an idle character grows.
+
+## Find games like yours
+
+`games.tsv` holds 12,591 games with their year, rating, number of reviews and up to 15 tags that players gave them. `find.gd` searches it without a network, in about a second:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/find.gd -- tags="Cozy" any="Puzzle,Cats"
+godot --headless --path . --script res://addons/botcrowd/find.gd -- like="Papers, Please"
+```
+
+- It is made from the [Steam Games Dataset](https://huggingface.co/datasets/FronkonGames/steam-games-dataset) by Fronkon Games (MIT, December 2026). Only games with at least 300 reviews are in it, and no pornographic ones.
+- These are PC games. The phone column says that a game of the same name is in the [table of mobile games](https://boltshorts.com/data/) (Boltshorts, CC BY 4.0). Empty means unknown, not "no". Games that exist only on phones are missing.
+- Games that failed have few reviews and are missing too, so the ratings say nothing about your chance of success.
 
 ## Try the ideas
 
