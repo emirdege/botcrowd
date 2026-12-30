@@ -151,25 +151,25 @@ Results go to `botcrowd_out/`: `report.html` for you and a short `summary.md` fo
 
 ## Design library
 
-Before you have levels to test, you have questions. The [design library](library/README.md) collects how existing games answered them, with sources, and gives each idea a small model that simulated players can live with for 30 days.
+Before you have levels to test, you have questions. The [design library](library/README.md) collects how existing games answered them, with sources, for 12 kinds of mobile games: puzzle, word, merge, idle, simulation, runner, platformer, racing, action, tower defense, card and role-playing.
 
 ```
 /botcrowd:design How should my character grow in an idle game?
 ```
 
-Claude shows you ideas that really differ, names games that use them, and tries them out:
+Claude shows you ideas that really differ and names games that use them. For puzzle, racing and idle games it can also try them out with simulated players:
 
 | Character growth in an idle game | Example | Growth of the first month done on day 1 | Visits with nothing to do |
 |---|---|---|---|
-| [Generators](library/idle/character-progression/generators.md) | Cookie Clicker | 85% | 2% |
-| [Prestige](library/idle/character-progression/prestige.md) | Cookie Clicker | 53% | 0% |
-| [Duplicates](library/idle/character-progression/duplicates.md) | AFK Arena | 21% | 90% |
-| [Loot](library/idle/character-progression/loot.md) | Legend of Mushroom | 33% | 59% |
-| [Mastery](library/idle/character-progression/mastery.md) | Melvor Idle | 19% | 8% |
+| [Generators](library/idle/character-growth/generators.md) | Cookie Clicker | 85% | 2% |
+| [Prestige](library/idle/character-growth/prestige.md) | Cookie Clicker | 53% | 0% |
+| [Duplicates](library/idle/character-growth/duplicates.md) | AFK Arena | 21% | 90% |
+| [Loot](library/idle/character-growth/loot.md) | Legend of Mushroom | 33% | 59% |
+| [Mastery](library/idle/character-growth/mastery.md) | Melvor Idle | 19% | 8% |
 
 <sub>Our small models with three visits a day, not measurements of these games. Most numbers in the models are guesses, so change them to yours.</sub>
 
-This part is new. It covers one question for one genre so far, and [new cards are welcome](library/README.md#what-a-card-must-have).
+This part is new. It answers one question for each kind of game so far, and [new cards are welcome](library/README.md#what-a-card-must-have).
 
 ## Tried on real games
 
