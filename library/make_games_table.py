@@ -1,4 +1,4 @@
-"""Builds library/games.tsv again from newer data. Only needed to refresh the table.
+"""Builds library/games.tsv and library/phone_games.tsv again from newer data. Only needed to refresh the tables.
 
 python3 library/make_games_table.py games.csv mobile-games.csv
   games.csv         from https://huggingface.co/datasets/FronkonGames/steam-games-dataset (MIT)
@@ -15,6 +15,7 @@ NOT_GAMES = {"Utilities", "Software", "Design & Illustration", "Animation & Mode
              "Audio Production", "Photo Editing", "Web Publishing", "Game Development", "Software Training", "Education"}
 SAYS_LITTLE = {"Singleplayer", "Great Soundtrack", "Moddable", "Steam Machine", "Controller", "Masterpiece", "Epic", "Foreign", "TrackIR"}
 MIN_REVIEWS = 300
+MIN_PHONE_RATINGS = 1000
 
 
 def plain(name):
@@ -23,8 +24,11 @@ def plain(name):
 
 def main(steam, phones):
     csv.field_size_limit(10**9)
-    on_phones = set()
+    on_phones, phone_rows = set(), []
     for g in csv.DictReader(open(phones, encoding="utf-8")):
+        if int(g["ios_ratings"] or 0) >= MIN_PHONE_RATINGS:
+            phone_rows.append([re.sub(r"\s+", " ", g["name"]).strip(), g["released"][:4], int(g["ios_ratings"]), g["ios_rating"][:3],
+                               g["price_ios"], g["android_ads"], g["android_iap"], g["genres"].replace("; ", ";")])
         on_phones.add(plain(g["name"]))
         short = plain(re.split(r"[:\-–(]", g["name"])[0])   # "Name: what it is" also counts as "Name"
         if len(short) > 7:
@@ -49,7 +53,12 @@ def main(steam, phones):
         out.writerow(["name", "year", "reviews", "positive", "phone", "tags"])
         for r in rows:
             out.writerow(r[:5] + [";".join(t for t in r[5] if count[t] >= 15)])
-    print(len(rows), "games")
+    phone_rows.sort(key=lambda r: -r[2])
+    with open(pathlib.Path(__file__).with_name("phone_games.tsv"), "w", newline="", encoding="utf-8") as f:
+        out = csv.writer(f, delimiter="\t", lineterminator="\n")
+        out.writerow(["name", "year", "ratings", "stars", "price", "ads", "purchases", "genres"])
+        out.writerows(phone_rows)
+    print(len(rows), "PC games,", len(phone_rows), "phone games")
 
 
 if __name__ == "__main__":
