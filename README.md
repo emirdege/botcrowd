@@ -39,6 +39,8 @@ Botcrowd plays every level with many players of different skill and shows you wh
 Clone this repo and run the example. You only need [Godot](https://godotengine.org/download).
 
 ```sh
+git clone https://github.com/emirdege/botcrowd
+cd botcrowd
 godot --headless --path . --script res://addons/botcrowd/run.gd
 ```
 
