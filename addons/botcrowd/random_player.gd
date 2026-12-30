@@ -1,5 +1,5 @@
 extends RefCounted
-## Touches and presses at random. The same seed gives the same player.
+## Touches and presses at random, sometimes with a second finger. The same seed gives the same player.
 
 var rng := RandomNumberGenerator.new()
 var root: Window
@@ -21,15 +21,18 @@ func act() -> void:
 				var b: BaseButton = buttons[rng.randi() % buttons.size()]
 				at = b.get_global_transform_with_canvas() * (b.size / 2)
 		var to := at + Vector2(rng.randfn(), rng.randfn()) * size.x * 0.2 if roll > 0.45 else at
+		var second := rng.randf() < 0.1   # another finger rests on the screen, as on a joystick
+		if second:
+			_touch(Vector2(rng.randf() * size.x, rng.randf() * size.y), true, 1)
 		_touch(at, true)
 		if to != at:
-			var move := InputEventMouseMotion.new()
-			move.position = to
-			move.global_position = to
-			move.relative = to - at
-			move.button_mask = MOUSE_BUTTON_MASK_LEFT
-			root.push_input(move, true)
+			var move := InputEventScreenDrag.new()
+			move.position = root.get_screen_transform() * to
+			move.relative = root.get_screen_transform().basis_xform(to - at)
+			_send(move)
 		_touch(to, false)
+		if second:
+			_touch(at, false, 1)
 	else:
 		var actions: Array = InputMap.get_actions().filter(func(a: StringName) -> bool: return not a.begins_with("ui_") or a in [&"ui_accept", &"ui_left", &"ui_right", &"ui_up", &"ui_down"])
 		var action: StringName = actions[rng.randi() % actions.size()]
@@ -48,10 +51,14 @@ func release() -> void:
 		Input.action_release(action)
 	held.clear()
 
-func _touch(at: Vector2, down: bool) -> void:
-	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
-	event.position = at
-	event.global_position = at
+## A real touch: Godot also makes a mouse click of it for buttons, unless the project turned that off.
+func _touch(at: Vector2, down: bool, finger := 0) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = finger
+	event.position = root.get_screen_transform() * at
 	event.pressed = down
-	root.push_input(event, true)
+	_send(event)
+
+func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
