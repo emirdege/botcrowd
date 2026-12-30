@@ -4,14 +4,14 @@
 
 # Botcrowd
 
-**Five commands that help Claude make and finish your Godot game, on phones above all.**<br>
+**Six commands that help Claude make and finish your Godot game, on phones above all.**<br>
 Design it, give it a look, fit it to every screen, let a crowd of simulated players test it, and get it ready for the stores.
 
 [![Godot 4.5+](https://img.shields.io/badge/Godot-4.5%2B-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Claude Code skill](https://img.shields.io/badge/Claude_Code-skills-d97757)](skills)
 
-[The commands](#the-commands) · [Install](#install) · [Design and look](#design-and-look) · [Phone screens](#phone-screens) · [Testing](#testing) · [Release](#release) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
+[The commands](#the-commands) · [Install](#install) · [Design and look](#design-and-look) · [Phone screens](#phone-screens) · [Around the game](#around-the-game) · [Testing](#testing) · [Release](#release) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
 
 <img src="docs/looks.webp" width="800" alt="A small platform game made of grey boxes. At the press of a key it becomes a living medieval manuscript where snails eat the words, then a night-time linocut print, while the same fight goes on.">
 
@@ -30,7 +30,8 @@ Say what you want in your own words. Claude picks the command, or you type it.
 | `/botcrowd:design` | "I have an idea for a game about night fishing" | Similar games and how they solved it, a brief, and a first version you can play |
 | `/botcrowd:look` | "It works, but it looks boring" | A finished new look and feel in your own game, and keys to compare versions while you play |
 | `/botcrowd:ui` | "It looks wrong on my phone" | Every screen at five phone and tablet sizes, measured, repaired and measured again |
-| `/botcrowd:test` | "Is it too hard?" "It crashes sometimes" "It stutters" | Simulated players, restarts, phone calls and broken saves with the line that failed, and what each script costs |
+| `/botcrowd:mobile` | "Save the progress" "What is still missing?" | Saving, touch, pause on calls, sound, settings, translations, ads and more, built into your game and tried there |
+| `/botcrowd:test` | "Is it too hard?" "It crashes sometimes" "It stutters" | Simulated players and what each one went through, restarts, phone calls and broken saves with the line that failed, and what each script costs |
 | `/botcrowd:release` | "Can I put it on Google Play?" | What the stores would refuse today, repaired settings, and a build to try |
 
 The tools behind them are plain GDScript. They run on your computer and cost no tokens while they run.
@@ -100,6 +101,12 @@ godot --headless --path . --script res://addons/botcrowd/screens.gd -- go="Play>
 
 This presses your buttons, measures each screen and names what is too small to touch or read, too pale, cut off, overlapping or under the camera. Add `longer=1.4` to see what a longer language does to your texts. It opens its window outside the visible screen, so you can go on working.
 
+## Around the game
+
+A phone game needs more than the game: a save that survives an empty battery, a pause when somebody calls, a volume switch, a second language. [library/mobile.md](library/mobile.md) has a row for each, with the way in Godot, the usual mistake and a check.
+
+Four things that are easy to get wrong are [finished files](parts) with 32 checks: a save with backup and updates, the safe area, interruptions with the back button, and a pretend store that cancels, answers twice or closes in the middle of a purchase.
+
 ## Testing
 
 **Does it survive?** This needs no preparation:
@@ -139,6 +146,24 @@ Botcrowd plays every level with many players of different skill and shows you wh
 <sub>42 bots on their first try at level 2 of the <a href="example">example game</a>, drawn from recorded flights. The narrow gap is there on purpose. The bots found it.</sub>
 
 </div>
+
+### Meet the crowd
+
+<div align="center">
+
+<img src="docs/crowd.webp" width="800" alt="A table of twelve simulated players and six levels. Each cell shows two faces, before and after a change. In level 2 the unhappy novices become content, while two impatient players do slightly worse. In level 6 everybody stays unhappy.">
+
+<br>
+
+<sub>One gap in level 2 was made wider. Left face before, right face after, the number is the losses until the player would stop. Novices are much happier, two impatient players lost more often, and level 6 is still broken. Twelve of the 24 players are shown.</sub>
+
+</div>
+
+Every player has a diary, and the report says why each kind of player lost:
+
+> **Bora, novice**, level 2: "Wall at 31%. When I saw it, 0.3 s before, it was already too late. The same spot, 7 times in a row. That is enough, I would stop playing."
+
+No AI writes these lines. They are filled with what the bot really measured: when it first saw the wall, whether it still found a way out, and how fast its hands are. The mood follows [a few open rules](addons/botcrowd/diary.gd).
 
 - **Different kinds of players.** Novices react late, impatient players take risks, experts look ahead.
 - **Players who pay and players who do not.** See whether free players hit a wall that money opens, and which shop items nobody wants.
