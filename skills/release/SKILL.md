@@ -48,7 +48,7 @@ A store release has to be signed and sent by the person. Do not upload, submit o
 
 ## 4. Ads and purchases
 
-First ask whether the game needs them at all, and see `library/market.md` for what is usual. `library/parts.md` names the addons. Before real money is involved, play these through with a stand-in for the store, and check the coins after each: bought, cancelled, still pending, answered twice, the game closed in the middle, restored on a new phone, an ad stopped early. Each reward comes exactly once or not at all. This tests the game, not the store: the person still has to try the store's own test purchases. Use only test ads.
+First ask whether the game needs them at all, and see `library/market.md` for what is usual. `library/parts.md` names the addons. Before real money is involved, play these through with `parts/pretend_store.gd` in place of the store, and check the coins after each: bought, cancelled, still pending, answered twice, the game closed in the middle, restored on a new phone, an ad stopped early. Each reward comes exactly once or not at all. This tests the game, not the store: the person still has to try the store's own test purchases. Use only test ads.
 
 ## 5. Tell the person
 

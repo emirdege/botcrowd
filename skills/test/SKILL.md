@@ -10,7 +10,7 @@ These tests answer different questions. None of them costs tokens while it runs.
 - **Does it survive?** `survive.gd` needs no preparation. Do it first, for every game. Section 0.
 - **What makes it slow?** `speed.gd` needs no preparation either. Section 0.
 - **Everything, overnight.** `night.gd` runs all the tests and goes on with other random players until the morning. Section 0.
-- **Is it fair?** Simulated players (novice, impatient, expert) play the game thousands of times. Your work is to write one adapter file for this game and to explain the results. Sections 1 to 6.
+- **Is it fair, and how does it feel?** Simulated players (novice, impatient, expert) play the game thousands of times. Your work is to write one adapter file for this game and to explain the results. Sections 1 to 6.
 
 Ask yourself which one the person needs. "It crashes" and "can I show it to people" need the first. "Is level 5 too hard" and "is my shop fair" need the second. "It stutters" needs `speed.gd`. "Test my game" needs `survive.gd` now, and the crowd and a night offered.
 
@@ -126,7 +126,13 @@ These need many players. With fewer than about 8 for each pair (`n=8`), differen
 
 ## 6. Report
 
-Give the person the path of `botcrowd_out/report.html` and at most three places worth a look, with numbers. You may add a sentence in the voice of each personality, but only if the numbers back it, and say that you wrote it.
+Give the person the path of `botcrowd_out/report.html` and at most three places worth a look, with numbers. Then tell them what the crowd went through, because that is what they will remember:
+
+- **Who reacted how.** Compare the kinds of players on the same level: "Novices give up at level 2, experts do not even notice it." The diaries in the summary give one player of each kind. Quote one line and say that it is filled with measured numbers.
+- **Why they lost.** "Saw it when it was already too late" asks for another repair than "the hand was not exact". Give the repair for this game, in its own values.
+- **What a change did.** After a repair, run the same options again with `before=res://botcrowd_out out=res://botcrowd_out/after`. The report then shows both faces for every player and level. Say also who is worse off now. A repair that only makes everything easier is not always a good one.
+
+The moods follow rules that we made up, written in the report. Do not present them as feelings of real people. "Why they lost" needs `imagine()` in the adapter; without it that part is missing.
 
 Always say that these are simulated players whose settings are guesses. Compare levels with each other. Never say "40% of your players will quit here", and never turn the spending numbers into expected income or a share of players who will pay. Do not suggest making the game harder to sell more. The bots cannot judge fun, art, sound, or whether a new player understands what to do.
 
