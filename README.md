@@ -11,7 +11,7 @@ Find the levels that are too hard, broken or pay-to-win before real players do.
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-d97757)](skills/botcrowd/SKILL.md)
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Paying players](#paying-and-not-paying) · [Your own game](#test-your-own-game) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Paying players](#paying-and-not-paying) · [Your own game](#test-your-own-game) · [Design library](#design-library) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
 
 <img src="docs/demo.gif" width="800" alt="42 simulated players fly through level 2 of the example game. All 14 novices, 12 of 14 impatient players and 4 of 14 experts crash into the same wall.">
 
@@ -148,6 +148,28 @@ Add these after `--`, for example `-- n=20 from=3 to=6`.
 Results go to `botcrowd_out/`: `report.html` for you and a short `summary.md` for Claude.
 
 </details>
+
+## Design library
+
+Before you have levels to test, you have questions. The [design library](library/README.md) collects how existing games answered them, with sources, and gives each idea a small model that simulated players can live with for 30 days.
+
+```
+/botcrowd:design How should my character grow in an idle game?
+```
+
+Claude shows you ideas that really differ, names games that use them, and tries them out:
+
+| Character growth in an idle game | Example | Growth of the first month done on day 1 | Visits with nothing to do |
+|---|---|---|---|
+| [Generators](library/idle/character-progression/generators.md) | Cookie Clicker | 85% | 2% |
+| [Prestige](library/idle/character-progression/prestige.md) | Cookie Clicker | 53% | 0% |
+| [Duplicates](library/idle/character-progression/duplicates.md) | AFK Arena | 21% | 90% |
+| [Loot](library/idle/character-progression/loot.md) | Legend of Mushroom | 33% | 59% |
+| [Mastery](library/idle/character-progression/mastery.md) | Melvor Idle | 19% | 8% |
+
+<sub>Our small models with three visits a day, not measurements of these games. Most numbers in the models are guesses, so change them to yours.</sub>
+
+This part is new. It covers one question for one genre so far, and [new cards are welcome](library/README.md#what-a-card-must-have).
 
 ## Tried on real games
 
