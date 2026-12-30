@@ -13,9 +13,8 @@ func _ready() -> void:
 	shape.shape = RectangleShape2D.new()
 	shape.shape.size = Vector2(28, 44)
 	add_child(shape)
-	var body: ColorRect = preload("res://main.gd").box(Vector2(28, 44), Color.CORNFLOWER_BLUE)
 	if not book:
-		add_child(body)
+		add_child(preload("res://main.gd").box(Vector2(28, 44), Color.CORNFLOWER_BLUE))
 	var camera := Camera2D.new()
 	add_child(camera)
 	if book:
