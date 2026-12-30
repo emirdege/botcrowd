@@ -1,0 +1,77 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  godot:
+    name: Godot ${{ matrix.godot }} on ${{ matrix.system.name }}
+    runs-on: ${{ matrix.system.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.5", "4.7.2"]   # the oldest version we promise, and the newest
+        system:
+          - {name: Linux, runner: ubuntu-latest, file: linux.x86_64, sum: sha512sum}
+          - {name: Windows, runner: windows-latest, file: win64.exe, sum: sha512sum}
+          - {name: macOS, runner: macos-latest, file: macos.universal, sum: shasum -a 512}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get Godot
+        env:
+          ZIP: Godot_v${{ matrix.godot }}-stable_${{ matrix.system.file }}.zip
+          FROM: https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable
+        run: |
+          mkdir "$RUNNER_TEMP/godot" && cd "$RUNNER_TEMP/godot"
+          curl -fsSL --retry 5 --retry-all-errors -O "$FROM/$ZIP" -O "$FROM/SHA512-SUMS.txt"
+          tr -d '\r' < SHA512-SUMS.txt | grep -F "  $ZIP" > sum.txt
+          ${{ matrix.system.sum }} -c sum.txt
+          unzip -q "$ZIP"
+          case "$RUNNER_OS" in
+            Windows) godot="$(cygpath -m "$(ls "$PWD"/*_console.exe)")" ;;
+            macOS)   godot="$PWD/Godot.app/Contents/MacOS/Godot" ;;
+            *)       godot="$(ls "$PWD"/*.x86_64)" ;;
+          esac
+          echo "GODOT=$godot" >> "$GITHUB_ENV"
+          "$godot" --version
+
+      - name: Import the project
+        run: '"$GODOT" --headless --path . --import'
+
+      # Every check says at the end how much it tried and how much was wrong.
+      - name: Library
+        run: |
+          shopt -s nullglob
+          for check in library/check.gd library/*/check.gd; do
+            echo "== $check"
+            "$GODOT" --headless --path . --script "res://$check"
+          done
+
+      - name: Parts, with restarts and killed games
+        if: ${{ !cancelled() }}
+        run: '"$GODOT" --headless --path . --script res://parts/check.gd'
+
+      - name: Simulated players find the broken levels
+        if: ${{ !cancelled() }}
+        run: '"$GODOT" --headless --path . --script res://example/check.gd'
+
+      - name: Test tools find the mistakes made on purpose
+        if: ${{ !cancelled() }}
+        run: '"$GODOT" --headless --path . --script res://showcase/check.gd'
