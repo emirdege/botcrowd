@@ -20,6 +20,7 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 
 **Different**
 
+- `/botcrowd:start` lets a player who does nothing try every round, and gives a way onto an Android phone when no web file can be made. Both were losses in a blind trial. Whether the new words help was not tried yet.
 - "Never saw it coming" is now called "thought their way was safe". That is what was measured.
 - Players in `run.gd` can get other settings in turn-based games too (`set=`).
 
