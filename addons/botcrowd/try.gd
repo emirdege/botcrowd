@@ -123,8 +123,12 @@ func _play(name_: String, turn: String, seed_: int, beside: bool) -> Dictionary:
 	if ended != 0 or rows.any(func(r: Dictionary) -> bool: return r.has("errors") or realtime and not r.result in ["won", "lost"]):
 		print("BOTCROWD with %s the game hangs, has script errors or did not end. This value does not count" % (turn if turn else "its own values"))
 		return {}
-	# The very unsteady players show how forgiving an easy level is. For all else they are not people.
-	return Advice.trouble(rows.filter(func(r: Dictionary) -> bool: return (r.persona == "shaky") == (o.goal == "harder" and realtime)), realtime)
+	# The very unsteady players show how forgiving an easy level is.
+	if realtime and o.goal == "harder":
+		return Advice.trouble(rows.filter(func(r: Dictionary) -> bool: return r.persona == "shaky"), true)
+	# The report looks for jumps with worse and worse hands, so a repair is measured in the same way.
+	var hands := Advice.curve(rows) if realtime else {}
+	return hands if hands else Advice.trouble(rows.filter(func(r: Dictionary) -> bool: return not r.persona in Advice.Personas.PROBES), realtime)
 
 ## Plays the level with this value and adds the result to list. Gives the difference to the levels beside it, 0 if there is none.
 func _test(before: Dictionary, l: int, s: Dictionary, value: float, seen: Array, list: Array) -> float:

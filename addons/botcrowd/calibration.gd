@@ -65,7 +65,7 @@ static func rate(row: Dictionary) -> float:
 static func bots(rows: Array) -> Dictionary:
 	var out := {}
 	for r: Dictionary in rows:
-		if stuck(r) or r.persona in ["shaky", "machine"]:      # not people
+		if stuck(r) or r.persona in ["unsteady", "shaky", "clumsy", "machine"]:      # not people
 			continue
 		var one: Array = out.get_or_add(int(r.level) + 1, {}).get_or_add(r.persona, [0, 0])
 		one[0] += int(r.result == "won") if r.has("attempt") else int(r.won)

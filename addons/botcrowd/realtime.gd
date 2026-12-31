@@ -93,7 +93,7 @@ func _list_jobs() -> void:
 	else:
 		for level in range(int(o.from), last):
 			for persona: String in o.personas.split(","):
-				for i in int(o.n):
+				for i in int(o.n) * (2 if persona in BotcrowdPersonas.PROBES else 1):      # they lose fast, so they cost little
 					if k % int(o.workers) == int(o.worker):
 						jobs.append({"level": level, "persona": persona, "player": i})
 					k += 1

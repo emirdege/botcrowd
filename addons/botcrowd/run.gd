@@ -10,7 +10,8 @@ extends SceneTree
 ##                 If the game sells something, there are n players for every pair of personality and spending type
 ##   spenders=free,ads,small,big   spending types for mode=journey
 ##   personas=novice,impatient,expert   seed=1
-##   shaky=no    leave out the players with very unsteady hands who find levels that are far too easy (real-time games)
+##   shaky=no    leave out the players with worse and worse hands (real-time games). Faster, but then a jump in difficulty
+##               stays hidden if the adapter keeps a wide distance from danger
 ##   turn=gap:4:120   a value from the adapter's knobs() for this run only: name:level:value, the first level is 0. See try.gd
 ##   set=reaction:0.2,error:0.1    these values for every personality
 ##   scale=error:1.4               every personality's own value times this
@@ -54,7 +55,7 @@ func _run() -> int:
 	OS.set_environment("BOTCROWD", "1")
 	var realtime := preload("alone.gd").realtime(o.adapter)
 	if realtime and o.get("mode", "sweep") == "sweep" and not o.has("personas") and o.get("shaky", "") != "no":
-		o.personas = "novice,impatient,expert,shaky"
+		o.personas = "novice,impatient,expert," + ",".join(Personas.PROBES)
 	var home := out.path_join("userdata")
 	var personas: Dictionary = Personas.REALTIME if realtime else Personas.ALL
 	var wrong := Personas.wrong_option(personas, o.get("set", ""))

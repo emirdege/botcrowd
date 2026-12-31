@@ -2,26 +2,55 @@ extends RefCounted
 ## Finds levels that stand out from their neighbours, and says which value of the game to change, by how much and why.
 ## Everything here compares levels with each other. Whether a level SHOULD be harder than its neighbours only its maker knows.
 
+const Personas := preload("personas.gd")
 const SURE := 3.0          # so many standard errors apart. Many levels are looked at, so 2 would find something in every game
 const JUMP := 1.0          # losses for each player more than the levels around it
+const CURVE := 0.75        # the same for the average over worse and worse hands
 const PEOPLE := 12         # with fewer players on a level nothing is said about it
 const GAP := 0.05          # the pay wall: the real difference is at least this large, with 95% certainty
 
 ## level -> [one number for each player: how much trouble the level gave them]
 ## A loss counts 1. In real-time games a danger that was seen and escaped counts a quarter, so that easy levels differ too.
-static func trouble(rows: Array, realtime: bool) -> Dictionary:
+static func trouble(rows: Array, realtime: bool, scare := 0.25) -> Dictionary:
 	var by := {}
 	for r: Dictionary in rows:
 		if r.get("result", "") in ["stuck"] or str(r.get("result", "")).begins_with("frozen"):
 			continue
 		var who := "%s/%s/%s" % [r.persona, r.get("spender", ""), r.player]
 		var one: Dictionary = by.get_or_add(int(r.level), {})
-		var add := (float(r.result == "lost") + 0.25 * float(r.get("scares", 0))) if realtime else float(r.losses)
+		var add := (float(r.result == "lost") + scare * float(r.get("scares", 0))) if realtime else float(r.losses)
 		one[who] = float(one.get(who, 0.0)) + add
 	var out := {}
 	for l: int in by:
 		out[l] = by[l].values()
 	return out
+
+## level -> [one number for each player]: losses, averaged over hands that get worse and worse (a psychometric curve, and the area
+## under it). One crowd alone says nothing where nobody loses or everybody always does. Several of them hardly ever fail together.
+## Every group counts the same. Only what differs inside a group counts as chance, so the differences between groups are taken out.
+static func curve(rows: Array) -> Dictionary:
+	var by := {}
+	for load_: String in Personas.LOADS:
+		var one := trouble(rows.filter(func(r: Dictionary) -> bool: return r.persona == load_), true, 0.0)
+		for l: int in one:
+			by.get_or_add(l, []).append(one[l])
+	var out := {}
+	for l: int in by:
+		if by[l].size() < Personas.LOADS.size() or by[l].any(func(v: Array) -> bool: return v.size() < 3):
+			continue
+		var people: int = by[l].reduce(func(n: int, v: Array) -> int: return n + v.size(), 0)
+		var middles: Array = by[l].map(func(v: Array) -> float: return _mean(v)[0])
+		var middle: float = _mean(middles)[0]
+		out[l] = []
+		for i in middles.size():
+			var part: float = float(people) / by[l].size() / by[l][i].size()      # a smaller group knows less, and _mean() has to see that
+			out[l].append_array(by[l][i].map(func(x: float) -> float: return (x - middles[i]) * part + middle))
+	return out
+
+## Can the curve say anything about this level? Not if nobody ever loses on it and beside it, or if everybody always does.
+static func can_tell(all: Dictionary, l: int, most: float) -> bool:
+	var near: Array = [l - 1, l, l + 1].filter(func(n: int) -> bool: return all.has(n)).map(func(n: int) -> float: return _mean(all[n])[0])
+	return near.max() >= 0.25 and near.min() <= most - 0.25
 
 ## [middle, square of the standard error]
 static func _mean(v: Array) -> Array:
@@ -71,17 +100,31 @@ static func suspects(knobs: Dictionary, l: int, easier: bool) -> Array:
 
 ## Everything the report says about levels that are out of line. t: {level: {"title"}}, runs: the option adapter=.
 ## Every finding: kind, level, text, who, sure, evidence, change (or why there is none), expect.
-static func findings(rows: Array, shaky: Array, realtime: bool, journey: bool, knobs: Dictionary, title: Callable, broken: Array, adapter: String) -> Array[Dictionary]:
+## everybody: with the players whose hands are too bad to be people.
+static func findings(rows: Array, everybody: Array, realtime: bool, journey: bool, knobs: Dictionary, title: Callable, broken: Array, adapter: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if journey:      # late levels are only seen by those who are left, so levels cannot be compared
 		return out
 	var all := trouble(rows, realtime)
-	var probe := trouble(shaky, realtime)
+	var probe := trouble(everybody.filter(func(r: Dictionary) -> bool: return r.persona == "shaky"), realtime)
+	var hands := curve(everybody) if realtime else {}
+	var most: float = everybody.map(func(r: Dictionary) -> int: return int(r.get("attempt", 0))).max() if hands else 0.0
+	var blind := []
 	for l: int in all:
 		if not all.has(l + 1) or l in broken:      # the last level is often meant to be the hardest
 			continue
 		var d := against(all, l)
-		if d and d[0] >= JUMP and d[1] >= SURE:
+		var c := against(hands, l)
+		if c and not can_tell(hands, l, most):
+			blind.append(l + 1)
+		# Where difficulty rises fast and then stays, the middle of the rise is above the mean of its neighbours too. That is no
+		# jump, so the level also has to be harder than each of the two alone.
+		var alone := [l - 1, l + 1].filter(func(n: int) -> bool: return hands.has(n)).all(func(n: int) -> bool: return hands.has(l) and _mean(hands[l])[0] - _mean(hands[n])[0] >= 0.25)
+		if c and c[0] >= CURVE and c[1] >= SURE and alone:
+			out.append(_say("jump", l, title.call(l) + ": a sudden jump in difficulty.", _who(rows, realtime, l), "%.1f losses for each player, %.1f on the levels beside it, averaged over steady to very unsteady hands, %d players" % [c[0] + c[2], c[2], hands[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
+		elif c and d and d[0] >= JUMP and d[1] >= SURE:
+			out.append(_say("unconfirmed", l, title.call(l) + ": maybe a jump in difficulty, but it is not there when hands get worse. Then it may come from how the adapter plays and not from the game.", _who(rows, realtime, l), "%.1f losses and close calls for each player, %.1f on the levels beside it, %d players" % [d[0] + d[2], d[2], all[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
+		elif c.is_empty() and d and d[0] >= JUMP and d[1] >= SURE:
 			out.append(_say("jump", l, title.call(l) + ": a sudden jump in difficulty.", _who(rows, realtime, l), "%.1f losses and close calls for each player, %.1f on the levels beside it, %d players" % [d[0] + d[2], d[2], all[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
 		if not realtime or not all.has(l - 1) or not probe.has(l):
 			continue
@@ -91,6 +134,9 @@ static func findings(rows: Array, shaky: Array, realtime: bool, journey: bool, k
 		var beside := each.all(func(x: Array) -> bool: return x and x[0] <= -JUMP and x[1] <= -2.0)
 		if d and d[0] <= -JUMP and d[1] <= -SURE and all[l].max() == 0.0 and beside:
 			out.append(_say("too_easy", l, title.call(l) + ": far easier than the levels beside it.", "everybody", "nobody came close to losing, and even very unsteady hands lost %.1f times each, %.1f on the levels beside it" % [d[0] + d[2], d[2]], knobs, false, adapter, "a few close calls, as on the levels beside it"))
+	if blind:
+		var always: bool = blind.all(func(l: int) -> bool: return _mean(hands[l - 1])[0] > most / 2.0)
+		out.append({"kind": "not_measured", "level": 0, "text": "Could not measure whether level %s stand%s out: %s. Silence about them means nothing." % [", ".join(blind.map(func(l: int) -> String: return str(l))), "s" if blind.size() == 1 else "", "all players with unsteady hands always lose there and beside it. Try more losses=, or see whether decide() plays well" if always else "nobody loses there or beside it, not even with very unsteady hands. Does act() use small differences in control? See whether set=reaction:0.6 changes anything"]})
 	return out
 
 ## Who has more trouble here than beside it, the worst first.

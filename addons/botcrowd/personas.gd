@@ -30,10 +30,18 @@ const REALTIME := {
 	"expert": {"reaction": 0.16, "foresight": 1.0, "lookahead": 1.2, "think_every": 0.04, "error": 0.07, "learn_floor": 0.4, "boldness": 0.7},
 	## Not a person: no delay, no mistakes. If even this loses, the level itself may be broken.
 	"machine": {"reaction": 0.0, "foresight": 1.0, "lookahead": 1.2, "think_every": 0.03, "error": 0.0, "learn_floor": 1.0, "boldness": 0.0},
-	## Not a person either: a novice whose hand strays three times as far. On easy levels nobody else ever loses, and then
-	## nothing tells an easy level from a far too easy one. The report uses these players for that and shows them nowhere.
+	## Not people either: novices whose hands stray two, three and five times as far. How far the adapter stays away from danger
+	## is a guess of its author, and with a wide distance no real person would ever lose: all levels then look the same.
+	## Hands that get worse and worse bring the difference back, whatever the distance. See curve() in advice.gd. The report
+	## uses these players for that and to find levels that are far too easy, and shows them nowhere.
+	"unsteady": {"reaction": 0.30, "foresight": 0.95, "lookahead": 0.5, "think_every": 0.15, "error": 0.56, "learn_floor": 0.6, "boldness": 0.2},
 	"shaky": {"reaction": 0.30, "foresight": 0.95, "lookahead": 0.5, "think_every": 0.15, "error": 0.84, "learn_floor": 0.6, "boldness": 0.2},
+	"clumsy": {"reaction": 0.30, "foresight": 0.95, "lookahead": 0.5, "think_every": 0.15, "error": 1.4, "learn_floor": 0.6, "boldness": 0.2},
 }
+
+## The same player with worse and worse hands.
+const LOADS := ["novice", "unsteady", "shaky", "clumsy"]
+const PROBES := ["unsteady", "shaky", "clumsy"]
 
 ## The numbers of one personality after the options set=error:0.1 (this value) and scale=error:1.4 (its own value times this).
 static func tuned(all: Dictionary, name_: String, set_: String, scale: String) -> Dictionary:

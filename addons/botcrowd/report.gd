@@ -1,18 +1,17 @@
 extends RefCounted
 ## Turns worker_*.jsonl into report.html (for people), summary.md (short, for Claude) and findings.json (for scripts).
 ## A finding is {"kind", "level" (the first is 1, 0 means the whole game), "text"}. Kinds: nobody_finishes, one_spot, left,
-## pay_wall, jump, too_easy, nobody_buys, change, stuck, script_error, incomplete, issue (from the adapter), why.
+## pay_wall, jump, unconfirmed, not_measured, too_easy, nobody_buys, change, stuck, script_error, incomplete, issue (from the adapter), why.
 
 ## The findings about levels also have who, evidence, sure, change and expect. See advice.gd.
 
 const Advice := preload("advice.gd")
+const Personas := preload("personas.gd")
 const BINS := 20
 
 static func write(dir: String, run: Dictionary) -> String:
 	var everybody := _read(dir)
-	var is_shaky := func(r: Dictionary) -> bool: return r.persona == "shaky"
-	var shaky := everybody.filter(is_shaky)
-	var rows := everybody.filter(func(r: Dictionary) -> bool: return not is_shaky.call(r))
+	var rows := everybody.filter(func(r: Dictionary) -> bool: return not r.persona in Personas.PROBES)
 	if rows.is_empty():
 		return ""
 	var realtime: bool = rows[0].has("attempt")
@@ -80,7 +79,7 @@ static func write(dir: String, run: Dictionary) -> String:
 			var one := Advice._say("nobody_finishes", t.level, "Nobody finished %s." % _title(t), "everybody", "0 of %d players" % people, knobs, true, run.get("adapter", ""), "some players finish it")
 			one.text += " Play it yourself: the level may be broken, or the bots may be."
 			facts.append(one)
-	facts.append_array(Advice.findings(rows, shaky, realtime, journey, knobs, func(l: int) -> String: return _title(levels[l]), broken, run.get("adapter", "")))
+	facts.append_array(Advice.findings(rows, everybody, realtime, journey, knobs, func(l: int) -> String: return _title(levels[l]), broken, run.get("adapter", "")))
 	# Losses are part of a game. Where and why they happen is only worth reading if there are many, by several people.
 	var hard: Array = facts.map(func(f: Dictionary) -> int: return f.level)
 	for t: Dictionary in list:
