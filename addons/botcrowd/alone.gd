@@ -137,3 +137,10 @@ static func code(path := "res://") -> Dictionary:
 		if not sub.begins_with(".") and there != "res://addons" and not FileAccess.file_exists(there.path_join(".gdignore")):
 			all.merge(code(there))
 	return all
+
+## How many players of a worker are through, for the panel in the editor. Beside the worker's results, and gone after the run.
+static func progress(results: String, done: int, all: int) -> void:
+	var f := FileAccess.open(results.get_basename() + ".count", FileAccess.WRITE)
+	if f:
+		f.store_string("%d %d" % [done, all])
+		f.close()

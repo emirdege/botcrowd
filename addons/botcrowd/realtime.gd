@@ -48,6 +48,8 @@ var last := 0
 var ready := false
 var wallet: BotcrowdSpender
 var t0 := 0
+var all_jobs := 0
+var told := -1000
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -112,6 +114,10 @@ func _process(delta: float) -> bool:
 			print("BOTCROWD attempts=%d seconds=%.1f played=%.0f speed=%.1fx errors=%d peak_mb=%.0f" % [attempts, s, played, clock / s, errors.count, OS.get_static_memory_peak_usage() / 1048576.0])
 			OS.remove_logger(errors)
 			return true
+		all_jobs = maxi(all_jobs, jobs.size())
+		if Time.get_ticks_msec() - told > 300:
+			told = Time.get_ticks_msec()
+			preload("alone.gd").progress(o.out, all_jobs - jobs.size(), all_jobs)
 		job = jobs.pop_front()
 		p = BotcrowdPersonas.tuned(BotcrowdPersonas.REALTIME, job.persona, o.set, o.scale)
 		rng.seed = hash("%s/%s/%d/%d" % [o.seed, job.persona, job.player, job.level])

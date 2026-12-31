@@ -46,7 +46,7 @@ func _run() -> int:
 	DirAccess.make_dir_recursive_absolute(out)
 	FileAccess.open(out.path_join(".gdignore"), FileAccess.WRITE).close()
 	for old in DirAccess.get_files_at(out):   # only files this script writes
-		if old.begins_with("worker_") and old.get_extension() in ["jsonl", "log"] or old == "knobs.json":
+		if old.begins_with("worker_") and old.get_extension() in ["jsonl", "log", "count"] or old == "knobs.json":
 			DirAccess.remove_absolute(out.path_join(old))
 	var exe := OS.get_executable_path()
 	var project := ProjectSettings.globalize_path("res://")
@@ -93,12 +93,25 @@ func _run() -> int:
 	var late := false
 	while pids.any(func(p: int) -> bool: return OS.is_process_running(p)):
 		OS.delay_msec(200)
+		var through := [0, 0]
+		for w in count:
+			var part := FileAccess.get_file_as_string(out.path_join("worker_%d.count" % w)).split(" ") if FileAccess.file_exists(out.path_join("worker_%d.count" % w)) else PackedStringArray()
+			if part.size() == 2:
+				through[0] += int(part[0])
+				through[1] += int(part[1])
+		var tell := FileAccess.open(out.path_join("progress.txt"), FileAccess.WRITE)
+		if tell:
+			tell.store_string("%d %d" % through)
+			tell.close()
 		if Time.get_ticks_msec() - t0 > float(o.minutes) * 60000.0:
 			late = true
 			for p in pids:
 				if OS.is_process_running(p):
 					OS.kill(p)
 			break
+	for w in count:
+		if FileAccess.file_exists(out.path_join("worker_%d.count" % w)):
+			DirAccess.remove_absolute(out.path_join("worker_%d.count" % w))
 	var secs := (Time.get_ticks_msec() - t0) / 1000.0
 	var unfinished := 0
 	for w in count:

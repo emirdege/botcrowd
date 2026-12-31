@@ -19,6 +19,7 @@ godot --headless --path . --import
 godot --headless --path . --script res://example/check.gd    # the bots still find levels 2 and 6, the same seed gives the same numbers
 godot --headless --path . --script res://example/calibration_check.gd  # calibrate.gd finds the hidden setting of artificial players
 godot --headless --path . --script res://example/adapter_check.gd  # check_adapter.gd finds broken adapters, and the templates work
+godot --headless --path . --script res://example/plugin_check.gd  # the panel in the editor starts tests and stops them all
 godot --headless --path . --script res://example/exam/exam.gd  # short exam: games with one mistake each, and healthy ones
 godot --headless --path . --script res://showcase/check.gd   # the test tools still find the mistakes made on purpose
 godot --headless --path . --script res://parts/check.gd      # saves, interruptions, safe area, pretend store

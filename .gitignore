@@ -1,3 +1,4 @@
 .godot/
 botcrowd_out/
 CLAUDE.local.md
+__pycache__/
