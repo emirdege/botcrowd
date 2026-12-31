@@ -25,32 +25,38 @@ func _initialize() -> void:
 	_is("it starts", p.start("Simulated players", GAME + ["n=16", "workers=2"]) == "" and p.state == "running")
 	_is("not twice at once", p.start("Simulated players", GAME) != "")
 	var steps := {}
-	var last_step := Time.get_ticks_msec()
 	var longest := 0
+	var looks := 0
+	var looked := 0
 	while p.state == "running":
 		await process_frame
+		if p.looked != looked:
+			looks += 1
+			longest = maxi(longest, p.looked - looked if looked else 0)
+			looked = p.looked
 		if p.bar.value > 0.0:
-			if not steps.has(p.bar.value):
-				longest = maxi(longest, Time.get_ticks_msec() - last_step if steps else 0)
-				last_step = Time.get_ticks_msec()
 			steps[p.bar.value] = true
 	_is("it ends and has a report: %s" % p.state, p.state == "done" and p.report.ends_with("report.html") and FileAccess.file_exists(p.report) and not p.open_.disabled)
-	_is("the bar moved, %d times, %d ms between two at most" % [steps.size(), longest], steps.size() >= 2 and longest < 2000)
+	_is("the bar moved %d times, refreshed %d times, %d ms between two at most" % [steps.size(), looks, longest], steps.size() >= 2 and looks > 5 and longest <= 500)
 	_is("the panel shows what the report says", "Worth a look" in p.says.text and "Glacier" in p.says.text)
 	p.start("Simulated players")
 	_is("a start that is refused takes the old report away", p.report == "" and p.open_.disabled)
+	p.start("Simulated players", ["adapter=res://addons/botcrowd/templates/idle/adapter.gd"], true)
+	while p.state == "running":
+		await process_frame
+	_is("an idle game gets its 30 days instead of levels", p.state == "done" and p.report.ends_with("idle.md"))
 	# A run that fails must not open the report of the one before.
 	p.start("Simulated players", ["adapter=res://example/not_there.gd"])
 	while p.state == "running":
 		await process_frame
 	_is("a broken adapter stops it before any bot plays, no report: %s" % p.state, p.state == "failed" and p.test == "Check the adapter" and p.report == "" and p.open_.disabled)
 	var lame := FileAccess.open("res://botcrowd_out/lame_adapter.gd", FileAccess.WRITE)
-	lame.store_string("extends \"res://addons/botcrowd/templates/platform/adapter.gd\"\nfunc act(_control: Vector2) -> void: pass\n")
+	lame.store_string("extends \"res://example/botcrowd_adapter.gd\"\nfunc act(_control: Vector2) -> void: pass\n")
 	lame.close()
 	p.start("Simulated players", ["adapter=res://botcrowd_out/lame_adapter.gd"])
 	while p.state == "running":
 		await process_frame
-	_is("an adapter that presses nothing stops it too: %s" % p.line.text, p.state == "failed" and p.test == "Check the adapter" and "PROBLEM" in p.says.text)
+	_is("an adapter that presses nothing stops it too: %s" % p.line.text, p.state == "failed" and p.test == "Check the adapter" and "PROBLEM      act()" in p.says.text)
 	# Stop, again and again, with nothing left behind.
 	var slowest := 0
 	var left := 0
@@ -81,10 +87,13 @@ func _initialize() -> void:
 		var begun_ := Time.get_ticks_msec()
 		while Time.get_ticks_msec() - begun_ < 250 + 200 * i:
 			await process_frame
+		var starter: int = p.pid
 		p.stop()
 		while p.state == "stopping":
 			await process_frame
 		var rows := _written()
+		var others := Panel_.family(starter).filter(_lives) if OS.get_name() == "Windows" else _ours()
+		_is("stopped while games were starting, %d left" % others.size(), others.is_empty())
 		OS.delay_msec(1200)
 		_is("stopped while games were starting, nobody plays on", _written() == rows)
 	# The plugin is turned off while bots play.
@@ -99,6 +108,12 @@ func _initialize() -> void:
 	p.queue_free()
 	print("BOTCROWD %d checks, %d wrong" % [tried, bad])
 	quit(1 if bad or tried < 10 else 0)
+
+## Where the system forgets who started a process: every test of this project that still runs.
+func _ours() -> Array:
+	var said := []
+	OS.execute("pgrep", ["-f", "botcrowd/(run|runner|realtime).gd"], said)
+	return Array(str(said[0]).split("\n", false)).map(func(x: String) -> int: return int(x)).filter(_lives)
 
 ## How much the games have written so far. A game that was forgotten goes on writing.
 func _written() -> int:

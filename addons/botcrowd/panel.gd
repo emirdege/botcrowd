@@ -76,6 +76,13 @@ func start(name_: String, options: Array = [], checked := false) -> String:
 		says.text = "This test needs %s: a script that tells the bots how your game is played. Choose a template on the right, or ask Claude: \"Playtest my game with botcrowd\"." % ADAPTER
 		_show()
 		return "no adapter"
+	if TESTS[name_][0] == "run.gd":      # an idle game has days, not levels
+		var file := ADAPTER
+		for x: String in options:
+			if x.begins_with("adapter="):
+				file = x.trim_prefix("adapter=")
+		if FileAccess.file_exists(file) and "extends BotcrowdIdleAdapter" in FileAccess.get_file_as_string(file):
+			name_ = "30 days of an idle game"
 	var dir := ProjectSettings.globalize_path(OUT)
 	DirAccess.make_dir_recursive_absolute(dir)
 	var hide := FileAccess.open(dir.path_join(".gdignore"), FileAccess.WRITE)
