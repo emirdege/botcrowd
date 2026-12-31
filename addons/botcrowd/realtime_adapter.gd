@@ -20,7 +20,9 @@ func sense() -> Variant: return null
 ## Without this, slow reactions make bots oversteer in games where the controls build up speed or turning.
 func predict(seen: Variant, _controls: Array, _delta: float) -> Variant: return seen
 ## Best control (-1..1 on both axes) for what was seen. No need to add mistakes; the bot does.
-## Keep the distance from danger that a careful person keeps. A plan that passes a wall by one pixel is lost by every shaky hand.
+## Keep the distance from danger that a careful person keeps, and multiply it with p.care: 40.0 * p.care, in pixels, seconds or
+## whatever fits. That number is your guess, and a wrong one can hide a hard level. run.gd therefore also tries a fifth of it, 5 and
+## 25 times as much, and takes what works best. If there is no room for that much, aim for the middle of what is free.
 func decide(_seen: Variant, _p: Dictionary) -> Vector2: return Vector2.ZERO
 ## What if I hold this control for hold seconds and then carry on as planned? Share of the next seconds survived, 0..1.
 ## Return 1.0 if the game cannot be imagined ahead; bots then simply follow decide().

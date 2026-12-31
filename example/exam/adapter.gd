@@ -40,7 +40,7 @@ func decide(seen: Variant, p: Dictionary) -> Vector2:
 		return super(seen, p)
 	for w: Array in walls():
 		if w[0] + Flight.WALL > seen.x:
-			var room := maxf(0.0, w[2] * 0.5 - Flight.RADIUS - float(o.margin))
+			var room := maxf(0.0, w[2] * 0.5 - Flight.RADIUS - float(o.margin) * p.care)
 			var target := clampf(seen.y, w[1] - room, w[1] + room)
 			return Vector2(0, clampf((seen.y + seen.vy * 0.15 - target) / 30.0, -1.0, 1.0))
 	return super(seen, p)

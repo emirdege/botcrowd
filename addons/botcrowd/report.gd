@@ -10,8 +10,12 @@ const Personas := preload("personas.gd")
 const BINS := 20
 
 static func write(dir: String, run: Dictionary) -> String:
-	var everybody := _read(dir)
-	var rows := everybody.filter(func(r: Dictionary) -> bool: return not r.persona in Personas.PROBES)
+	var climbers := _read(dir)
+	var everybody := climbers.filter(func(r: Dictionary) -> bool: return not r.has("octave"))
+	climbers = climbers.filter(func(r: Dictionary) -> bool: return r.has("octave"))
+	var is_shaky := func(r: Dictionary) -> bool: return r.persona == "shaky"
+	var shaky := everybody.filter(is_shaky)
+	var rows := everybody.filter(func(r: Dictionary) -> bool: return not is_shaky.call(r))
 	if rows.is_empty():
 		return ""
 	var realtime: bool = rows[0].has("attempt")
@@ -60,7 +64,7 @@ static func write(dir: String, run: Dictionary) -> String:
 		if bad:
 			var one: Dictionary = problems.get_or_add("%s: %s" % [_title(t), bad], {"kind": "stuck" if "stuck" in bad or "frozen" in bad else "script_error" if "script error" in bad else "issue", "level": l + 1, "times": 0})
 			one.times += 1
-	var old := _read(run.before) if run.get("before", "") != "" else []
+	var old := _read(run.before).filter(func(r: Dictionary) -> bool: return not r.has("octave")) if run.get("before", "") != "" else []
 	personas.sort_custom(func(a: String, b: String) -> bool: return _rank(a) < _rank(b))
 	var list: Array = levels.values()
 	for t: Dictionary in list:
@@ -73,13 +77,14 @@ static func write(dir: String, run: Dictionary) -> String:
 	var journey: bool = run.get("mode", "") == "journey"
 	var knobs := Advice.read_knobs(dir)
 	var broken: Array = list.filter(func(t: Dictionary) -> bool: return t.share == 0.0 and not journey).map(func(t: Dictionary) -> int: return t.level)
+	var asked := Advice.demands(climbers)
 	for t: Dictionary in list:
 		if t.level in broken:
 			var people: int = t.players.values().reduce(func(a: int, b: Dictionary) -> int: return a + b.size(), 0)
 			var one := Advice._say("nobody_finishes", t.level, "Nobody finished %s." % _title(t), "everybody", "0 of %d players" % people, knobs, true, run.get("adapter", ""), "some players finish it")
-			one.text += " Play it yourself: the level may be broken, or the bots may be."
+			one.text += " Play it yourself: the level may be broken, or the bots may be." if not Advice.passable(asked, t.level) else " It can be passed, but only with much steadier or quicker hands than those of the usual players. If this is so on many levels, look at decide() first."
 			facts.append(one)
-	facts.append_array(Advice.findings(rows, everybody, realtime, journey, knobs, func(l: int) -> String: return _title(levels[l]), broken, run.get("adapter", "")))
+	facts.append_array(Advice.findings(rows, shaky, climbers, realtime, journey, knobs, func(l: int) -> String: return _title(levels[l]), broken, run.get("adapter", "")))
 	# Losses are part of a game. Where and why they happen is only worth reading if there are many, by several people.
 	var hard: Array = facts.map(func(f: Dictionary) -> int: return f.level)
 	for t: Dictionary in list:
@@ -125,6 +130,8 @@ static func write(dir: String, run: Dictionary) -> String:
 	var head := "%d attempts, %.1f hours of play, done in %.1f minutes with %d games at once" % [attempts, played / 3600.0, run.minutes, run.workers]
 
 	var nothing := "Nothing stands out. That is not proof that all is well: levels are compared with their neighbours%s."
+	if realtime and climbers and not climbers.any(func(r: Dictionary) -> bool: return r.care):
+		nothing += " The adapter keeps one fixed distance from danger, and that can hide a hard level. Multiply it with p.care in decide(), then others are tried as well."
 	nothing = nothing % (", and a jump at the last level is never reported" if run.get("mode", "") != "journey" else "")
 	var md := "# Botcrowd summary\n%s\n\nSimulated players, not real ones. Compare levels with each other; do not read the numbers as real player percentages.\n\n" % head
 	md += "## Worth a look\n" + ("- " + "\n- ".join(facts.map(_text)) if facts else nothing) + "\n\n"
