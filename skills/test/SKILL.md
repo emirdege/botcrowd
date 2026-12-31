@@ -145,6 +145,14 @@ godot --headless --path GAME --script res://addons/botcrowd/try.gd -- adapter=re
 
 It tries the values and checks the best one with other players. Show the person both numbers and ask before you change the game. If it says that the cause is unclear, say so too, and look at the level yourself. Ask first whether the level is meant to stand out: a boss may be hard.
 
+**If the player chooses something** (a hero, a tower, a road, an upgrade that rules out another), ask whether the choice matters. Name it with `choices()` and `choose()` in the adapter, then:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/choice.gd -- adapter=res://botcrowd_adapter.gd
+```
+
+The same players take each option. It says when the options play the same, or when one is never worse than another. It only compares difficulty, and the reward if the adapter tells it (`reward` in `outcome()`, or in what `commit()` returns). So before you call an option useless, look in the code for what else it gives. When it says that every player had exactly the same game, look at `choose()` first.
+
 **If they have numbers of real players** for each level (people who started, people who finished, lost tries), save them as a CSV and run `calibrate.gd` with `data=`. Its first lines explain the table. It says how well the bots' order of difficulty agrees with real people and where it does not. Ask for sums only, never for names or device numbers. Pass on its warnings about few levels and few people. Use the `scale=` it suggests only if it says that this holds on other levels too, and say that the bots were fitted.
 
 ## 6. Report

@@ -3,12 +3,13 @@ extends SceneTree
 ## each and a healthy twin of every one, runs the tools and counts. The rules are in README.md beside this file.
 ## godot --headless --path . --script res://example/exam/exam.gd                 the short exam, for every change
 ##   full=yes      27 games for each mistake: 3 severities x 3 places x 3 seeds. Some minutes
-##   set=test      the games that are kept for the end. Default: tune, the ones to work with. test was opened for 0.3.0, second after it
+##   set=test      the games that are kept for the end. Default: tune, the ones to work with. test was opened for 0.3.0, second and third after it
 ##   only=jump     one kind of mistake   n=8   players of each kind on each level
 ##   repair=yes    instead: do the repairs help that try.gd finds for the 9 sudden jumps of severity 3?
 ##   again=yes     only count again, from the results that are there
 
 const Alone := preload("res://addons/botcrowd/alone.gd")
+const Choice := preload("res://addons/botcrowd/choice.gd")
 const OUT := "res://botcrowd_out/exam"
 const PHONE := "res://example/exam/phone"
 const PLACES := [1, 4, 6]       # of eight levels, the first is 0
@@ -16,13 +17,13 @@ const FLIGHT := {"impossible": "nobody_finishes", "jump": "jump", "too_easy": "t
 const BUTTONS := ["Shop", "Album", "Daily"]
 const FILES := ["count", "album", "daily"]
 const OTHER := ["script_error", "incomplete", "one_spot", "why"]
-const SAID_BY := {"nobody_finishes": ["sweep"], "jump": ["sweep"], "too_easy": ["sweep"], "pay_wall": ["journey"], "off_screen": ["phone"], "save": ["phone"]}    # only these runs can say it
+const SAID_BY := {"nobody_finishes": ["sweep"], "jump": ["sweep"], "too_easy": ["sweep"], "pay_wall": ["journey"], "off_screen": ["phone"], "save": ["phone"], "fake_choice": ["choice"]}    # only these runs can say it
 const REMARKS := ["one_spot", "why"]    # they describe losses and do not say that something is broken. Counted, but no alarm
 const NOT_YET := []      # mistakes that are not found today even when they are obvious
 ## What else may truly be said about the broken level. Any other kind of trouble named there is a wrong answer.
 const ALSO := {"impossible": ["jump"], "jump": ["nobody_finishes"], "too_easy": [], "stuck": ["nobody_finishes", "jump"], "pay_wall": ["jump", "nobody_finishes"]}
-const NO_TOOL := {"fake_choice": "a choice that changes nothing", "tap": "a touch that is swallowed"}
-const FIRST := {"tune": 1000, "test": 101000, "second": 201000}      # the first seed of each set
+const NO_TOOL := {}
+const FIRST := {"tune": 1000, "test": 101000, "second": 201000, "third": 301000}      # the first seed of each set
 
 var o := {"full": "", "set": "tune", "only": "", "n": "8", "again": "", "repair": ""}
 var bad := 0
@@ -64,7 +65,7 @@ func _initialize() -> void:
 func _cases() -> Array:
 	var out := []
 	var first: int = FIRST[o.set]
-	var faults := (FLIGHT.keys() + ["off_screen", "save"]).filter(func(f: String) -> bool: return o.only in ["", f])
+	var faults := (FLIGHT.keys() + ["fake_choice", "off_screen", "save"]).filter(func(f: String) -> bool: return o.only in ["", f])
 	for i in 27:
 		if o.full != "yes" and i != 14:    # severity 3, a place in the middle
 			continue
@@ -72,7 +73,7 @@ func _cases() -> Array:
 		var place: int = i / 3 % 3
 		for fault: String in faults:
 			out.append({"fault": fault, "severity": severity, "place": place, "game": first + i})
-		for tool_: String in ["sweep", "journey", "phone"]:
+		for tool_: String in ["sweep", "journey", "choice", "phone"]:
 			if faults.any(func(f: String) -> bool: return _tool(f) == tool_):
 				out.append({"fault": "", "severity": 0, "place": place, "game": first + i, "tool": tool_})
 	for c: Dictionary in out:
@@ -107,7 +108,7 @@ func _repairs() -> void:
 	quit(0 if good >= 8 else 1)
 
 static func _tool(fault: String) -> String:
-	return "journey" if fault == "pay_wall" else ("sweep" if FLIGHT.has(fault) else "phone")
+	return "choice" if fault == "fake_choice" else "journey" if fault == "pay_wall" else ("sweep" if FLIGHT.has(fault) else "phone")
 
 func _folder(c: Dictionary) -> String:
 	return ProjectSettings.globalize_path(OUT.path_join("n%s" % o.n if c.tool != "phone" else "phone").path_join(c.id))
@@ -129,7 +130,7 @@ func _play(cases: Array) -> void:
 			Alone.clear(out)
 		DirAccess.make_dir_recursive_absolute(out)
 		if c.tool != "phone":
-			var args := ["--headless", "--log-file", out.path_join("log.txt"), "--path", me, "--script", "res://addons/botcrowd/run.gd", "--", "adapter=res://example/exam/adapter.gd", "import=no", "workers=1", "n=" + o.n,
+			var args := ["--headless", "--log-file", out.path_join("log.txt"), "--path", me, "--script", "res://addons/botcrowd/%s.gd" % ("choice" if c.tool == "choice" else "run"), "--", "adapter=res://example/exam/adapter.gd", "import=no", "workers=1", "n=" + o.n,
 				"mode=" + c.tool, "exam=%d" % c.game, "fault=" + c.fault, "severity=%d" % c.severity, "place=%d" % PLACES[c.place], "shop=%s" % ("closed" if c.tool == "journey" else ""), "out=" + out]
 			running = _start(running, args, c.fault)
 			continue
@@ -165,6 +166,13 @@ func _wait(running: Array) -> Array:
 ## {"right": the mistake was named, with its kind and place, "wrong": [kinds that were named somewhere they are not]}
 func _found(c: Dictionary) -> Dictionary:
 	var out := {"right": false, "wrong": [], "ran": false}
+	if c.tool == "choice":
+		var said := _folder(c).path_join("choice.json")
+		out.ran = FileAccess.file_exists(said)
+		var false_: bool = out.ran and JSON.parse_string(FileAccess.get_file_as_string(said))[0].kind in ["changes_nothing", "always_best"]
+		out.right = false_ and c.fault != ""
+		out.wrong = ["fake_choice"] if false_ and c.fault == "" else []
+		return out
 	if c.tool != "phone":
 		var file := _folder(c).path_join("findings.json")
 		out.ran = FileAccess.file_exists(file)
@@ -196,9 +204,9 @@ static func _judge(c: Dictionary, list: Array, out: Dictionary) -> Dictionary:
 	return out
 
 func page(cases: Array) -> String:
-	var t: Array[String] = ["# Exam: %s games, %s players of each kind on each level" % ["short set of" if o.full != "yes" else {"tune": "tuning", "test": "test", "second": "second test"}[o.set], o.n], "",
+	var t: Array[String] = ["# Exam: %s games, %s players of each kind on each level" % ["short set of" if o.full != "yes" else {"tune": "tuning", "test": "test", "second": "second test", "third": "third test"}[o.set], o.n], "",
 		"| mistake | found | 95% interval | severity 1 / 2 / 3 | seconds for one game |", "|---|---|---|---|---|"]
-	for fault: String in FLIGHT.keys() + ["off_screen", "save"]:
+	for fault: String in FLIGHT.keys() + ["fake_choice", "off_screen", "save"]:
 		var mine := cases.filter(func(c: Dictionary) -> bool: return c.fault == fault)
 		if mine.is_empty():
 			continue
@@ -211,7 +219,7 @@ func page(cases: Array) -> String:
 		if o.only == "":
 			t.append("| %s: %s | no tool looks for this | | | |" % [fault, NO_TOOL[fault]])
 	t += ["", "| what was said | in healthy games | 95% interval | right, of all times it was said |", "|---|---|---|---|"]
-	for kind: String in FLIGHT.values() + OTHER + ["off_screen", "save"]:
+	for kind: String in FLIGHT.values() + OTHER + ["fake_choice", "off_screen", "save"]:
 		var healthy := cases.filter(func(c: Dictionary) -> bool: return c.fault == "" and c.tool in SAID_BY.get(kind, ["sweep", "journey"]))
 		if healthy.is_empty():
 			continue
@@ -249,7 +257,7 @@ func _the_games_are_what_they_say(cases: Array) -> void:
 	const Adapter := preload("res://example/exam/adapter.gd")
 	var wrong: Array[String] = []
 	for c: Dictionary in cases:
-		if c.tool == "phone":
+		if c.tool in ["phone", "choice"]:
 			continue
 		var fake := Fake.new()
 		fake.levels = Adapter.levels(c.game)
@@ -330,6 +338,7 @@ func _advice() -> void:
 	for r: Dictionary in rows:
 		r.result = "won"
 	_is("no pay wall where everybody passes", Advice.walls(rows, true).is_empty())
+	_choices()
 	var example: Object = load("res://example/botcrowd_adapter.gd").new()
 	var game: Node = example.start_game()
 	example.turn(1, "gap", 200.0)
@@ -342,6 +351,22 @@ func _advice() -> void:
 			"exam=1023", "fault=jump", "severity=3", "place=4", "level=5", "out=" + out])
 		var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out.path_join("try.json")))
 		_is("try.gd with %s: %s" % [adapter, r], r.helped == (adapter == "adapter") and r.tries.is_empty() == (adapter != "adapter"))
+
+## Two options, three levels, 16 players. hard: losses on each level with each option.
+func _choices() -> void:
+	var rows := func(hard: Array, reward: float) -> Array:
+		var all := []
+		for l in hard.size():
+			for i in 16:
+				for again in int(hard[l]) + (i % 2):
+					all.append({"persona": "novice", "player": i, "level": l, "attempt": again + 1, "result": "lost", "scares": 0})
+				all.append({"persona": "novice", "player": i, "level": l, "attempt": 9, "result": "won", "scares": 0}.merged({"reward": reward + 0.1 * (i % 2)} if reward else {}))
+		return all
+	var kind := func(a: Array, b: Array, pay_a := 0.0, pay_b := 0.0) -> String: return Choice.verdict({"a": rows.call(a, pay_a), "b": rows.call(b, pay_b)}, true).kind
+	for test: Array in [["the same game twice", kind.call([1, 1, 1], [1, 1, 1]), "changes_nothing"], ["one is easier everywhere", kind.call([1, 1, 1], [2, 2, 2]), "always_best"],
+			["one is easier here, the other there", kind.call([1, 2, 1], [2, 1, 1]), "matters"], ["the harder one pays more", kind.call([1, 1, 1], [2, 2, 2], 1.0, 3.0), "matters"],
+			["the harder one pays less", kind.call([1, 1, 1], [2, 2, 2], 3.0, 1.0), "always_best"]]:
+		_is("a choice, %s: %s" % [test[0], test[1]], test[1] == test[2])
 
 func _copy(from: String, to: String) -> void:
 	DirAccess.make_dir_recursive_absolute(to)

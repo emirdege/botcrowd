@@ -37,3 +37,10 @@ func economy() -> BotcrowdEconomy: return null
 func knobs(_level: int) -> Array: return []
 ## Sets one of them for this run only, never in the project's files. Called before the first level, and has to last for all players.
 func turn(_level: int, _id: String, _value: float) -> void: pass
+
+# ---- only if choice.gd should find out whether a choice matters ----
+## What the player chooses before or during the levels: [{"id": "hero", "what": "the hero", "options": ["knight", "archer"]}].
+## Only real choices. A better sword that comes after a worse one is no choice, it is an upgrade.
+func choices() -> Array: return []
+## Every player takes this option from now on, in this run only. Called before the first level, and has to last for all players.
+func choose(_id: String, _option: String) -> void: pass

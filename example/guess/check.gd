@@ -94,6 +94,20 @@ func _counting() -> void:
 	_is("an adapter may call something octave too", not Advice.measured({"persona": "novice", "result": "won", "octave": 4}))
 	_is("a level beside one that is far too easy is no jump", not "jump 1" in kinds.call([4.0, 5.0, 4.0, 4.0]) and not "jump 3" in kinds.call([4.0, 5.0, 4.0, 4.0]))
 	_is("a level that forgives half as much is one", "jump 2" in kinds.call([4.0, 3.0, 4.0]))
+	# The other way round: a level that forgives twice as much. And beside a level that is far too hard, none is too easy.
+	_is("a level that forgives twice as much is too easy", "too_easy 2" in kinds.call([4.0, 5.0, 4.0]))
+	_is("beside a level that is far too hard, none is too easy: %s" % [kinds.call([4.0, 4.0, 2.5, 4.0, 4.0])], not kinds.call([4.0, 4.0, 2.5, 4.0, 4.0]).any(func(k: String) -> bool: return k.begins_with("too_easy")))
+	_is("where it gets easier and stays so, nothing is too easy", not kinds.call([3.0, 4.0, 4.0]).any(func(k: String) -> bool: return k.begins_with("too_easy")))
+	# After the first few climbers the others only go where something may be wrong, and start between the level and those beside it.
+	var few: Array = climbers.call([4.0, 4.0, 4.0, 3.0, 4.0, 4.0, 4.0])
+	var people := []
+	for l in 7:
+		for i in 12:
+			people.append({"persona": "novice", "player": i, "level": l, "attempt": 1, "result": "won"})
+	var where: Dictionary = Advice.doubtful(people + few)
+	_is("more climbers go to the level that stands out and those beside it: %s" % [where], where.keys() == ["hands"] and where.hands.has(3) and where.hands.has(2) and where.hands.has(4) and not where.hands.has(0) and not where.hands.has(6))
+	_is("they start between the level and those beside it", where.get("hands", {}).get(3, 0.0) > 3.0 and where.get("hands", {}).get(3, 9.0) < 4.0)
+	_is("nobody is sent into a game without a doubt", Advice.doubtful(people + climbers.call([4.0, 4.0, 4.0, 4.0])).is_empty())
 	_tools()
 
 ## The same seed measures the same with one worker and with three, and try.gd can work with what climbers measure.

@@ -143,6 +143,14 @@ func _levels() -> bool:
 	level = clampi(level, 0, n - 1)
 	return true
 
+## Whether choose() reaches the game only choice.gd can see: it plays with each option.
+func _choices() -> void:
+	for c: Variant in a.choices():
+		if not (c is Dictionary and c.has_all(["id", "options"]) and c.options is Array and c.options.size() > 1 and c.options.all(func(x: Variant) -> bool: return x is String)):
+			_problem("choices()", "every entry needs an id and at least two options with names: %s" % c)
+			return
+		_ok("choice %s: %s. Try it with choice.gd" % [c.id, ", ".join(c.options)])
+
 func _knobs() -> void:
 	var list: Array = a.knobs(level)
 	if list.is_empty():
@@ -204,6 +212,7 @@ func _planned() -> void:
 	if one.sure_but_lost != "":
 		_problem("judge()", "said 1.0, so the plan should win, but commit() lost: %s. The two follow different rules" % one.sure_but_lost)
 	_knobs()
+	_choices()
 
 func _plans(moves: int, n: int) -> Array:
 	var rng := _rng(7)
@@ -399,6 +408,7 @@ func _realtime() -> void:
 		return
 	await _to_the_end(p)
 	_knobs()
+	_choices()
 
 ## The way a careful player would steer: the plan, or a way around what is coming.
 func _plan(p: Dictionary) -> Vector2:

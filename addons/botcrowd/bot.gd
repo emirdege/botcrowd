@@ -77,6 +77,8 @@ func play_level(level: int, max_losses: int) -> Dictionary:
 			out["issues"].append(r["issue"])
 		if r["won"]:
 			out["won"] = true
+			if r.has("reward"):
+				out["reward"] = r["reward"]
 			return out
 		out["losses"] += 1
 		if made == 0:

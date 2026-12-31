@@ -20,6 +20,7 @@ const BROKEN := {
 	"steering never ends": ["platform", "state()", "func state() -> String:\n\treturn \"playing\""],
 	"ends in waiting": ["platform", "state()", "func state() -> String:\n\treturn \"wait\" if super() == \"won\" or super() == \"lost\" else super()"],
 	"turn does nothing": ["match3", "turn()", "func turn(_level: int, _id: String, _value: float) -> void: pass"],
+	"choice of one": ["platform", "choices()", "func choices() -> Array:\n\treturn [{\"id\": \"hero\", \"options\": [\"knight\"]}]"],
 	"never starts": ["platform", "launch()", "func state() -> String:\n\treturn \"ready\""],
 	"nothing is bought": ["idle", "buy()", "func buy(_id: String) -> bool:\n\treturn true"],
 	"time stands still": ["idle", "pass_time() or tap()", "func pass_time(_seconds: float, _watching: bool) -> void: pass\nfunc tap() -> void: pass"],

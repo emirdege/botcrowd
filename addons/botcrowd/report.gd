@@ -133,7 +133,7 @@ static func write(dir: String, run: Dictionary) -> String:
 	for k: String in problems:
 		trouble.append(_finding(problems[k].kind, problems[k].level, "%s (%d times)" % [k, problems[k].times]))
 	if run.get("unfinished", 0) > 0:
-		trouble.append(_finding("incomplete", 0, "%d of %d workers %s, so results are incomplete." % [run.unfinished, run.workers, "ran out of time" if run.late else "stopped early (see worker_*.log)"]))
+		trouble.append(_finding("incomplete", 0, "%d of %d workers %s, so results are incomplete." % [run.unfinished, run.get("games", run.workers), "ran out of time" if run.late else "stopped early (see worker_*.log)"]))
 	_save(dir.path_join("findings.json"), JSON.stringify(everything + trouble, "\t"))
 	var head := "%d attempts, %.1f hours of play, done in %.1f minutes with %d games at once" % [attempts, played / 3600.0, run.minutes, run.workers]
 
