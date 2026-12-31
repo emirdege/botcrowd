@@ -76,6 +76,8 @@ func _process(_delta: float) -> bool:
 	return false
 
 func _start() -> void:
+	if DisplayServer.get_name() == "headless":
+		Alone.full_size(root)
 	change_scene_to_file(o.scene)
 	for i in 60:
 		await process_frame
