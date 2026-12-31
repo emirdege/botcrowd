@@ -62,8 +62,8 @@ One block for each kind of game: the question that decides the most, what the fi
 - **Ask:** which three activities does the player do with their own hands?
 - **First minute:** one full circle in small: make, serve, get paid.
 - **Back:** things that got ready, a day with an end.
-- **Earns with:** decorations, one purchase for the next place.
-- **Trap:** menus instead of work. If it is about a bakery, let them knead.
+- **Earns with:** decorations, one purchase for the next place, ads only when asked for. Limits, losing and full-screen ads do not fit a cozy one.
+- **Trap:** menus instead of work, or a known puzzle in its place. If it is about a bakery, let them knead. Customers without faces.
 - **Read:** [reasons to return](simulation/reasons-to-return/game-day.md)
 - **Bots:** money after each day for good and bad players. Can one get stuck without money?
 

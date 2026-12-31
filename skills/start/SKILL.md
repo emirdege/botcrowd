@@ -52,19 +52,30 @@ Repair each PROBLEM. Read the week of the four players like a designer: what doe
 
 The ten seconds that repeat, in this theme, with models of the right size and colours: their own if they have some, else made in Blender (`blender --background --python`) or drawn in Godot. This is where your work goes, because everything around it is there already (step 5).
 
+- **The hands do what the person said.** Write down the verbs of the wish and of the real work: repairing a radio is unscrewing, dusting, finding the dead part, tuning. Those are the moves of the game. In a blind trial a repair game whose repairs were a pipe puzzle lost 0 to 3 against one where one really unscrews the back, although its plan was better. A known puzzle under another picture is the wrong answer to a wish for a place or a job.
+- **People have faces**, a name and a wish, and are drawn, not only written on a card. So has the place: it changes with what the player did.
+- **The mood decides about losing.** Strategy, cards and action need something at stake. In a cozy game nobody loses and nothing runs out: variety, small finds, care and a story carry it, and it has only ads that the player asks for.
 - **One touch, one move.** Count the touches for one decision. Two or more ("choose a card, choose a place, confirm") needs a reason.
 - **What will happen is visible** before the move, and why it went wrong afterwards: one sentence for the result screen.
-- **Something is at stake by round 3.** Round 1 cannot be lost but shows the idea, not only a harmless piece of it. From then on one new thing at a time, never four.
+- **It grows.** If the game can be lost, something is at stake by round 3. Round 1 cannot be lost but shows the idea, not only a harmless piece of it. From then on one new thing at a time, never four. After five rounds the same steps in the same order are a routine: change which are needed.
 - **At least 12 rounds that differ**, and a daily one from a seed. Rules, drawing and numbers in three files, so that bots can play the rules in seconds.
 - **It fills the phone:** the board as large as the width allows, nothing smaller than 24 of 720 units, no empty third.
 
-**Let bots play it:** a short script that plays the rules a few hundred times at random, greedy, and with each strategy the genre block names. Every round has to be winnable, no habit may win always. Change the rules and play again. Tell the person what changed because of it, in one sentence with both numbers.
+**Let bots play it.** If the rules can be played without pictures, write `rules.gd` as the first lines of `rounds.gd` say (five small functions), with the habits the genre block names. This tries seeds for each level, keeps those that can be won, get harder and are not won by habit, and writes `rounds.json`:
+
+```
+godot --headless --path GAME --script BOTCROWD/addons/botcrowd/rounds.gd -- rules=res://rules.gd rounds=30
+```
+
+For a cozy game count instead: seconds for each round, how often a step repeats, days until everything was seen. Change the rules and play again. Tell the person what changed because of it, in one sentence with both numbers.
 
 ## 5. The whole game around it
 
 Copy `parts/shell.gd` with `save_file.gd`, `interruptions.gd`, `safe_area.gd` and `pretend_store.gd` into `shell/` of the game. Its first lines say what the round has to offer. From `journey.json` it makes the first start, result, home, levels, what got ready, shop, places for ads, settings, saving and the welcome after days away. Do not write these yourself. Spend the time on what makes them belong to this game:
 
 - `look` with your colours and a font, and words of this world in `say` ("Night 4" instead of "Level 4"), all names in `journey.json` in the player's language;
+- `item_view()`: a picture of everything that can be bought. A list of brown buttons sells nothing and looks unfinished, and so do your own screens without pictures;
+- `finished()`: what somebody meets who has won the last level;
 - `home_view()`: the main character in their place, alive, and changing with the progress. It is the first picture of everybody who comes back;
 - one screen of its own through `screen()`, such as letters or an album, filled from `save.data.mine`, that makes people want the next round;
 - five or six short sounds, made in code if there is nothing else, and an answer to each touch within 0.1 s.
@@ -77,7 +88,7 @@ Play the way yourself in pictures: first start, three rounds, home, shop, an ad 
 godot --headless --path GAME --script BOTCROWD/addons/botcrowd/one_file.gd -- download=yes zip=yes
 ```
 
-One HTML file that opens with a double click, without Godot. Open it in a browser and play a round before you hand it over. For an Android phone, `/botcrowd:release` makes an APK where the Android tools are installed.
+One HTML file that opens with a double click, without Godot. Open it in a browser and play a round before you hand it over (with Playwright: phone size, touch; a message about a service worker is harmless). To try it on their own phone, serve the folder of `PLAY.html` in the home network (`python3 -m http.server 8000 --bind 0.0.0.0`, tell them that everybody in this network can open it, and stop it afterwards) and give them the address to type, or let them upload `PLAY.zip` to itch.io. For an Android phone, `/botcrowd:release` makes an APK where the Android tools are installed.
 
 ## 6. Hand it over, and go on
 

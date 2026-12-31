@@ -12,8 +12,8 @@ const Alone := preload("alone.gd")
 const Page := preload("journey_page.gd")
 const EARN := ["ads", "shop", "both", "once", "none"]
 const FIELDS := {
-	"": ["game", "genre", "language", "words", "audience", "earn", "round", "screens", "first_minutes", "opens", "back", "ads", "shop", "ask", "assume"],
-	"round": ["seconds", "win", "results"],
+	"": ["game", "genre", "language", "words", "audience", "earn", "currency", "round", "screens", "first_minutes", "opens", "back", "ads", "shop", "ask", "assume"],
+	"round": ["count", "seconds", "win", "results"],
 	"screens": ["name", "start", "for", "main", "leads_to", "picture"],
 	"first_minutes": ["at", "what", "play"],
 	"back": ["what", "hours", "from_round", "misses"],
@@ -309,6 +309,8 @@ func _judge(week: Dictionary) -> void:
 	for n: Variant in by:
 		if by[n].size() > 1:
 			_say("note", "%s open at once in round %d. One new thing at a time" % [" and ".join(PackedStringArray(by[n])), n])
+	if _round("count") > 0 and daily.rounds * _round("win", 0.7) > _round("count"):
+		_say("note", "somebody who plays every day has won all %d levels after about %d days. What is there then? More levels, a daily one, or stars worth collecting" % [_round("count"), maxi(1, floori(_round("count") / (daily.rounds * _round("win", 0.7) / 7.0)))])
 	var special: Array = opens.keys().filter(func(k: String) -> bool: return Files.num(opens, k) <= week["looks in once"].rounds)
 	if not opens.is_empty() and special.is_empty():
 		_say("note", "somebody who looks in for six minutes sees nothing new open")

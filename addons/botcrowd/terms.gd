@@ -2,6 +2,7 @@ extends SceneTree
 ## From what people say to the professional term, with a prompt or a value to start with. No network. Reads library/terms.json and craft.md.
 ## godot --headless --path GAME --script BOTCROWD/addons/botcrowd/terms.gd -- find="karakterin kenarı parlasın"
 ##   find="..."     in any language of library/terms.json, in everyday words
+##   recipes=yes    terms that belong together, for a feeling such as "make a boss feel powerful"
 ##   id=rim-light   everything about one term, with its prompt
 ##   area=camera    all terms of an area. Without options: the areas
 ##   lang=tr        language of the answer (default: en)
@@ -12,7 +13,7 @@ extends SceneTree
 const EMPTY := "a an the i my me it its is are be to of in on at and or for with when do does how make makes want like add should would can cant don t s so very more some this that there no not just get thing look looks game games bir bu su o ve ile de da mi mu gibi icin ne nasil cok daha ben benim olsun yap yapmak istiyorum ekle ekleyecegim var yok sey seyi oyun oyunda oyunum oyunumda oyunun olarak biraz hep duruyor dursun gorunuyor gorunsun hissettirmiyor hissettirsin hissettiriyor der die das ein eine ich mein meine es ist sind soll sollen wie mit und oder fur im den dem zu nicht mehr spiel el la los las un una mi es son de del en con para que como mas no quiero juego o os as um uma meu minha e sao com por que mais nao quero jogo"
 const SAME := {"ı": "i", "ğ": "g", "ü": "u", "ş": "s", "ö": "o", "ç": "c", "â": "a", "î": "i", "û": "u", "ä": "a", "ß": "ss", "á": "a", "à": "a", "ã": "a", "é": "e", "ê": "e", "í": "i", "ó": "o", "ô": "o", "õ": "o", "ú": "u", "ñ": "n", "'": " ", "’": " ", "İ": "i", "̇": ""}
 
-var o := {"find": "", "id": "", "area": "", "lang": "en", "web": "no", "show": "5"}
+var o := {"recipes": "no", "find": "", "id": "", "area": "", "lang": "en", "web": "no", "show": "5"}
 var data := {}
 var letters := RegEx.create_from_string("[\\p{L}\\p{M}\\p{N}]+")
 var empty := {}
@@ -36,6 +37,9 @@ func _initialize() -> void:
 		empty[w] = true
 	if o.id:
 		_one(o.id)
+	elif o.recipes == "yes":
+		for r: Dictionary in data.get("recipes", []):
+			print("%-22s %s: %s" % [r.id, _say(r.name), ", ".join(PackedStringArray(r.terms))])
 	elif o.area:
 		_area(o.area)
 	elif o.find:
@@ -113,12 +117,12 @@ static func _alike(a: String, b: String) -> float:
 func find(query: String, limit: int) -> Array:
 	var items: Array = []
 	var often := {}
-	for kind: String in ["terms", "vague", "craft"]:
-		for t: Dictionary in data[kind]:
+	for kind: String in ["terms", "vague", "craft", "recipes"]:
+		for t: Dictionary in data.get(kind, []):
 			var lines: Array = [[str(t.id), 2.0]]
 			for lang: String in t.name:
 				lines.append([str(t.name[lang]), 3.0 if lang == "en" else 2.2])
-			for lang: String in t.say:
+			for lang: String in t.get("say", {}):
 				for s: String in t.say[lang]:
 					lines.append([s, 1.6])
 			if t.get("meaning") is Dictionary:
@@ -208,6 +212,8 @@ func _search(query: String) -> void:
 			print("\n\"%s\" can mean several things. Ask, or look yourself:" % _say(x.item.name))
 			for q: Dictionary in x.item.ask:
 				print("   %s -> %s" % [_say(q.question), ", ".join(PackedStringArray(q.terms))])
+		elif x.kind == "recipes":
+			print("\nSeveral terms together: %s. %s\n    %s\n    -> %s" % [_say(x.item.name), _say(x.item.get("note", "")), x.item.goal, ", ".join(PackedStringArray(x.item.terms))])
 		elif x.kind == "craft":
 			print("\n%s\n    start with: %s\n    check: %s" % [x.item.name.en, x.item.start, x.item.check])
 		else:

@@ -1,6 +1,7 @@
 {
 	"game": "Teacup Sort", "genre": "puzzle", "audience": "everyone", "earn": "ads",
-	"round": {"seconds": 75, "win": 0.8, "results": 8},
+	"currency": "$",
+	"round": {"count": 40, "seconds": 75, "win": 0.8, "results": 8},
 	"screens": {
 		"game": {"start": true, "for": "sort the cups", "main": "a cup", "leads_to": ["result", "pause"]},
 		"result": {"for": "enjoy it, go on", "main": "Next", "leads_to": ["game", "home"]},

@@ -1,6 +1,7 @@
 {
 	"game": "Salt Isles", "genre": "strategy", "audience": "everyone", "earn": "shop",
-	"round": {"seconds": 420, "win": 0.55, "results": 15},
+	"currency": "$",
+	"round": {"count": 30, "seconds": 420, "win": 0.55, "results": 15},
 	"screens": {
 		"game": {"start": true, "for": "settle one island", "main": "End turn", "leads_to": ["result", "pause"]},
 		"result": {"for": "why it went so", "main": "Again", "leads_to": ["game", "home"]},

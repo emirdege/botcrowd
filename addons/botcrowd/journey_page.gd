@@ -13,6 +13,9 @@ static func _t(text: String) -> String:
 static func _name(id: String, one: Dictionary) -> String:
 	return _e(one.name) if one.has("name") else _t("screen " + id if _words.has("screen " + id) else id)
 
+static func _plain(j: Dictionary, what: String) -> String:
+	return _name(what, j.screens[what]) if j.get("screens") is Dictionary and j.screens.has(what) else what
+
 static func _e(value: Variant) -> String:
 	return str(value).xml_escape(true)
 
@@ -32,7 +35,7 @@ static func html(j: Dictionary, found: Array, week: Dictionary, money: Array) ->
 	body += "</tr>"
 	for who: String in week:
 		var w: Dictionary = week[who]
-		body += "<tr><td>%s</td><td>%d</td><td>%d</td><td>%d</td><td>%d</td><td>%.1f</td><td>%d / %d</td><td>%s</td></tr>" % [_t(who), w.visits, w.rounds, roundi(w.minutes), w.full, w.chosen, w.ready, w.visits, _e(", ".join(PackedStringArray(w.log.map(func(x: Array) -> String: return "%s (%d)" % [x[1], x[0]]))))]
+		body += "<tr><td>%s</td><td>%d</td><td>%d</td><td>%d</td><td>%d</td><td>%.1f</td><td>%d / %d</td><td>%s</td></tr>" % [_t(who), w.visits, w.rounds, roundi(w.minutes), w.full, w.chosen, w.ready, w.visits, _e(", ".join(PackedStringArray(w.log.map(func(x: Array) -> String: return "%s (%d)" % [_plain(j, x[1]), x[0]]))))]
 	body += "</table><p class=soft>%s</p></div>" % _t("These players are guesses. They show what the plan does to them, not how many people will stay.")
 	if not found.is_empty() and lang == "en":   # they are written for the one who plans, in English
 		body += "<h2>%s</h2>" % _t("What to look at")

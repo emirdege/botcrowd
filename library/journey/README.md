@@ -18,10 +18,11 @@ godot --headless --path GAME --script BOTCROWD/addons/botcrowd/journey.gd
 |---|---|
 | `game`, `genre`, `language`, `audience` | `language` is the one of the page (`tr` is built in, others through `words`: `{"Screens": "Pantallas"}`). `audience`: `kids` or `everyone` |
 | `earn` | `ads`, `shop`, `both`, `once` (one purchase opens everything) or `none` |
-| `round` | `seconds` of a level or match, `win` as a share from 0 to 1, `results`: seconds on the screen after it |
+| `currency` | The sign beside prices in the trial version |
+| `round` | `count` of levels (0: endless), `seconds` of a level or match, `win` as a share from 0 to 1, `results`: seconds on the screen after it |
 | `screens` | By a short id. `name` is what the player reads, `start`, `for` (why the player is here), `main` (the one large button), `leads_to`. Call the playing screen `game` |
 | `first_minutes` | `at` in seconds, `what`. `play: true` where the player acts for the first time |
-| `opens` | New things and the round in which each appears. The id of a screen, or a name in the player's language |
+| `opens` | New things and when each appears: for the id of a screen or a name from `back` the number of played rounds, for all else, such as a new rule, the number of won levels |
 | `back` | What gets ready while the player is away: `what`, `hours`, `from_round`, `misses` (`nothing` or `lost`) |
 | `ads` | `kind`: `full` (between rounds), `chosen` (tapped for a reward), `banner`. `where`: `after_win`, `after_loss`, `after_round`, `app_open`. `from_round`, `every` (seconds between two), `seconds`, `gives`, `a_day` |
 | `shop` | `id`, `price`, `kind`: `unlock`, `no_ads`, `coins`, `looks`, `random`, `season`. `about` (one sentence), `restore`, `odds`, `helps` (makes winning easier), `gives` (how many coins) |

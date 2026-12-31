@@ -16,7 +16,13 @@ extends Node
 ## Give the shell a face of its own by overriding these, or it looks like every other game:
 ##   func home_view() -> Control                      # the picture behind the home screen, or null
 ##   func screen(id: String) -> Control               # what is on a screen of your own from the journey, such as a collection
+##   func item_view(id: String) -> Control            # a picture of a thing in the shop, or null
+##   func finished() -> void                          # the last level is won. Usually home. Say what comes next, or offer it
 ##   func bought(id: String) -> void                  # something is owned now. Also called for each owned thing at the start
+## A Control over the whole screen as the root of the round takes every touch away from _unhandled_input(): use _gui_input()
+## there, or mouse_filter IGNORE. "opens" counts played rounds for screens and things that come back, and won levels for all
+## else, such as a new rule. `ask` from the journey is not built, because notifications and ratings need addons.
+## For tests call forget(): the save lies in three files, and deleting one of them only brings the backup.
 ## `save.data.mine` belongs to the game, for example for the collection. Before a release replace `store`, see pretend_store.gd.
 
 const Save := preload("save_file.gd")
@@ -63,6 +69,7 @@ func _ready() -> void:
 		j = read
 	else:
 		push_error("Shell: cannot read %s. In an export, add *.json to the include filter" % plan)
+	rounds = int(_dict("round").get("count", rounds))
 	save = Save.new("user://game.json", 1, {"next": 1, "stars": {}, "coins": 0, "played": 0, "losses": 0, "seen": 0, "taken": {}, "orders": [], "owned": [], "seconds": 0.0,
 		"ad_at": -1.0e9, "day": 0, "ads_today": {}, "language": "", "sound": true, "music": true, "vibration": true, "calm": false, "mine": {}})
 	save.read()
@@ -109,8 +116,23 @@ func home_view() -> Control:
 func screen(_id: String) -> Control:
 	return null
 
+func item_view(_id: String) -> Control:
+	return null
+
+func finished() -> void:
+	if _is_open("home"):
+		_home()
+	else:
+		play(1)
+
 func bought(_id: String) -> void:
 	pass
+
+func forget() -> void:
+	for end: String in Save.ENDS:
+		DirAccess.remove_absolute(save.path + end)
+	store.forget()
+	save.read()
 
 # ---- a round ----
 
@@ -131,6 +153,9 @@ func _ended(won: bool, result: Dictionary) -> void:
 		return
 	var d := save.data
 	_last = {"won": won, "stars": int(result.get("stars", 1 if won else 0)), "coins": int(result.get("coins", 0)), "line": str(result.get("line", "")), "doubled": false, "opened": []}
+	var before := {}
+	for what: String in _dict("opens"):
+		before[what] = _count(what)
 	d.played += 1
 	d.coins += _last.coins
 	d.losses = 0 if won else d.losses + 1
@@ -140,7 +165,7 @@ func _ended(won: bool, result: Dictionary) -> void:
 	if _how.has("what"):
 		d.taken[_how.what] = _now()
 	for what: String in _dict("opens"):
-		if int(_dict("opens")[what]) == d.played:
+		if int(_dict("opens")[what]) == _count(what) and int(_dict("opens")[what]) != before[what]:
 			_last.opened.append(what)
 	_keep()
 	at = "result"
@@ -162,19 +187,23 @@ func _result() -> void:
 	for what: String in _last.opened:
 		box.add_child(_text(_t("open", 0, _name(what)), 30, "main"))
 	if _last.opened.is_empty():
-		var near := 1 << 30
+		var near := [1 << 30, ""]
 		for what: String in _dict("opens"):
-			near = mini(near, int(_dict("opens")[what]) if int(_dict("opens")[what]) > save.data.played else near)
-		for what: String in _dict("opens"):
-			if int(_dict("opens")[what]) == near:
-				box.add_child(_text(_t("soon", near - save.data.played, _name(what)), 26, "soft"))
+			var left := int(_dict("opens")[what]) - _count(what)
+			if left > 0 and left < near[0] and what != "home":
+				near = [left, what]
+		if near[1]:
+			box.add_child(_text(_t("soon", near[0], _name(near[1])), 26, "soft"))
 	var offer := _offer("after_win" if won else "after_loss")
 	if not offer.is_empty() and not _last.doubled and (won or playing.has_method("more")):
-		box.add_child(_button(_t("watch", 0, str(offer.gives)), func() -> void: _watch(offer), false))
+		box.add_child(_button(str(offer.gives) if _paid_for_no_ads() else _t("watch", 0, str(offer.gives)), func() -> void: _watch(offer), false))
 	if not won and save.data.losses >= 5:
 		box.add_child(_button(_t("easy"), func() -> void: _leave_result(func() -> void: play(_round, {"easy": true})), false))
 	if won:
-		box.add_child(_button(_t("next"), func() -> void: _leave_result(_go_on)))
+		var goes_home: bool = _is_open("home") and (_how.has("what") or rounds > 0 and _round >= rounds)
+		box.add_child(_button(_t("home" if goes_home else "next"), func() -> void: _leave_result(_go_on)))
+		if goes_home:
+			return
 	else:
 		box.add_child(_button(_t("again"), func() -> void: _leave_result(func() -> void: play(_round, _how))))
 	if _is_open("home"):
@@ -183,6 +212,8 @@ func _result() -> void:
 func _go_on() -> void:
 	if _how.has("what") and _is_open("home"):
 		_home()
+	elif rounds > 0 and _round >= rounds and not _how.has("what"):
+		finished()
 	else:
 		play(save.data.next if _how.has("what") else (_round + 1 if rounds <= 0 else mini(_round + 1, rounds)))
 
@@ -200,8 +231,10 @@ func _leave_result(then: Callable) -> void:
 	then.call()
 
 func _may_ad(a: Dictionary) -> bool:
-	var free: Array = _list("shop").filter(func(s: Dictionary) -> bool: return s.get("kind") == "no_ads").map(func(s: Dictionary) -> String: return s.id)
-	return save.data.played >= int(a.get("from_round", 0)) and save.data.seconds - save.data.ad_at >= float(a.get("every", 0)) and not free.any(func(id: String) -> bool: return id in save.data.owned)
+	return save.data.played >= int(a.get("from_round", 0)) and save.data.seconds - save.data.ad_at >= float(a.get("every", 0)) and not _paid_for_no_ads()
+
+func _paid_for_no_ads() -> bool:
+	return _list("shop").any(func(s: Dictionary) -> bool: return s.get("kind") == "no_ads" and s.id in save.data.owned)
 
 func _offer(moment: String) -> Dictionary:
 	if int(_now() / 86400.0) != save.data.day:
@@ -215,6 +248,10 @@ func _offer(moment: String) -> Dictionary:
 func _watch(a: Dictionary) -> void:
 	var what := str(a.get("gives", ""))
 	save.data.ads_today[what] = int(save.data.ads_today.get(what, 0)) + 1
+	if _paid_for_no_ads():                # the reward stays, the ad is gone
+		_wants = what
+		_on_ad("", true)
+		return
 	save.data.ad_at = save.data.seconds   # whoever chose one has paid already
 	_ad(func() -> void:
 		_wants = what
@@ -353,11 +390,16 @@ func _shop() -> void:
 			var mine: bool = s.id in save.data.owned
 			var card := PanelContainer.new()
 			var v := VBoxContainer.new()
+			var view := item_view(s.id)
+			if view:
+				view.custom_minimum_size.y = maxf(view.custom_minimum_size.y, 200 * _u)
+				view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				v.add_child(view)
 			v.add_child(_text(str(s.id), 34))
 			if s.has("about"):
 				v.add_child(_text(str(s.about), 26, "soft"))
 			var once: bool = s.get("kind") in ["unlock", "no_ads", "looks", "season"]
-			var b := _button(_t("owned") if mine else "%.2f" % float(s.get("price", 0)), func() -> void: store.buy(s.id, once), not mine)
+			var b := _button(_t("owned") if mine else "%.2f %s" % [float(s.get("price", 0)), j.get("currency", "$")], func() -> void: store.buy(s.id, once), not mine)
 			b.disabled = mine
 			v.add_child(b)
 			card.add_child(v)
@@ -381,12 +423,16 @@ func _settings() -> void:
 		for key: String in ["sound", "music", "vibration", "calm"]:
 			if key == "music" and AudioServer.get_bus_index("Music") < 0:
 				continue
-			var c := CheckButton.new()
-			c.text = _t(key)
-			c.button_pressed = save.data[key]
-			c.custom_minimum_size.y = 88 * _u
-			c.toggled.connect(func(on: bool) -> void:
-				save.data[key] = on
+			var c := _button(_t(key), Callable(), false)
+			c.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			c.name = key
+			var knob := Switch.new(Vector2(96, 52) * _u, save.data[key], _c("main"), Color(_c("ink"), 0.3), _c("card"))
+			c.add_child(knob)
+			knob.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, int(22 * _u))
+			c.pressed.connect(func() -> void:
+				save.data[key] = not save.data[key]
+				knob.on = save.data[key]
+				knob.queue_redraw()
 				_sounds()
 				_keep())
 			list.add_child(c)
@@ -503,6 +549,10 @@ func _list(key: String) -> Array:
 func _dict(key: String) -> Dictionary:
 	return j[key] if j.get(key) is Dictionary else {}
 
+func _count(what: String) -> int:
+	var by_rounds: bool = what in OURS or _dict("screens").has(what) or _list("back").any(func(b: Dictionary) -> bool: return b.get("what") == what)
+	return save.data.played if by_rounds else int(save.data.next) - 1 + int(save.data.stars.has(str(rounds)))
+
 func _is_open(id: String) -> bool:
 	return save.data.played >= int(_dict("opens").get(id, _dict("opens").get("home", 0)))
 
@@ -553,7 +603,7 @@ func _make_theme() -> void:
 	_theme.default_font_size = int(32 * _u)
 	var panel := _box(_c("card"), 32)
 	_theme.set_stylebox("panel", "PanelContainer", panel)
-	for kind: String in ["Button", "CheckButton"]:
+	for kind: String in ["Button"]:
 		for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			_theme.set_color(state, kind, _c("ink"))
 		_theme.set_color("font_disabled_color", kind, Color(_c("ink"), 0.55))
@@ -678,6 +728,22 @@ func _note(text: String) -> void:
 	get_tree().create_timer(2.5).timeout.connect(func() -> void:
 		if is_instance_valid(l):
 			l.queue_free())
+
+class Switch extends Control:
+	var on := false
+	var colors: Array
+	func _init(wide: Vector2, on_: bool, yes: Color, no: Color, knob: Color) -> void:
+		custom_minimum_size = wide
+		on = on_
+		colors = [no, yes, knob]
+		mouse_filter = MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var r := size.y / 2
+		var line := StyleBoxFlat.new()
+		line.bg_color = colors[int(on)]
+		line.set_corner_radius_all(int(r))
+		draw_style_box(line, Rect2(Vector2.ZERO, size))
+		draw_circle(Vector2(size.x - r if on else r, r), r * 0.76, colors[2])
 
 class Star extends Control:
 	var color := Color.WHITE

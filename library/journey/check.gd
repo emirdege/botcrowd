@@ -25,6 +25,9 @@ func _initialize() -> void:
 	_try("nothing to do in the first minutes", _with(shop, "first_minutes", [{"at": 0, "what": "A film"}]), ["for the first time?"])
 	_try("a rating before the first round", _with(ads, "ask/0/round", 0), ["\"rating\" is asked before"])
 
+	_rounds()
+	_find("ein Boss soll mächtig wirken", "low-angle")
+	_find("पात्र पृष्ठभूमि से अलग दिखे", "rim light")
 	_find("make it more professional", "?")
 	_find("karakterin kenarı parlasın", "rim")
 	_find("the punch has no force", "hit stop")
@@ -66,6 +69,37 @@ func _try(what: String, journey: Dictionary, wanted: Array) -> void:
 	if not ok:
 		failed += 1
 		print("WRONG %s: wanted %s\n%s" % [what, wanted, ran[1]])
+
+## Walk to the end of a line with holes: jumping over them costs strength, so not every habit gets there.
+const RULES := """extends RefCounted
+func begin(round, luck):
+	var r = RandomNumberGenerator.new()
+	r.seed = luck
+	var line = []
+	for i in 6 + round: line.append(r.randi() % 3 == 0)
+	line[0] = false
+	return {"line": line, "at": 0, "strength": 5 + round / 3, "over": 0}
+func moves(_s): return [1, 2]
+func play(s, m):
+	s.at += m
+	s.strength -= 1 if m == 1 else 2 - s.at % 2
+	if s.at < s.line.size() and s.line[s.at] or s.strength < 0: s.over = -1
+	elif s.at >= s.line.size() - 1: s.over = 1
+func ended(s): return s.over
+func worth(s): return s.at + s.strength
+func habits(): return {"always one": func(_s, _m): return 1}
+"""
+
+func _rounds() -> void:
+	done += 1
+	var file := FileAccess.open(DIR + "/rules.gd", FileAccess.WRITE)
+	file.store_string(RULES)
+	file.close()
+	var ran := _run("rounds.gd", ["rules=" + DIR + "/rules.gd", "rounds=5", "seeds=20", "out=" + DIR + "/rounds.json"])
+	var made: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/rounds.json"))
+	if ran[0] != 0 or "SCRIPT ERROR" in ran[1] or not made is Dictionary or made.size() != 5:
+		failed += 1
+		print("WRONG choosing levels\n", ran[1])
 
 func _find(words: String, first: String) -> void:
 	done += 1
