@@ -66,7 +66,17 @@ Saves go to a separate folder on their own (checked on Linux; on Windows and mac
 
 ## 3. Write `botcrowd_adapter.gd` in the game's root
 
-Write the first line exactly as shown; the launcher reads it to pick the mode.
+`addons/botcrowd/templates/` has three small games with an adapter each: `match3` (one move after another: also cards, merge, tiles), `platform` (Godot's own physics) and `idle` (goes on while nobody plays). Copy the closest `adapter.gd` and change the lines marked "YOURS". Write the first line exactly as shown; the launcher reads it to pick the mode.
+
+**Before any bot plays**, run this until it finds nothing. Repair the first problem and run it again:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/check_adapter.gd -- adapter=res://botcrowd_adapter.gd
+```
+
+"not checked" is not "fine": look at that function yourself.
+
+**An idle, clicker or tycoon game:** `extends BotcrowdIdleAdapter`, then run `idle.gd` instead of `run.gd` and read `botcrowd_out/idle/idle.md`. It shows how long nothing new comes and how far paying players are ahead. It says nothing about who stays or what the game earns.
 
 **Steering all the time** (runner, shooter, platformer, flying): `extends BotcrowdRealtimeAdapter`. Read `addons/botcrowd/realtime_adapter.gd` for the functions and `example/botcrowd_adapter.gd` for a pattern. The real scene runs and the bots send ordinary input events.
 

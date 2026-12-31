@@ -30,6 +30,7 @@ func play_level(level: int, max_losses: int) -> Dictionary:
 	var plan: Array[int] = []
 	var limit := max_losses if max_losses > 0 else maxi(1, int(round(p["patience"] * rng.randf_range(0.5, 1.5))))
 	var hint_at: int = p["hint_after"]
+	var made := 0      # moves in a game that is played one move at a time
 	while true:
 		var wait := a.blocked_for()
 		if wait > 0.0 and wallet and wallet.want("lives", 1.0):
@@ -56,6 +57,16 @@ func play_level(level: int, max_losses: int) -> Dictionary:
 			hint_at = out["losses"] + 1
 		plan = _think(plan, out)
 		var r := a.commit(plan)
+		if r.get("going", false):      # one move of many: neither won nor lost, so think again about the new position
+			out["seconds"] += r["seconds"]
+			a.pass_time(r["seconds"])
+			failed.clear()
+			plan = []
+			made += 1
+			if made < 2000:
+				continue
+			out["issues"].append("no end after 2000 moves")
+			return out
 		if out["tries"].size() < 40:
 			out["tries"].append({"sure": snappedf(clampf(sure, 0.0, 1.0), 0.01), "won": r["won"], "reason": r["reason"], "hint": out["hints"]})
 		out["seconds"] += r["seconds"]
@@ -66,7 +77,11 @@ func play_level(level: int, max_losses: int) -> Dictionary:
 			out["won"] = true
 			return out
 		out["losses"] += 1
-		failed[_key(plan)] = true
+		if made == 0:
+			failed[_key(plan)] = true
+		else:
+			plan = []      # another round, another position: the old move means nothing there
+			failed.clear()
 		out["reasons"][r["reason"]] = out["reasons"].get(r["reason"], 0) + 1
 		if out["losses"] >= limit:
 			out["quit"] = "too_many_losses"
