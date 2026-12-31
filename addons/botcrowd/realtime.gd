@@ -108,7 +108,7 @@ func _list_jobs() -> void:
 					players = range(mini(few, all)) if more.is_empty() else (range(few, few + mini(int(o.n), maxi(5, all - few))) if more[persona].has(level) else [])
 				for i: int in players:
 					if k % int(o.workers) == int(o.worker):
-						jobs.append({"level": level, "persona": persona, "player": i} if more.is_empty() else {"level": level, "persona": persona, "player": i, "start": more[persona][level]})
+						jobs.append({"level": level, "persona": persona, "player": i} if more.is_empty() else {"level": level, "persona": persona, "player": i, "start": more[persona][level] + BotcrowdPersonas.spread(i - players[0], players.size())})
 					k += 1
 	if last <= int(o.from):
 		printerr("BOTCROWD no levels to play: level_count() is %d, from=%s to=%s" % [a.level_count(), o.from, o.to])
@@ -205,7 +205,7 @@ func _process(delta: float) -> bool:
 ## Climbers: see personas.gd. The next attempt. All distances get the same luck.
 func _climb_on() -> void:
 	if not job.has("octave"):
-		job.merge({"octave": clampf(job.get("start", 4.0), 0.0, BotcrowdPersonas.CLIMBERS[job.persona].octaves), "step": 1.0 if job.has("start") else 2.0, "round": 0,
+		job.merge({"octave": clampf(job.get("start", 4.0), 0.0, BotcrowdPersonas.CLIMBERS[job.persona].octaves), "step": BotcrowdPersonas.STEP if job.has("start") else 2.0, "round": 0,
 			"rounds": BotcrowdPersonas.MORE_CLIMBS if job.has("start") else BotcrowdPersonas.FIRST_CLIMBS if int(o.climbers) > 0 else BotcrowdPersonas.CLIMBS, "arms": BotcrowdPersonas.CARES.duplicate(), "arm": 0, "up": 0, "seen": [], "wins": {}, "fails": {}, "care": false, "frozen": 0, "clock": 0.0})
 	p = BotcrowdPersonas.climber(job.persona, job.octave, job.arms[job.arm])
 	rng.seed = hash("%s/%s/%d/%d/%d" % [o.seed, job.persona, job.player, job.level, job.round])
