@@ -16,6 +16,7 @@ const Report := preload("report.gd")
 const Personas := preload("personas.gd")
 const Alone := preload("alone.gd")
 var o := {"data": "", "results": "", "fit": "", "factors": "0.5,0.7,1,1.4,2", "out": "res://botcrowd_out/calibration", "adapter": "res://botcrowd_adapter.gd", "n": "20", "seed": "1"}
+var stuck := 0
 
 func _initialize() -> void:
 	quit(_run())
@@ -25,6 +26,10 @@ func _run() -> int:
 		var kv := arg.split("=", true, 1)
 		if kv.size() == 2:
 			o[kv[0]] = kv[1]
+	if not FileAccess.file_exists(o.adapter):
+		if o.adapter != "res://botcrowd_adapter.gd" or not FileAccess.file_exists("res://example/botcrowd_adapter.gd"):
+			return _wrong("no adapter at %s. See skills/test/SKILL.md" % o.adapter)
+		o.adapter = "res://example/botcrowd_adapter.gd"   # this repo itself
 	if o.data == "" or not FileAccess.file_exists(o.data):
 		return _wrong("no table. Give data=res://levels.csv with the columns level, started, finished, losses")
 	var table := Calibration.read(FileAccess.get_file_as_string(o.data))
@@ -47,7 +52,7 @@ func _run() -> int:
 				factors.append(float(f))
 	var tries := {}
 	if o.results != "":
-		tries[1.0] = Calibration.bots(Report._read(ProjectSettings.globalize_path(o.results)))
+		tries[1.0] = _bots(o.results)
 	else:
 		var said := Alone.import(ProjectSettings.globalize_path("res://"))
 		if said:
@@ -56,6 +61,8 @@ func _run() -> int:
 			tries[f] = _play(f)
 	if tries.values().any(func(t: Dictionary) -> bool: return t.is_empty()):
 		return _wrong("the bots have no results. Try run.gd first")
+	if stuck > 0:
+		table.problems.append("%d tries of the bots got stuck. Repair that first, see summary.md of the run" % stuck)
 	var text := page(table, tries, o.fit, o.get("artificial", "") == "yes")
 	var out := Alone.folder(o.out)
 	Report._save(out.path_join("calibration.md"), text)
@@ -79,13 +86,19 @@ func _play(factor: float) -> Dictionary:
 	if OS.execute(OS.get_executable_path(), args, said, true) != 0:
 		printerr("".join(said).right(2000))
 		return {}
-	return Calibration.bots(Report._read(ProjectSettings.globalize_path(out)))
+	return _bots(out)
+
+func _bots(folder: String) -> Dictionary:
+	var rows := Report._read(ProjectSettings.globalize_path(folder))
+	stuck += rows.filter(Calibration.stuck).size()
+	return Calibration.bots(rows)
 
 ## The whole answer as text.
 static func page(table: Dictionary, played: Dictionary, fit: String, artificial: bool) -> String:
 	var tries := {}
+	var strained := []
 	for f: float in played:
-		tries[f] = Calibration.expected(table.levels, played[f])
+		tries[f] = Calibration.expected(table.levels, played[f], [], strained if f == 1.0 else [])
 	var bots: Dictionary = tries[1.0]
 	var real := {}
 	for l: int in bots:
@@ -107,6 +120,8 @@ static func page(table: Dictionary, played: Dictionary, fit: String, artificial:
 	var few := levels.filter(func(l: int) -> bool: return table.levels[l].started < Calibration.FEW_PLAYERS)
 	if few:
 		t.append("- Fewer than %d people started level %s. Those numbers are mostly luck." % [Calibration.FEW_PLAYERS, ", ".join(few.map(str))])
+	if strained:
+		t.append("- On level %s more people left than the bots lose at all. People leave for other reasons too, so the numbers from there on are less certain." % ", ".join(strained.map(str)))
 	t += ["", "## Same order of difficulty?", ""]
 	var r := Calibration.spearman(a, b)
 	var range_: Array = Calibration.interval(levels.size(), func(pick: Array) -> float: return Calibration.spearman(Calibration._picked(a, pick), Calibration._picked(b, pick)))
@@ -128,7 +143,7 @@ static func page(table: Dictionary, played: Dictionary, fit: String, artificial:
 			t.append("| %d | %.0f%% | %.1f | %.0f%% | %.1f | %s |" % [levels[i], a[i] * 100.0, x[i], b[i] * 100.0, y[i], "too easy" if y[i] > x[i] else ("too hard" if y[i] < x[i] else "right")])
 	if fit != "":
 		t += ["", "## A better value for %s?" % fit, ""]
-		t += _fit(Calibration.fit(real, tries), tries, fit)
+		t += _fit(Calibration.fit(table.levels, played), tries, fit)
 	var most := 0
 	var last := 0
 	for l: int in levels:

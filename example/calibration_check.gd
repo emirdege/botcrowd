@@ -3,6 +3,7 @@ extends SceneTree
 ## This proves the tool, not that the bots are like people.
 ## godot --headless --path . --script res://example/calibration_check.gd            the short check
 ##   full=yes   they play the example game: 10, 30 and 200 players, 0, 5 and 15% of all results turned around, some minutes. ladder=12: other levels
+##   again=yes  only count again, with the games that were played before
 
 const Calibration := preload("res://addons/botcrowd/calibration.gd")
 const Calibrate := preload("res://addons/botcrowd/calibrate.gd")
@@ -26,11 +27,11 @@ func _initialize() -> void:
 	quit(1 if bad or tried < 20 else 0)   # a script error ends a function early, and that must not look like success
 
 func _table() -> void:
-	var t := Calibration.read("Level;started;finished;losses;seconds;country\r\n1;100;90;20;3000;TR\n2;100;x;20;;TR\n3;10;20;5;;TR\n1;50;40;3;;TR\n0;5;5;5;;TR\n4;5;0;0;;TR\n5;5;5;5\n\n6;\"40\";30;-1;;TR\n7;40;30;12;;TR\n")
+	var t := Calibration.read("Level;started;finished;losses;seconds;country\r\n1;100;90;20;3000;TR\n2;100;x;20;;TR\n3;10;20;5;;TR\n1;50;40;3;;TR\n0;5;5;5;;TR\n4;5;0;0;;TR\n5;5;5;5\n\n6;\"40\";30;-1;;TR\n7;40;30;12;;TR\n8;0;0;15;;TR\n")
 	_is("good lines are read", t.levels.keys() == [1, 7] and t.levels[1].seconds == 3000.0 and is_equal_approx(Calibration.rate(t.levels[7]), 30.0 / 42.0))
-	for start: String in ["line 3: finished is \"x\"", "line 4: more people finished", "line 5: level 1 is there twice", "line 6: the first level is 1", "line 7: nobody won", "line 8: 4 values instead of 6", "line 10: losses is \"-1\""]:
+	for start: String in ["line 3: finished is \"x\"", "line 4: more people finished", "line 5: level 1 is there twice", "line 6: the first level is 1", "line 7: nobody won", "line 8: 4 values instead of 6", "line 10: losses is \"-1\"", "line 12: nobody started it"]:
 		_is("said: " + start, t.problems.any(func(p: String) -> bool: return p.begins_with(start)))
-	_is("nothing else is said", t.problems.size() == 7)
+	_is("nothing else is said", t.problems.size() == 8)
 	_is("a missing column is named", "called \"losses\"" in Calibration.read("level,started,finished\n1,2,2").problems[0])
 
 func _arithmetic() -> void:
@@ -44,15 +45,19 @@ func _arithmetic() -> void:
 	var half_go := Calibration.expected({1: {"started": 100, "finished": 50}, 2: {"started": 50, "finished": 50}}, played)
 	_is("if nobody leaves, equal levels look equal", is_equal_approx(all_stay[1], all_stay[2]))
 	_is("if weak players leave, the next level looks easier", half_go[2] > all_stay[2] + 0.05)
+	var strained := []
+	Calibration.expected({1: {"started": 100, "finished": 10}}, {1: {"good": [90, 100]}}, [], strained)
+	_is("more people left than the bots lose: said", strained == [1])
+	var three := {1: {"weak": [20, 100], "good": [80, 100]}, 2: {"weak": [20, 100], "good": [80, 100]}, 3: {"weak": [20, 100], "good": [80, 100]}}
+	var gap := Calibration.expected({1: {"started": 100, "finished": 100}, 3: {"started": 50, "finished": 50}}, three)
+	_is("a missing level costs players too", gap.keys() == [1, 3] and gap[3] > all_stay[2] + 0.05)
+	_is("a level that is left out says nothing", Calibration.expected({1: {"started": 100, "finished": 100}, 2: {"started": 100, "finished": 60}, 3: {"started": 60, "finished": 60}}, three, [2]) == Calibration.expected({1: {"started": 100, "finished": 100}, 2: {"started": 100, "finished": 99}, 3: {"started": 60, "finished": 60}}, three, [2]))
+	_is("a frozen game is not a loss", Calibration.bots([{"level": 0, "persona": "novice", "attempt": 1, "result": "won"}, {"level": 0, "persona": "novice", "attempt": 1, "result": "frozen in ready"}]) == {1: {"novice": [1, 1]}})
+	var few := crowd(_pool(_formula(2.0, 60, 900).filter(func(r: Dictionary) -> bool: return r.level < 9)), 200, 0.0, false, 1)
+	_is("nine levels give no new value", Calibration.fit(few, {1.0: Calibration.bots(_formula(1.0, 60, 1)), 2.0: Calibration.bots(_formula(2.0, 60, 1))}).take == 1.0)
 	_is("an unknown setting is refused", Personas.wrong_option(Personas.REALTIME, "eror:1.2") != "" and Personas.wrong_option(Personas.REALTIME, "error:1.2") == "")
 	_is("scale changes each kind by its own value", is_equal_approx(Personas.tuned(Personas.REALTIME, "expert", "", "error:2").error, 0.14))
 	_is("an adapter of an adapter is recognised", Alone.realtime("res://example/ladder_adapter.gd"))
-	var one := {}
-	var other := {}
-	for l in 9:
-		one[l] = 0.5
-		other[l] = 0.6
-	_is("nine levels give no new value", Calibration.fit(other, {1.0: one, 2.0: other}).take == 1.0)
 
 ## The players come from a formula here, which takes no time: the chance to win falls with the level and with the factor.
 func _short() -> void:
@@ -65,9 +70,9 @@ func _short() -> void:
 		for f: float in [0.5, 1.0, 2.0]:   # one step (0.7, 1.4) is often too small to be told from chance: see full=yes
 			var right := 0
 			for i in 9:
-				var take: float = _found(crowd(pools[f], 200, 0.0, leaving, i), bots, i).take
+				var take: float = Calibration.fit(crowd(pools[f], 200, 0.0, leaving, i), bots, i).take
 				right += int(take == 1.0) if f == 1.0 else int(take != 1.0 and _steps(take, f) <= 1)
-			_is("%s, hidden factor %s: the advice is right in %d of 9" % ["leaving" if leaving else "staying", f, right], right >= 8)
+			_is("artificial players, %s, hidden factor %s: the advice is right in %d of 9" % ["leaving" if leaving else "staying", f, right], right >= 8)
 	var table := {"levels": crowd(pools[2.0], 20, 0.0, true, 1), "problems": []}
 	var text := Calibrate.page(table, bots, "error", true)
 	_is("artificial players are called that", "The table is artificial" in text and not "real players" in text)
@@ -96,7 +101,8 @@ func _full() -> void:
 			ladder = int(arg.trim_prefix("ladder="))
 	var rows := {}
 	var pools := {}
-	_play(FACTORS.map(func(f: float) -> Array: return [ladder, f, 1, 60]) + FACTORS.map(func(f: float) -> Array: return [ladder, f, 900, 60]))
+	if not "again=yes" in OS.get_cmdline_user_args():
+		_play(FACTORS.map(func(f: float) -> Array: return [ladder, f, 1, 60]) + FACTORS.map(func(f: float) -> Array: return [ladder, f, 900, 60]))
 	for f in FACTORS:
 		rows[f] = _rows(ladder, f, 1)
 		pools[f] = _pool(_rows(ladder, f, 900))
@@ -110,9 +116,15 @@ func _full() -> void:
 					for f in FACTORS:
 						var got := [0, 0, 0, 0]
 						for i in 5:
-							var take: float = _found(crowd(pools[f], people, noise, leaving, i), bots, i).take
+							var take: float = Calibration.fit(crowd(pools[f], people, noise, leaving, i), bots, i).take
 							got[0 if take == f else (2 if take == 1.0 else (1 if _steps(take, f) == 1 else 3))] += 1
-						print("CELL ladder=%d bots=%d leaving=%s noise=%s people=%d hidden=%s right=%d near=%d kept=%d wrong=%d" % ([ladder, n, leaving, noise, people, f] + got))
+						if n == 60 and people == 200 and noise == 0.0 and f in [0.5, 1.0, 2.0]:
+							var right := 0
+							for i in 9:
+								var take: float = Calibration.fit(crowd(pools[f], people, noise, leaving, i), bots, i).take
+								right += int(take == 1.0) if f == 1.0 else int(take != 1.0 and _steps(take, f) <= 1)
+							_is("artificial players, ladder %d, %s, hidden factor %s: right in %d of 9" % [ladder, "leaving" if leaving else "staying", f, right], right >= 8)
+						print("ARTIFICIAL ladder=%d bots=%d leaving=%s noise=%s people=%d hidden=%s right=%d near=%d kept=%d wrong=%d" % ([ladder, n, leaving, noise, people, f] + got))
 
 func _steps(a: float, b: float) -> int:
 	return absi(FACTORS.find(a) - FACTORS.find(b))
@@ -174,15 +186,6 @@ static func crowd(pool: Dictionary, people: int, noise: float, leaving: bool, se
 		if out[l].finished + out[l].losses == 0:
 			out.erase(l)
 	return out
-
-static func _found(table: Dictionary, bots: Dictionary, seed_: int) -> Dictionary:
-	var real := {}
-	for l: int in table:
-		real[l] = Calibration.rate(table[l])
-	var tries := {}
-	for f: float in bots:
-		tries[f] = Calibration.expected(table, bots[f])
-	return Calibration.fit(real, tries, seed_)
 
 func _is(what: String, ok: bool) -> void:
 	tried += 1
