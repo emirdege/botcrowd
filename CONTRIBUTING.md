@@ -18,6 +18,7 @@ Run the checks that belong to your change. Each takes less than a minute and say
 godot --headless --path . --import
 godot --headless --path . --script res://example/check.gd    # the bots still find levels 2 and 6, the same seed gives the same numbers
 godot --headless --path . --script res://example/calibration_check.gd  # calibrate.gd finds the hidden setting of artificial players
+godot --headless --path . --script res://example/exam/exam.gd  # short exam: games with one mistake each, and healthy ones
 godot --headless --path . --script res://showcase/check.gd   # the test tools still find the mistakes made on purpose
 godot --headless --path . --script res://parts/check.gd      # saves, interruptions, safe area, pretend store
 godot --headless --path . --script res://parts/shell_check.gd  # home, levels, shop, places for ads, coming back
