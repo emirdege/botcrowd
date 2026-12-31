@@ -137,7 +137,7 @@ func _play(jobs: Array) -> void:
 			OS.delay_msec(50)
 			running = running.filter(func(pid: int) -> bool: return OS.is_process_running(pid))
 		running.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--",
-			"adapter=res://example/ladder_adapter.gd", "import=no", "workers=1", "ladder=%d" % job[0], "scale=error:%s" % job[1], "seed=%d" % job[2], "n=%d" % job[3], "out=" + _folder(job[0], job[1], job[2])]))
+			"adapter=res://example/ladder_adapter.gd", "import=no", "climb=no", "workers=1", "ladder=%d" % job[0], "scale=error:%s" % job[1], "seed=%d" % job[2], "n=%d" % job[3], "out=" + _folder(job[0], job[1], job[2])]))
 	while running.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
 		OS.delay_msec(50)
 
@@ -146,7 +146,7 @@ func _folder(ladder: int, factor: float, seed_: int) -> String:
 
 func _rows(ladder: int, factor: float, seed_: int) -> Array:
 	var folder := ProjectSettings.globalize_path(_folder(ladder, factor, seed_))
-	var rows := Report._read(folder)
+	var rows := Report._read(folder).filter(func(r: Dictionary) -> bool: return not r.has("octave"))
 	_is("the bots finished with factor %s" % factor, not rows.is_empty() and "BOTCROWD attempts=" in FileAccess.get_file_as_string(folder.path_join("worker_0.log")))
 	# The files of the workers come in any order, and the artificial crowd is drawn from this list.
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return [a.level, a.persona, a.player, a.attempt] < [b.level, b.persona, b.player, b.attempt])

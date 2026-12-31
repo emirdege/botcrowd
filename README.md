@@ -237,6 +237,7 @@ Add these after `--`, for example `-- n=20 from=3 to=6`.
 | `scale=` | | Every personality's own value times this, for example `scale=error:1.4` |
 | `turn=` | | A value from `knobs()` for this run only, for example `turn=gap:4:120`: name, level (the first is 0), value |
 | `shaky=no` | | Leave out the very unsteady players who only serve to find levels that are far too easy (real-time only) |
+| `climb=no` | | Leave out the players who measure how much each level forgives. Faster, but sudden jumps can then stay hidden (real-time only) |
 | `mode=journey` | | Players start at the first level and play on until they leave |
 | `spenders=` | `free,ads,small,big` | Spending types for `mode=journey` |
 | `seed=` | `1` | Another crowd of players |

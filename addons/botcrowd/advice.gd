@@ -5,7 +5,7 @@ extends RefCounted
 const Personas := preload("personas.gd")
 const SURE := 3.0          # so many standard errors apart. Many levels are looked at, so 2 would find something in every game
 const JUMP := 1.0          # losses for each player more than the levels around it
-const OCTAVE := 0.5        # a level that forgives this much less than those beside it. 1 is: only half as unsteady, or half as late
+const OCTAVE := 0.4        # a level that forgives this much less than those beside it: only three quarters. 1 would be only half
 const PEOPLE := 12         # with fewer players on a level nothing is said about it
 const GAP := 0.05          # the pay wall: the real difference is at least this large, with 95% certainty
 
@@ -32,9 +32,13 @@ static func demands(climbers: Array) -> Dictionary:
 		out.get_or_add(r.persona, {}).get_or_add(int(r.level), []).append(Personas.CLIMBERS[r.persona].octaves - float(r.octave))
 	return out
 
-## Did any climber finish the level at all, at least with the steadiest and quickest hands?
-static func passable(asked: Dictionary, l: int) -> bool:
-	return asked.keys().any(func(kind: String) -> bool: return asked[kind].has(l) and asked[kind][l].min() < Personas.CLIMBERS[kind].octaves - 0.1)
+## Did any climber finish the level at all?
+static func passable(climbers: Array, l: int) -> bool:
+	return climbers.any(func(r: Dictionary) -> bool: return int(r.level) == l and r.won)
+
+## Those of climbs() that are large and sure enough to call the level a jump.
+static func clear(steps: Array) -> Array:
+	return steps.filter(func(c: Dictionary) -> bool: return c.d[0] >= OCTAVE and c.d[1] >= SURE and c.alone >= OCTAVE / 2.0)
 
 ## How a level stands out for the climbers: {"kind", "d": [difference in octaves, how sure, ...], "alone": the smaller difference to one
 ## neighbour}, the clearest kind first. Where difficulty rises fast and then stays, the middle of the rise is above the mean of its
@@ -117,16 +121,16 @@ static func findings(rows: Array, shaky: Array, climbers: Array, realtime: bool,
 			continue
 		var d := against(all, l)
 		var steps := climbs(asked, l)
-		if l in broken and not passable(asked, l):
+		if l in broken and not passable(climbers, l):
 			continue
-		var clear := steps.filter(func(c: Dictionary) -> bool: return c.d[0] >= OCTAVE and c.d[1] >= SURE and c.alone >= OCTAVE / 2.0)
+		var sudden := clear(steps)
 		if steps and steps.all(func(c: Dictionary) -> bool: return c.blind):
 			blind.append(str(l + 1))
-		if clear:
-			var c: Dictionary = clear[0]
+		if sudden:
+			var c: Dictionary = sudden[0]
 			out.append(_say("jump", l, title.call(l) + ": a sudden jump in difficulty.", _who(rows, realtime, l), "a player can afford only %d%% of the %s that the levels beside it forgive%s" % [roundi(100.0 * pow(2.0, -c.d[0])), {"hands": "unsteadiness", "timing": "delay"}[c.kind], ", and that with the best of several distances from danger" if climbers.any(func(r: Dictionary) -> bool: return r.care) else ""], knobs, true, adapter, "about as hard as the levels beside it"))
-		elif d and d[0] >= JUMP and d[1] >= SURE and steps and steps.all(func(c: Dictionary) -> bool: return c.d[0] <= 0.0 and not c.blind):
-			out.append(_say("unconfirmed", l, title.call(l) + ": the usual players lose more here, but the level forgives as much as those beside it. This may come from how the adapter plays, not from the game.", _who(rows, realtime, l), "%.1f losses and close calls for each player, %.1f on the levels beside it, %d players" % [d[0] + d[2], d[2], all[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
+		elif d and d[0] >= JUMP and d[1] >= SURE and steps.any(func(c: Dictionary) -> bool: return not c.blind):
+			out.append(_say("unconfirmed", l, title.call(l) + ": the usual players lose more here, but it does not clearly forgive less than each level beside it. Difficulty may rise here and stay, or it comes from how the adapter plays.", _who(rows, realtime, l), "%.1f losses and close calls for each player, %.1f on the levels beside it, %d players" % [d[0] + d[2], d[2], all[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
 		elif d and d[0] >= JUMP and d[1] >= SURE:
 			out.append(_say("jump", l, title.call(l) + ": a sudden jump in difficulty.", _who(rows, realtime, l), "%.1f losses and close calls for each player, %.1f on the levels beside it, %d players" % [d[0] + d[2], d[2], all[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
 		if l in broken or not realtime or not all.has(l - 1) or not probe.has(l):

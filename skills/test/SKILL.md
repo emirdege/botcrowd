@@ -81,7 +81,7 @@ godot --headless --path GAME --script res://addons/botcrowd/check_adapter.gd -- 
 **Steering all the time** (runner, shooter, platformer, flying): `extends BotcrowdRealtimeAdapter`. Read `addons/botcrowd/realtime_adapter.gd` for the functions and `addons/botcrowd/templates/platform/adapter.gd` for a pattern. For a finger, use `press()` and `drag()` in `act()` instead of `hold()`. The real scene runs and the bots send ordinary input events.
 
 - `sense()` must return a copy, not the live object.
-- `decide()` is what a perfect player would do. Do not add mistakes or delay; the engine does that. But keep the distance from danger that a careful person keeps. Then run once with a smaller and once with a larger distance: this number is your guess, and it can change the losses many times over. Report only what stays the same, and say that you guessed it.
+- `decide()` is what a perfect player would do. Do not add mistakes or delay; the engine does that. But keep the distance from danger that a careful person keeps, and write it as `40.0 * p.care`, whatever the unit. The number is your guess, and it can change the losses many times over: with a wide distance nobody loses and a hard level looks easy. So `run.gd` tries other distances too, up to 25 times yours. `decide()` has to cope with that: if there is no room for so much, aim for the middle of what is free. `check_adapter.gd` says when `p.care` changes nothing.
 - Write `predict()` and `imagine()` whenever the rules can be stepped without the scene. Without them bots react late, oversteer and make fair levels look unfair.
 - For levels with a route (platformers, mazes), `decide()` first needs the way to the exit. Work it out once per level from the tile map and the jump height, and let `progress()` measure the share of that route already done, not the x position.
 - If the game changes scenes itself, return `null` from `start_game()`, change the scene in `begin_level()` and answer "wait" in `state()` until it is there.
@@ -134,6 +134,8 @@ For the shop, answer these from the summary:
 - What did nobody buy, and are coins piling up with nothing to spend them on?
 
 These need many players. With fewer than about 8 for each pair (`n=8`), differences are mostly luck.
+
+**How a jump is found.** Besides the usual players, climbers play every level of a real-time game. After each win their hands get worse or later, after each loss better, until they lose about half of the time. The report compares how much each level forgives: "only 49% of the unsteadiness" means that a hand may shake half as much there as on the levels beside it. The losses of the usual players still depend on your distance from danger, so do not compare those between two adapters. "Could not measure" means that nothing is known about that level, not that it is fine. Climbers take about two thirds of the time of a run; `climb=no` leaves them out.
 
 **When the report names a level** (a sudden jump, far too easy, nobody finishes it, only paying players get past), do not guess the repair. Add `knobs()` and `turn()` to the adapter, with the three or four values that shape a level and which direction is easier. If the levels are a `const`, `turn()` cannot change them: ask before you make them a `var`. Values listed as "out of line" are only suspects. Then:
 

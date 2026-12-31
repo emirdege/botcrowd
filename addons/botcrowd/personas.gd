@@ -39,7 +39,8 @@ const REALTIME := {
 ## Climbers. They are not people but a measuring tool (an adaptive staircase, as used for eyesight and hearing): after every win
 ## their hands get worse, after every loss better, until they lose about half of the time. How bad the hands may be is how
 ## forgiving the level is. The distance from danger in an adapter is a guess of its author, and it can hide a hard level. So a climber
-## tries every load with four distances, and one that works is enough. The rest of the report never mentions them.
+## that loses tries the same load again with other distances, and one that works is enough. A distance that lost twice where another one
+## won is left out, to save time. The rest of the report never mentions them.
 ##   from   the value of "what" at the start of the ladder. Each octave doubles it
 const CLIMBERS := {
 	"hands": {"what": "error", "from": 0.01, "octaves": 8.0},

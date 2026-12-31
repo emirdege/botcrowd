@@ -1,0 +1,115 @@
+extends SceneTree
+## Does one number that the author of an adapter guessed hide a mistake in the game? Ten small games, each healthy and with one
+## sudden jump in difficulty, each with five distances from danger in its adapter. The rules are in README.md beside this file.
+## godot --headless --path . --script res://example/guess/check.gd               two games, narrowest and widest distance
+##   full=yes      all ten games and all five distances, some minutes      set=2   only the games of the second set
+
+const Alone := preload("res://addons/botcrowd/alone.gd")
+const Advice := preload("res://addons/botcrowd/advice.gd")
+const HERE := "res://example/guess/"
+const SHORT := ["orchard", "bastion"]
+var o := {"full": "", "set": "", "n": "8"}
+var tried := 0
+var bad := 0
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		var kv := arg.split("=", true, 1)
+		if kv.size() == 2:
+			o[kv[0]] = kv[1]
+	_counting()
+	var full: bool = o.full == "yes"
+	var out: String = Alone.folder("res://botcrowd_out/guess")
+	var cases := []
+	for g: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(HERE + "games.json")):
+		if not full and not g.name in SHORT or o.set != "" and int(o.set) != int(g.set):
+			continue
+		for margin: float in (g.margins if full else [g.margins[0], g.margins[-1]]):
+			for fault: String in ["yes", "no"]:
+				cases.append({"game": g, "margin": margin, "fault": fault, "out": out.path_join("%s_%s_%s" % [g.name, margin, fault])})
+	var running := []
+	for c: Dictionary in cases:
+		while running.size() >= maxi(1, OS.get_processor_count() / 2):
+			OS.delay_msec(50)
+			running = running.filter(func(pid: int) -> bool: return OS.is_process_running(pid))
+		if DirAccess.dir_exists_absolute(c.out):
+			Alone.clear(c.out)
+		running.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--",
+			"adapter=%s%s/adapter.gd" % [HERE, c.game.name], "import=no", "workers=1", "n=" + o.n, "margin=%s" % c.margin, "fault=" + c.fault, "out=" + c.out]))
+	while running.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
+		OS.delay_msec(50)
+	var found := 0
+	var broken := 0
+	var wrong := 0
+	print("| game | broken level | distance | broken game | healthy twin |\n|---|---|---|---|---|")
+	for i in range(0, cases.size(), 2):
+		var c: Dictionary = cases[i]
+		var said := _jumps(c.out)
+		var twin := _jumps(cases[i + 1].out)
+		var right := said.has(int(c.game.level))
+		var others := said.filter(func(l: int) -> bool: return l != int(c.game.level))
+		broken += 1
+		found += int(right)
+		wrong += others.size() + twin.size()
+		print("| %s | %d | %s | %s%s | %s |" % [c.game.name, c.game.level, c.margin, "found" if right else "MISSED", "" if others.is_empty() else ", WRONG: %s" % [others], "nothing said" if twin.is_empty() else "WRONG: %s" % [twin]])
+		if not full:
+			_is("%s with distance %s: the jump is found" % [c.game.name, c.margin], right)
+			_is("%s with distance %s: no other level is blamed" % [c.game.name, c.margin], others.is_empty() and twin.is_empty())
+	print("BOTCROWD %d of %d jumps found, %d levels wrongly blamed. %d checks, %d wrong" % [found, broken, wrong, tried, bad])
+	quit(1 if bad or broken == 0 else 0)
+
+## The levels that the report calls a sudden jump. -1: there is no report.
+func _jumps(folder: String) -> Array:
+	var file := folder.path_join("findings.json")
+	if not FileAccess.file_exists(file):
+		return [-1]
+	return (JSON.parse_string(FileAccess.get_file_as_string(file)) as Array).filter(func(f: Dictionary) -> bool: return f.kind == "jump").map(func(f: Dictionary) -> int: return int(f.level))
+
+func _counting() -> void:
+	var climbers := func(levels: Array) -> Array:
+		var out := []
+		for l in levels.size():
+			for i in 8:
+				out.append({"persona": "hands", "level": l, "octave": levels[l] + 0.1 * (i % 2), "care": true, "won": levels[l] >= 0.0})
+		return out
+	var at := func(levels: Array, l: int) -> Dictionary: return Advice.climbs(Advice.demands(climbers.call(levels)), l)[0]
+	var c: Dictionary = at.call([4.0, 3.0, 4.0], 1)
+	_is("half as forgiving is one octave: %s" % [c], absf(c.d[0] - 1.0) < 0.001 and c.d[1] > 3.0 and absf(c.alone - 1.0) < 0.001)
+	c = at.call([6.0, 4.0, 4.0], 1)
+	_is("hard from here on is no jump: %s" % [c], c.d[0] > 0.9 and c.alone < 0.001)
+	_is("where bad hands change nothing, nothing was measured", at.call([8.0, 8.0, 8.0], 1).blind and not at.call([4.0, 4.0, 4.0], 1).blind)
+	_is("a level that no climber finished cannot be passed", not Advice.passable(climbers.call([-0.1]), 0) and Advice.passable(climbers.call([0.0]), 0))
+	# The usual players lose more on level 2 and 3 than on level 1. That alone is no jump.
+	var rows := []
+	for l in 3:
+		for i in 12:
+			for again in ([1, 2, 2][l] + 1):
+				rows.append({"persona": "novice", "player": i, "level": l, "attempt": again + 1, "result": "won" if again == [1, 2, 2][l] else "lost"})
+				if l > 0 and again < 2:
+					rows.append({"persona": "novice", "player": i, "level": l, "attempt": 9, "result": "lost"})
+	var kinds := func(levels: Array) -> Array: return Advice.findings(rows, [], climbers.call(levels) if levels else [], true, false, {}, func(l: int) -> String: return str(l), [], "").map(func(f: Dictionary) -> String: return "%s %d" % [f.kind, f.level])
+	_is("difficulty that rises and stays is not called a jump: %s" % [kinds.call([4.0, 3.0, 3.0])], not "jump 2" in kinds.call([4.0, 3.0, 3.0]))
+	_is("a level that forgives half as much is one", "jump 2" in kinds.call([4.0, 3.0, 4.0]))
+	_tools()
+
+## The same seed measures the same with one worker and with three, and try.gd can work with what climbers measure.
+func _tools() -> void:
+	var out: String = Alone.folder("res://botcrowd_out/guess")
+	var seen := []
+	for workers in [1, 3]:
+		var to := out.path_join("workers_%d" % workers)
+		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--", "adapter=%sorchard/adapter.gd" % HERE, "import=no", "n=2", "to=2", "personas=hands,timing", "workers=%d" % workers, "out=" + to])
+		var rows: Array = load("res://addons/botcrowd/report.gd")._read(to).map(func(r: Dictionary) -> String: return JSON.stringify(r))
+		rows.sort()
+		seen.append(rows)
+	_is("one worker and three measure the same", seen[0].size() == 8 and seen[0] == seen[1])
+	var tried_ := out.path_join("try")
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/try.gd", "--", "adapter=res://example/exam/adapter.gd", "import=no", "n=8", "knob=gap", "exam=1013", "fault=jump", "severity=2", "place=4", "level=5", "margin=60", "out=" + tried_])
+	var r: Variant = JSON.parse_string(FileAccess.get_file_as_string(tried_.path_join("try.json"))) if FileAccess.file_exists(tried_.path_join("try.json")) else {}
+	_is("try.gd finds a repair also when the usual players hardly lose: %s" % [r], r.get("tries", []).size() > 0 and r.get("helped", false))
+
+func _is(what: String, ok: bool) -> void:
+	tried += 1
+	if not ok:
+		bad += 1
+		print("BOTCROWD PROBLEM not true: ", what)

@@ -45,8 +45,8 @@ func _run() -> int:
 	var start: Array = Advice.against(before, l, 8)
 	if realtime and o.goal == "easier" and (start.is_empty() or start[0] < Advice.JUMP):
 		var asked := Advice.demands(rows_.filter(func(r: Dictionary) -> bool: return r.has("octave")))
-		var steps := Advice.climbs(asked, l)
-		if steps and steps[0].d[0] >= Advice.OCTAVE:
+		var steps := Advice.clear(Advice.climbs(asked, l))      # as in the report
+		if steps:
 			by = steps[0].kind
 			before = asked[by]
 			start = steps[0].d
@@ -94,8 +94,8 @@ func _run() -> int:
 		var fresh := _play("check_before", "", int(o.seed) + 1000, true)
 		var mended := fresh.duplicate()
 		mended[l] = _play("check_after", "%s:%d:%s" % [best.knob.id, l, best.value], int(o.seed) + 1000, false).get(l, [])
-		var was: Array = Advice.against(fresh, l, 8)
-		var after: Array = Advice.against(mended, l, 8)
+		var was: Array = Advice.against(fresh, l, 8 if by == "" else 5)
+		var after: Array = Advice.against(mended, l, 8 if by == "" else 5)
 		if was and after:
 			result.merge({"knob": best.knob.id, "from": best.knob.now, "value": best.value, "check_before": was[0], "check_after": after[0]})
 			result.helped = absf(was[0]) >= 0.5 and absf(after[0]) <= maxf(0.5, absf(was[0]) * 0.5) and absf(after[0]) < absf(was[0]) * 0.75
@@ -135,7 +135,7 @@ func _play(name_: String, turn: String, seed_: int, beside: bool) -> Dictionary:
 	var rows: Array = Report._read(dir)
 	# A repair after which the game hangs is no repair, and those who hung must not simply be left out.
 	rows_ = rows
-	if ended != 0 or rows.any(func(r: Dictionary) -> bool: return r.has("errors") or realtime and not r.result in ["won", "lost", "measured"]):
+	if ended != 0 or rows.any(func(r: Dictionary) -> bool: return r.has("errors") or r.has("frozen") or realtime and not r.result in ["won", "lost", "measured"]):
 		print("BOTCROWD with %s the game hangs, has script errors or did not end. This value does not count" % (turn if turn else "its own values"))
 		return {}
 	if by != "":
@@ -151,7 +151,7 @@ func _test(before: Dictionary, l: int, s: Dictionary, value: float, seen: Array,
 	seen.append(value)
 	var now := before.duplicate()
 	now[l] = _play(name_of(s.id, value), "%s:%d:%s" % [s.id, l, value], int(o.seed), false).get(l, [])
-	var after: Array = Advice.against(now, l, 8)
+	var after: Array = Advice.against(now, l, 8 if by == "" else 5)
 	if after.is_empty() or not _changed(name_of(s.id, value), l, s.id, value):
 		return 0.0
 	list.append({"knob": s, "value": value, "over": after[0]})

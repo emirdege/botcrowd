@@ -98,6 +98,10 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '$(command -v python3 || command -v python) release/check.py'
 
+      - name: A guess in the adapter does not hide a hard level
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/guess/check.gd'
+
       - name: Short exam, one game for each kind of mistake and healthy twins
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/exam/exam.gd'
