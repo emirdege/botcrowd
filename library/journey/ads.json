@@ -1,0 +1,29 @@
+{
+	"game": "Teacup Sort", "genre": "puzzle", "audience": "everyone", "earn": "ads",
+	"currency": "$",
+	"round": {"count": 40, "seconds": 75, "win": 0.8, "results": 8},
+	"screens": {
+		"game": {"start": true, "for": "sort the cups", "main": "a cup", "leads_to": ["result", "pause"]},
+		"result": {"for": "enjoy it, go on", "main": "Next", "leads_to": ["game", "home"]},
+		"home": {"for": "where am I?", "main": "Play", "leads_to": ["game", "shelf", "settings", "shop"]},
+		"shelf": {"for": "cups found so far", "main": "Play", "leads_to": ["home", "game"]},
+		"shop": {"for": "remove ads", "main": "No ads", "leads_to": ["home"]},
+		"pause": {"for": "a call came", "main": "Go on", "leads_to": ["game", "home"]},
+		"settings": {"for": "sound, language", "main": "Back", "leads_to": ["home"]}
+	},
+	"first_minutes": [
+		{"at": 0, "what": "Two cups on a table. Nothing else"},
+		{"at": 3, "what": "A hand shows the move, only if nothing happened", "play": true},
+		{"at": 20, "what": "Won. The first cup goes on the shelf"},
+		{"at": 90, "what": "Level 3: one new thing, the lid"},
+		{"at": 240, "what": "The home screen, for the first time"}
+	],
+	"opens": {"home": 3, "lids": 4, "hint for an ad": 6, "daily table": 9, "second shelf": 25},
+	"back": [{"what": "daily table", "hours": 20, "from_round": 9, "misses": "nothing"}],
+	"ads": [
+		{"kind": "full", "where": "after_win", "from_round": 8, "every": 180, "seconds": 15},
+		{"kind": "chosen", "where": "after_loss", "from_round": 6, "gives": "one more try", "a_day": 5}
+	],
+	"shop": [{"id": "no ads", "price": 3.99, "kind": "no_ads", "restore": true}],
+	"ask": [{"what": "rating", "round": 30, "after": "win"}, {"what": "notifications", "round": 10, "after": "daily table"}]
+}

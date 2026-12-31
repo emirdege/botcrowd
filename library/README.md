@@ -15,14 +15,25 @@ How existing games answered design questions, by kind of game. Every card names 
 | Action | What stays after a run? | [choices inside a run](action/progress-between-runs/run-choices.md), [permanent upgrades](action/progress-between-runs/permanent-upgrades.md), [a story that goes on](action/progress-between-runs/story-in-runs.md) | |
 | Action | How do fights feel good on a phone? | [signal and answer](action/combat-feel/signal-and-answer.md), [fill the bar, then finish](action/combat-feel/fill-then-finish.md), [switch and combine](action/combat-feel/switch-and-combine.md) | |
 | Tower defense | How is the player made to change the plan? | [new enemies](tower-defense/forcing-change/new-enemy.md), [immunity](tower-defense/forcing-change/immunity.md), [resistance](tower-defense/forcing-change/resistance.md) | |
+| Strategy | How does a match fit into ten minutes? | [a fixed number of turns](strategy/short-matches/turn-limit.md), [a small board that shows what comes next](strategy/short-matches/small-board.md) | |
 | Card | How do matches stay short and tense? | [energy that fills up](card/short-tense-matches/rising-energy.md), [fixed turns](card/short-tense-matches/fixed-rounds.md), [raise the stakes](card/short-tense-matches/raise-the-stakes.md) | |
 | Role-playing | What makes a battle interesting? | [strong against weak](rpg/interesting-battles/type-chart.md), [break the guard](rpg/interesting-battles/break.md), [points to spend](rpg/interesting-battles/action-points.md) | |
 | Any | What can it look like, with the people we have? | [plain shapes](look/style/plain-shapes.md), [very few colours](look/style/few-colours.md), [ready-made art](look/style/ready-made.md), [simple 3D with big pixels](look/style/low-resolution-3d.md), [3D that looks drawn](look/style/cel-3d.md), [small figures, big moments](look/style/small-figures.md), [illustrations that move](look/style/moving-illustration.md), [quiet places, clear characters](look/style/quiet-backgrounds.md) | |
-| Any | How can it earn without annoying people? | [ads the player asks for](earning/without-annoying/chosen-ads.md), [one unlock](earning/without-annoying/one-unlock.md), [a shop without chance](earning/without-annoying/open-shop.md), [pay once](earning/without-annoying/pay-once.md), and [what is common in each genre](market.md) | |
+| Any | How can it earn without annoying people? | [ads the player asks for](earning/without-annoying/chosen-ads.md), [one unlock](earning/without-annoying/one-unlock.md), [a shop without chance](earning/without-annoying/open-shop.md), [pay once](earning/without-annoying/pay-once.md), [more of the good thing](earning/without-annoying/more-of-it.md), and [what is common in each genre](market.md) | |
 
 A question often fits another category too. How a racing car improves is close to how an idle character grows.
 
+## Where to begin
+
+[genres.md](genres.md) has a block for each kind of game: the question that decides the most, the first minute, what brings people back, how it can earn, the usual trap, and what bots can find out. [journey/](journey/README.md) is about the way through the game: which screen sends the player where, people who stopped playing, and separate plans for games that live from ads and games that only sell.
+
 ## Professional terms and directions
+
+- `terms.json` holds 426 terms with everyday words in English, Turkish, German, Spanish, Portuguese and Hindi, a prompt for each, and 14 groups of terms that belong together for one feeling. Most prompts have not been tried yet, and the answer says so. It asks back when a wish is too vague:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/terms.gd -- find="the edge of my hero should glow"
+```
 
 - [craft.md](craft.md) goes from what people say, such as "my punch has no force", to the professional term, a value to start with and a check.
 - `directions.tsv` holds 42 directions with their rules: 28 looks, 8 ways to move and 6 ways to touch. This picks some that fit a mood and differ from each other:

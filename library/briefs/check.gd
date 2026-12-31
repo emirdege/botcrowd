@@ -41,6 +41,11 @@ func _initialize() -> void:
 	_try("a map nobody can finish", NUMBERS, [post, _with(map, {"gap": 3.5, "step": 2.5, "narrow": 0.5, "seconds": 5, "ahead": 1.0, "pieces": {"post": 900, "well": 1}})],
 		["the largest gap", "the largest step", "does not fit through", "without a stop", "danger is seen", "\"well\", which has no brief", "triangles together"])
 	_try("an enemy without a warning", NUMBERS, [{"id": "bat", "kind": "character", "role": "enemy", "height": 0.5, "clips": [{"name": "bite", "seconds": 0.5, "events": {"contact": 0.2}}]}], ["bite hits after 0.20 s"])
+	var slam := {"name": "slam", "seconds": 2.0, "events": {"aim": 0.3, "contact": 0.9}}
+	_try("a warning that stands still", NUMBERS, [{"id": "golem", "kind": "character", "role": "enemy", "height": 2.6, "clips": [slam]}], [])
+	_try("a warning that follows too long", NUMBERS, [{"id": "golem", "kind": "character", "role": "enemy", "height": 2.6, "clips": [_with(slam, {"events": {"aim": 0.6, "contact": 0.9}})]}], ["stops following the player only 0.30 s"])
+	_try("a picture that is not there", _with(NUMBERS, {"language": "tr"}), [_with(hero, {"picture": "res://not_there.png"})], ["the picture res://not_there.png"])
+	_try("several briefs in one file", NUMBERS, [{"id": "a", "kind": "sound", "on": "game.a"}, {"id": "b", "kind": "sound", "on": "nobody.b"}], ["b: starts on"], true)
 	_try("events that nothing has", NUMBERS, [{"id": "boom", "kind": "effect", "on": "bat.bite.contact", "particles": 90}], ["starts on", "90 particles"])
 
 	var tile := {"id": "cat", "kind": "character", "file": DIR + "/sheet.png", "frame": [64, 64], "height": 40, "clips": [{"name": "purr", "seconds": 0.5, "frames": 4, "loop": true}]}
@@ -62,14 +67,20 @@ static func _with(base: Dictionary, more: Dictionary) -> Dictionary:
 	both.merge(more, true)
 	return both
 
-func _try(what: String, numbers: Dictionary, specs: Array, expected: Array) -> void:
+func _try(what: String, numbers: Dictionary, specs: Array, expected: Array, together := false) -> void:
 	var dir := DIR + "/briefs"
 	DirAccess.make_dir_recursive_absolute(dir)
 	for old in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir.path_join(old))
 	_write(dir + "/numbers.json", JSON.stringify(numbers))
+	var all := ""
 	for spec: Dictionary in specs:
-		_write(dir.path_join(spec.id + ".md"), "# x\n\n```json\n%s\n```\n" % JSON.stringify(spec))
+		var text := "# x\n\n```json\n%s\n```\n" % JSON.stringify(spec)
+		all += text
+		if not together:
+			_write(dir.path_join(spec.id + ".md"), text)
+	if together:
+		_write(dir + "/all.md", all)
 	var output: Array = []
 	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/briefs.gd", "--", "briefs=" + ProjectSettings.globalize_path(dir), "out=" + ProjectSettings.globalize_path(DIR + "/out")], output, true)
 	var found: Array = Array(str(output[0]).split("\n")).filter(func(line: String) -> bool: return "PROBLEM" in line)

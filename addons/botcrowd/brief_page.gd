@@ -2,6 +2,7 @@ extends RefCounted
 ## Writes the page of briefs.gd: every brief with its state, its clips on a time line, and all sizes drawn to scale.
 
 const Files := preload("brief_files.gd")
+const Words := preload("brief_words.gd")
 const NAMES := {"character": "Characters", "animation": "Animations", "map": "Maps", "prop": "Props and map pieces", "screen": "Screens", "effect": "Effects", "sound": "Sounds"}
 const STYLE := """
 :root{--bg:#f6f4ef;--card:#fff;--ink:#24211c;--soft:#6d675c;--line:#dfd9cc;--good:#2f7d4f;--bad:#b3372b;--mark:#c98a1b}
@@ -19,6 +20,12 @@ td:first-child{text-align:right;white-space:nowrap;font-weight:600;font-variant-
 svg{width:100%;height:auto;display:block}svg text{fill:var(--soft);font:12px system-ui,sans-serif}
 """
 
+static var _words := {}
+
+## The label in the language of the person, English if there is none.
+static func _t(text: String) -> String:
+	return str(_words.get(text, text))
+
 static func _e(value: Variant) -> String:
 	return str(value).xml_escape(true)
 
@@ -26,6 +33,8 @@ static func _n(value: float) -> String:
 	return str(snappedf(value, 0.01)) if absf(value) < 100 else str(int(roundf(value)))
 
 static func html(numbers: Dictionary, derived: Dictionary, items: Dictionary, general: Array) -> String:
+	_words = Words.ALL.get(str(numbers.get("language", "en")), {}).duplicate()
+	_words.merge(Files.of(numbers, "words"), true)
 	var problems := general.filter(func(g: Array) -> bool: return g[0] == "problem").size()
 	var due := 0
 	var here := 0
@@ -33,7 +42,7 @@ static func html(numbers: Dictionary, derived: Dictionary, items: Dictionary, ge
 		problems += item.found.filter(func(g: Array) -> bool: return g[0] == "problem").size()
 		due += int(item.spec.has("file"))
 		here += int(item.measured.get("here", false) and item.spec.has("file"))
-	var body := "<h1>%s</h1><p class=soft>%d briefs · %d of %d files delivered · <b class=%s>%s</b></p>" % [_e(numbers.get("game", "Briefs")), items.size(), here, due, "bad" if problems else "good", "%d problem%s" % [problems, "" if problems == 1 else "s"] if problems else "everything fits together"]
+	var body := "<h1>%s</h1><p class=soft>%s: %d · %s: %d / %d · <b class=%s>%s</b></p>" % [_e(numbers.get("game", "Briefs")), _e(_t("Briefs")), items.size(), _e(_t("Files delivered")), here, due, "bad" if problems else "good", "%s: %d" % [_e(_t("Problems")), problems] if problems else _e(_t("Everything fits together"))]
 	for one: Array in general:
 		body += "<p class='say %s'>%s</p>" % [one[0], _e(one[1])]
 	body += _scale(numbers, derived, items)
@@ -43,33 +52,33 @@ static func html(numbers: Dictionary, derived: Dictionary, items: Dictionary, ge
 			if item.kind == kind:
 				cards += _card(item)
 		if cards:
-			body += "<h2>%s</h2><div class=cards>%s</div>" % [NAMES[kind], cards]
-	body += "<h2>What follows from the numbers</h2><table>"
+			body += "<h2>%s</h2><div class=cards>%s</div>" % [_e(_t(NAMES[kind])), cards]
+	body += "<h2>%s</h2><table>" % _e(_t("What follows from the numbers"))
 	for key: String in derived:
-		body += "<tr><td>%s %s</td><td>%s</td></tr>" % [_n(derived[key][0]), _e(derived[key][1]), _e(derived[key][2])]
+		body += "<tr><td>%s %s</td><td>%s</td></tr>" % [_n(derived[key][0]), _e(derived[key][1]), _e(_words.get(key, derived[key][2]))]
 	body += "</table>"
 	var palette := Files.of(numbers, "palette")
 	if not palette.is_empty():
-		body += "<h2>Palette</h2>"
+		body += "<h2>%s</h2>" % _e(_t("Palette"))
 		for name_: String in palette:
 			if Color.html_is_valid(str(palette[name_])):
 				body += "<span class=swatch><i style='background:#%s'></i>%s<br>%s</span>" % [Color.html(palette[name_]).to_html(false), _e(name_), _e(palette[name_])]
-	return "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>%s</title><style>%s</style>%s" % [_e(numbers.get("game", "Briefs")), STYLE, body]
+	return "<!doctype html><html lang='%s'><meta charset=utf-8><meta name=viewport content='width=device-width'><title>%s</title><style>%s</style>%s" % [_e(numbers.get("language", "en")), _e(numbers.get("game", "Briefs")), STYLE, body]
 
 static func _card(item: Dictionary) -> String:
 	var bad: bool = item.found.any(func(g: Array) -> bool: return g[0] == "problem")
 	var state := "brief" if not item.measured.get("here", false) else "delivered"
-	var text := "<div class='card%s'><div class=head><h3>%s</h3><span class='state %s'>%s</span></div>" % [" wide" if item.kind == "animation" and not item.pictures.is_empty() else "", _e(item.id), "bad" if bad else ("good" if state == "delivered" else "soft"), state + (", with problems" if bad else (", fits" if state == "delivered" else ""))]
+	var text := "<div class='card%s'><div class=head><h3>%s</h3><span class='state %s'>%s</span></div>" % [" wide" if item.kind == "animation" and not item.pictures.is_empty() else "", _e(item.id), "bad" if bad else ("good" if state == "delivered" else "soft"), _e(_t(state)) + (", " + _e(_t("with problems")) if bad else (", " + _e(_t("fits")) if state == "delivered" else ""))]
 	if item.about:
 		text += "<p class=soft>%s</p>" % _e(item.about)
 	for picture: String in item.pictures:
-		text += "<img src='%s' alt='Pictures of %s'>" % [_e(picture), _e(item.id)]
+		text += "<img src='%s' alt='%s'>" % [_e(picture), _e(item.id)]
 	var facts := PackedStringArray()
 	for key: String in item.measured:
 		if key != "here":
 			facts.append("%s: %s" % [_e(key), _e(item.measured[key])])
 	if not facts.is_empty():
-		text += "<p class=facts>Measured. %s</p>" % " · ".join(facts)
+		text += "<p class=facts>%s: %s</p>" % [_e(_t("Measured")), " · ".join(facts)]
 	text += _clips(Files.list(item.spec, "clips"))
 	for one: Array in item.found:
 		text += "<p class='say %s'>%s</p>" % [one[0], _e(one[1])]
@@ -89,7 +98,7 @@ static func _clips(clips: Array) -> String:
 		if not clip is Dictionary:
 			continue
 		var events := Files.of(clip, "events")
-		text += "<text x=0 y=%d>%s</text><text x=300 y=%d text-anchor=end>%s s%s</text>" % [y + 11, _e(clip.get("name", "")), y + 11, _n(Files.num(clip, "seconds")), ", repeats" if clip.get("loop", false) else ""]
+		text += "<text x=0 y=%d>%s</text><text x=300 y=%d text-anchor=end>%s s%s</text>" % [y + 11, _e(clip.get("name", "")), y + 11, _n(Files.num(clip, "seconds")), ", " + _e(_t("repeats")) if clip.get("loop", false) else ""]
 		text += "<rect x=0 y=%d width=%.1f height=6 rx=3 fill='var(--line)'/>" % [y + 16, Files.num(clip, "seconds") / longest * 300]
 		y += 28
 		var said := PackedStringArray()
@@ -124,7 +133,7 @@ static func _scale(numbers: Dictionary, derived: Dictionary, items: Dictionary) 
 		var left := maxf(16.0, (wide - gap) * 0.5)
 		text += "<path d='M1 %.0fH%.0fM%.0f %.0fH%.0f' stroke='var(--soft)' stroke-width=3 fill=none />" % [floor_, left, minf(left + gap, wide), floor_, wide]
 		text += "<path d='M%.0f %.0fQ%.0f %.0f %.0f %.0f' stroke='var(--mark)' stroke-width=2 stroke-dasharray='6 5' fill=none />" % [left, floor_, left + gap / 2, floor_ - high * 2, left + gap, floor_]
-		text += "<text x=%.0f y=%.0f text-anchor=middle>easy gap %s %s</text>" % [left + gap / 2, floor_ + 18, _n(derived.gap[0]), u]
+		text += "<text x=%.0f y=%.0f text-anchor=middle>%s %s %s</text>" % [left + gap / 2, floor_ + 18, _e(_t("easy gap")), _n(derived.gap[0]), u]
 		end = left + gap + 24
 		x = maxf(12.0, left - Files.num(Files.of(numbers, "player"), "width") * per - 4)
 	elif numbers.view != "top":
@@ -143,4 +152,4 @@ static func _scale(numbers: Dictionary, derived: Dictionary, items: Dictionary) 
 		else:
 			text += "<text x=%.1f y=%.1f>%s</text>" % [at, floor_ + 18, _e(item.id)]
 			end += maxf(w, 7.0 * str(item.id).length()) + 16
-	return "<h2>To scale, inside the screen</h2><div class=card style='%s'><svg viewBox='0 0 %.0f %.0f'>%s</svg></div>" % ["max-width:420px" if wide < 500 else "", maxf(end, wide + 2), tall + 2, text]
+	return "<h2>%s</h2><div class=card style='%s'><svg viewBox='0 0 %.0f %.0f'>%s</svg></div>" % [_e(_t("To scale, inside the screen")), "max-width:420px" if wide < 500 else "", maxf(end, wide + 2), tall + 2, text]

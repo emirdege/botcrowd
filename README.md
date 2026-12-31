@@ -12,7 +12,9 @@ They play hundreds of rounds in minutes, tell you where and why they lost, and C
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Claude Code skill](https://img.shields.io/badge/Claude_Code-skills-d97757)](skills)
 
-[Try it](#try-it-in-a-minute) · [Install](#install) · [Commands](#the-commands) · [Is it fair?](#is-it-fair) · [Does it survive?](#does-it-survive) · [Looks and screens](#looks-and-screens) · [Briefs](#from-an-idea-to-briefs) · [Around the game](#around-the-game) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
+[Try it](#try-it-in-a-minute) · [Install](#install) · [Commands](#the-commands) · [From a wish to a game](#from-a-wish-to-a-game) · [Is it fair?](#is-it-fair) · [Does it survive?](#does-it-survive) · [Looks and screens](#looks-and-screens) · [Briefs](#from-an-idea-to-briefs) · [Around the game](#around-the-game) · [Limits](#limits) · [Contributing](CONTRIBUTING.md)
+
+**English** · [Türkçe](docs/readme/README.tr.md) · [Deutsch](docs/readme/README.de.md) · [Español](docs/readme/README.es.md) · [Português (Brasil)](docs/readme/README.pt-BR.md) · [हिन्दी](docs/readme/README.hi.md)
 
 <img src="docs/demo.gif" width="800" alt="42 simulated players fly through level 2 of the example game. All 14 novices, 12 of 14 impatient players and 4 of 14 experts crash into the same wall.">
 
@@ -47,7 +49,7 @@ With [Claude Code](https://claude.com/claude-code), start this in your game's fo
 claude --plugin-dir /path/to/botcrowd
 ```
 
-Claude copies `addons/botcrowd` into your project when it needs it. To use the tools without Claude, copy that folder yourself. All `godot` lines below are meant to be run in your game's folder after that.
+A new game begins in an empty folder: say what you want to make. In a game that exists, Claude copies `addons/botcrowd` into your project when it needs it. To use the tools without Claude, copy that folder yourself. All `godot` lines below are meant to be run in your game's folder after that.
 
 > [!TIP]
 > On Windows, Godot is usually not found by the name `godot`. Tell Claude where your `Godot_v4..._console.exe` is, and use its full path in the commands on this page.
@@ -58,6 +60,7 @@ Say what you want in your own words. Claude picks the command, or you type it.
 
 | Command | You say | You get |
 |---|---|---|
+| `/botcrowd:start` | "I want to make a strategy game" "Where do I begin?" | A few questions about genre, theme and what you already have, a plan with the way through all screens and how it earns, and a first version that bots have played |
 | `/botcrowd:test` | "Is it too hard?" "It crashes sometimes" "It stutters" | Simulated players and what each one went through, restarts, phone calls and broken saves with the line that failed, and what each script costs |
 | `/botcrowd:ui` | "It looks wrong on my phone" | Every screen at five phone and tablet sizes, measured, repaired and measured again |
 | `/botcrowd:look` | "It works, but it looks boring" | A finished new look and feel in your own game, and keys to compare versions while you play |
@@ -89,6 +92,18 @@ We hid three mistakes in a small puzzle and did not tell botcrowd. A separate Cl
 <sub>259 of 300 first taps were taken as a move, 0 after the repair. <a href="showcase/scrap-quilt">What it found, how, and what this trial does not show</a>.</sub>
 
 </div>
+
+## From a wish to a game
+
+"I want to make a strategy game" is enough to begin. `/botcrowd:start` asks for the genre, for what you already have or imagine, and how the game should earn. Then it builds a first version, and these tools do the parts that are the same in each game or easy to get wrong:
+
+- **The way of the player, checked before it is built.** [`journey.json`](library/journey/README.md) says which screen leads where, what happens in the first minutes, what waits for people who stopped, and the rules for ads or a shop. `journey.gd` names dead ends and things the stores forbid, and plays a week with four kinds of people.
+- **The same file runs the game.** [`parts/shell.gd`](parts/shell.gd) makes home, results, levels, shop, places for ads, settings, saving and the welcome after days away from it. The shop and the ads only pretend until you connect real ones.
+- **Levels chosen by simple players.** `rounds.gd` tries many seeds and keeps those that can be won, get harder, and are not won by one habit.
+- **Your words into terms.** `terms.gd` finds the professional term and a prompt for "the boss should look powerful" among 426 terms, in English, Turkish, German, Spanish, Portuguese and Hindi. Most of the prompts have not been tried yet, and the answer says which.
+- **One file to show.** `one_file.gd` turns the game into one HTML file that opens with a double click.
+
+Does it help? We gave the same requests to Claude with and without it, and three other Claudes judged each pair without knowing which was which. The first version of the command lost both requests, 0 to 6 votes. After repairs it won three of four: a strategy game 3 to 0, a card game 2 to 1 and a village bakery 3 to 0, and lost a radio repair shop 0 to 3. The strategy and card games had been used to repair it, the bakery and the radios were new. Most wins were narrow. People have not judged it yet.
 
 ## Is it fair?
 
@@ -250,7 +265,7 @@ This touches your buttons as a finger would, measures each screen at five sizes 
 
 </div>
 
-For ideas, `design` and `look` work from [12,591 PC games and 6,775 phone games](library/README.md#find-games-like-yours) with ratings, tags or prices, [57 cards](library/README.md) on how known games solved a question, [42 directions](library/README.md) for look and movement, and [the words of the trade](library/craft.md): you say "it needs more punch", Claude works with hit stop, squash and stretch.
+For ideas, `design` and `look` work from [12,591 PC games and 6,775 phone games](library/README.md#find-games-like-yours) with ratings, tags or prices, [60 cards](library/README.md) on how known games solved a question, [42 directions](library/README.md) for look and movement, and [the words of the trade](library/craft.md): you say "it needs more punch", Claude works with hit stop, squash and stretch.
 
 A level plan can be tried before a single level exists. Say how many players should win, and simulated players show where they get stuck:
 
