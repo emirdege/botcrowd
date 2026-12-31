@@ -36,7 +36,7 @@ A mistake counts as **found** only if the tool names it by itself, with the righ
 
 These are two tiny games of our own with mistakes that we thought of. The shares hold for them and say little about yours. With 27 games a result of 0 false alarms still allows up to 12%.
 
-## Results of a later version
+## Results with climbers
 
 Since then other players measure how much each level forgives, see [a guess in the adapter](../guess/README.md). `set=second` was opened once, after that was written: 27 new games for each mistake.
 
@@ -52,7 +52,7 @@ Since then other players measure how much each level forgives, see [a guess in t
 - 9 of 9 repairs of the strongest jumps worked.
 - All 27 jumps here are gaps that got narrower. With other games the same version found 20 of 25.
 
-## Results of version 0.3.0
+## Results without them
 
 8 players of each kind on each level, Godot 4.7.2, 27 games for each mistake. The test set was opened once, after the code was finished.
 
