@@ -5,9 +5,9 @@ extends "one_file.gd"
 ##   check=yes      only say what is there and what is missing
 ##   download=yes   fetches the missing part of Godot for Android instead of the whole 1 GB package. Needs curl
 ##   java= sdk=     folders of Java and of the Android SDK. Default: what Godot's editor settings, JAVA_HOME and ANDROID_HOME say
-## Installs nothing and changes no settings of Godot. The file is signed with a key made here only for trying, kept in Godot's data
+## Installs no programs and changes no settings of Godot. The file is signed with a key made here only for trying, kept in Godot's data
 ## folder under botcrowd/, so that the next version can be installed over the last one. Google Play does not accept that key.
-## Adds a preset called Android to export_presets.cfg if there is none for Android.
+## Adds a preset called Android to export_presets.cfg if there is none for Android, but only if the APK could be made.
 
 const JAVA_AT := "https://adoptium.net/temurin/releases/?version=17"
 const SDK_AT := "https://developer.android.com/studio"
@@ -42,6 +42,10 @@ func _initialize() -> void:
 			o[kv[0]] = kv[1]
 		else:
 			printerr("BOTCROWD unknown option ", arg)
+	if o.out.get_extension().to_lower() != "apk":      # whatever is there gets replaced
+		_no("out= has to end in .apk")
+		quit(1)
+		return
 	quit(0 if _build() else 1)
 
 func _build() -> bool:
@@ -143,17 +147,17 @@ func _key(java: String, to: String) -> bool:
 
 ## Godot takes the folders of Java and the SDK only from its editor settings. So it runs with a home of its own that has them.
 func _export(data: String, place: String, template: String, java: String, sdk: String, key: String) -> bool:
+	var presets := "res://export_presets.cfg"
+	var had := FileAccess.file_exists(presets)
+	var old := FileAccess.get_file_as_bytes(presets) if had else PackedByteArray()
 	var preset := _android_preset()
-	var out := ProjectSettings.globalize_path(o.out)
-	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
-	if out.begins_with(ProjectSettings.globalize_path("res://")) and out.get_base_dir() != ProjectSettings.globalize_path("res://").trim_suffix("/"):
-		_store(out.get_base_dir().path_join(".gdignore"), "")
-	if FileAccess.file_exists(out):
-		DirAccess.remove_absolute(out)      # an old one must not pass for the new one
+	if preset == "":
+		return _no("export_presets.cfg cannot be read, so nothing was changed. Open the export settings in the editor first")
 	var home := OS.get_cache_dir().path_join("botcrowd_apk_%d" % OS.get_process_id())
 	var mac := OS.get_name() == "macOS"
 	var inside := home.path_join("Library/Application Support" if mac else "").path_join(data.get_file())
 	DirAccess.make_dir_recursive_absolute(inside.path_join(place))
+	var made := home.path_join("game.apk")      # an old one must neither pass for the new one nor get lost if this one fails
 	DirAccess.copy_absolute(template, inside.path_join(place).path_join("android_debug.apk"))
 	_store(inside.path_join(place).path_join("version.txt"), place.get_file())
 	var v := Engine.get_version_info()
@@ -164,31 +168,50 @@ func _export(data: String, place: String, template: String, java: String, sdk: S
 	OS.set_environment("GODOT_ANDROID_KEYSTORE_DEBUG_USER", "androiddebugkey")
 	OS.set_environment("GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD", "android")
 	var said := []
-	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--export-debug", preset, out], said, true)
-	preload("alone.gd").clear(home)
-	var text := "".join(PackedStringArray(said))
-	if not FileAccess.file_exists(out):
-		var first := Array(text.split("\n")).filter(func(line: String) -> bool: return "ERROR" in line or "rror:" in line)
-		print("\n".join(first.slice(0, 6)) if first else text.right(1500))
-		return _no("the export did not work, see above")
-	var zip := ZIPReader.new()
-	var files := zip.get_files() if zip.open(out) == OK else PackedStringArray()
-	zip.close()
-	if not Array(files).any(func(f: String) -> bool: return f.begins_with("lib/arm64-v8a/")):
-		return _no("%s has no part for today's phones (arm64-v8a). Turn it on in the export settings" % out)
+	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--export-debug", preset, made], said, true)
 	OS.set_environment("JAVA_HOME", java)
-	said = []
-	if OS.execute(_tool(sdk, "apksigner" + (".bat" if exe else "")), ["verify", out], said, true) != 0:
-		return _no("%s is not signed as a phone wants it:\n%s" % [out, "".join(PackedStringArray(said)).right(600)])
+	var wrong := _wrong(made, sdk, code, "".join(PackedStringArray(said)))
+	var out := ProjectSettings.globalize_path(o.out)
+	if wrong == "":
+		DirAccess.make_dir_recursive_absolute(out.get_base_dir())
+		if DirAccess.copy_absolute(made, out) != OK:
+			wrong = "%s cannot be written" % out
+	preload("alone.gd").clear(home)
+	if wrong:
+		if had:
+			var f := FileAccess.open(presets, FileAccess.WRITE)
+			f.store_buffer(old)
+			f.close()
+		else:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(presets))
+		return _no(wrong)
 	print("BOTCROWD %s, %.1f MB, signed for trying" % [out, FileAccess.get_file_as_bytes(out).size() / 1e6])
 	print("BOTCROWD Send it to the phone, open it there and allow the installation. With a cable: \"%s\" install -r \"%s\". Nobody has seen it on a phone yet" % [sdk.path_join("platform-tools/adb" + exe), out])
 	return true
 
+## What is wrong with the APK that was made, or "".
+func _wrong(made: String, sdk: String, code: int, text: String) -> String:
+	if code != 0 or not FileAccess.file_exists(made):
+		var first := Array(text.split("\n")).filter(func(line: String) -> bool: return "ERROR" in line or "rror:" in line)
+		return "the export did not work:\n" + ("\n".join(first.slice(0, 6)) if first else text.right(1500))
+	var zip := ZIPReader.new()
+	var files := zip.get_files() if zip.open(made) == OK else PackedStringArray()
+	zip.close()
+	if not Array(files).any(func(f: String) -> bool: return f.begins_with("lib/arm64-v8a/")):
+		return "the APK has no part for today's phones (arm64-v8a). Turn it on in the export settings"
+	var said := []
+	if OS.execute(_tool(sdk, "apksigner" + (".bat" if exe else "")), ["verify", made], said, true) != 0:
+		return "the APK is not signed as a phone wants it:\n" + "".join(PackedStringArray(said)).right(600)
+	return ""
+
+## The name of the preset for Android, a new one if there is none. "": the file cannot be read.
 func _android_preset() -> String:
 	var path := "res://export_presets.cfg"
 	var c := ConfigFile.new()
 	var count := 0
-	if c.load(path) == OK:
+	if FileAccess.file_exists(path):
+		if c.load(path) != OK:
+			return ""
 		while c.has_section("preset.%d" % count):
 			if c.get_value("preset.%d" % count, "platform", "") == "Android":
 				return c.get_value("preset.%d" % count, "name")

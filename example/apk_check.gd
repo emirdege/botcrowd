@@ -10,6 +10,8 @@ var exe := ".exe" if OS.get_name() == "Windows" else ""
 
 func _initialize() -> void:
 	var out: String = Alone.folder(WORK)
+	Alone.clear(out)      # of the last time
+	Alone.folder(WORK)
 	var java := out.path_join("java")
 	var sdk := out.path_join("sdk")
 	var said := _apk(["check=yes", "java=" + out.path_join("nothing"), "sdk=" + out.path_join("nothing")])
@@ -26,8 +28,18 @@ func _initialize() -> void:
 	said = _apk(["check=yes", "java=" + java, "sdk=" + sdk])
 	_is("both are enough: " + said[1], "ok       Java 17" in said[1] and "ok       Android SDK" in said[1])
 	_is("asking changes nothing in the project", not FileAccess.file_exists("res://export_presets.cfg"))
+	var game := out.path_join("fails")
+	_copy("res://showcase/coin-garden-repaired", game)
+	_copy("res://addons/botcrowd", game.path_join("addons/botcrowd"))
+	var settings := FileAccess.get_file_as_string(game.path_join("project.godot"))
+	said = _apk(["java=" + java, "sdk=" + sdk, "out=res://project.godot"], game)
+	_is("only an .apk is replaced: " + said[1], said[0] == 1 and "end in .apk" in said[1] and FileAccess.get_file_as_string(game.path_join("project.godot")) == settings)
 	if "real=yes" in OS.get_cmdline_user_args():
 		_real(out)
+		# Now only the empty files stand in the way, so the export itself fails. What was there before has to be there afterwards.
+		_put(game.path_join("build/game.apk"), "the last one")
+		said = _apk(["java=" + java, "sdk=" + sdk], game)
+		_is("a failed build keeps the last APK and leaves nothing: " + said[1], said[0] == 1 and not "MISSING" in said[1] and FileAccess.get_file_as_string(game.path_join("build/game.apk")) == "the last one" and not FileAccess.file_exists(game.path_join("export_presets.cfg")))
 	print("BOTCROWD %d checks, %d wrong" % [tried, bad])
 	quit(1 if bad else 0)
 
