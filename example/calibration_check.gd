@@ -1,8 +1,8 @@
 extends SceneTree
-## Can calibrate.gd be trusted? Artificial players with a hidden setting play the example game, and the tool has to find it.
+## Can calibrate.gd be trusted? Artificial players have a hidden setting, and the tool has to find it.
 ## This proves the tool, not that the bots are like people.
 ## godot --headless --path . --script res://example/calibration_check.gd            the short check
-##   full=yes   10, 30 and 200 players, 0, 5 and 15% of all results turned around, some minutes. ladder=12: other levels
+##   full=yes   they play the example game: 10, 30 and 200 players, 0, 5 and 15% of all results turned around, some minutes. ladder=12: other levels
 
 const Calibration := preload("res://addons/botcrowd/calibration.gd")
 const Calibrate := preload("res://addons/botcrowd/calibrate.gd")
@@ -54,28 +54,38 @@ func _arithmetic() -> void:
 		other[l] = 0.6
 	_is("nine levels give no new value", Calibration.fit(other, {1.0: one, 2.0: other}).take == 1.0)
 
+## The players come from a formula here, which takes no time: the chance to win falls with the level and with the factor.
 func _short() -> void:
-	_play(FACTORS.map(func(f: float) -> Array: return [7, f, 1, 20]) + [0.5, 1.0, 2.0].map(func(f: float) -> Array: return [7, f, 900, 40]))
 	var bots := {}
-	for f in FACTORS:
-		bots[f] = Calibration.bots(_rows(7, f, 1))
 	var pools := {}
-	for f: float in [0.5, 1.0, 2.0]:
-		pools[f] = _pool(_rows(7, f, 900))
-	for f: float in pools:
-		var near := 0
-		var right := 0
-		for i in 9:
-			var got := _found(crowd(pools[f], 200, 0.0, i % 2 == 0, i), bots, i)
-			near += int(_steps(got.best, f) <= 1)
-			right += int(got.take == 1.0) if f == 1.0 else int(got.take != 1.0 and _steps(got.take, f) <= 1)
-		_is("hidden factor %s: the best factor is at most one step away in %d of 9" % [f, near], near >= 8)
-		if f != 0.5:   # with 60 bots on a level, steadier hands than today cannot be told from chance. See full=yes
-			_is("hidden factor %s: the advice is right in %d of 9" % [f, right], right >= 8)
+	for f in FACTORS:
+		bots[f] = Calibration.bots(_formula(f, 60, 1))
+		pools[f] = _pool(_formula(f, 60, 900))
+	for leaving: bool in [false, true]:
+		for f: float in [0.5, 1.0, 2.0]:   # one step (0.7, 1.4) is often too small to be told from chance: see full=yes
+			var right := 0
+			for i in 9:
+				var take: float = _found(crowd(pools[f], 200, 0.0, leaving, i), bots, i).take
+				right += int(take == 1.0) if f == 1.0 else int(take != 1.0 and _steps(take, f) <= 1)
+			_is("%s, hidden factor %s: the advice is right in %d of 9" % ["leaving" if leaving else "staying", f, right], right >= 8)
 	var table := {"levels": crowd(pools[2.0], 20, 0.0, true, 1), "problems": []}
 	var text := Calibrate.page(table, bots, "error", true)
 	_is("artificial players are called that", "The table is artificial" in text and not "real players" in text)
 	_is("few players are said", "Fewer than 30 people started" in text)
+
+func _formula(factor: float, n: int, seed_: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([factor, seed_])
+	var rows := []
+	for l in 16:
+		for i in n:
+			var chance := 1.0 / (1.0 + exp(l * 0.3 - 3.5 + 1.5 * log(factor) + [1.0, 0.0, -1.5][i % 3]))
+			for t in 8:
+				var won := rng.randf() < chance
+				rows.append({"level": l, "persona": PEOPLE[i % 3], "player": i, "attempt": t + 1, "result": "won" if won else "lost"})
+				if won:
+					break
+	return rows
 
 ## Prints a table: how often the hidden factor was found, was one step off, was missed. One set of levels for each process:
 ## ladder=11, ladder=12 and so on can run side by side. None of them was used while the tool was written.
@@ -126,6 +136,8 @@ func _rows(ladder: int, factor: float, seed_: int) -> Array:
 	var folder := ProjectSettings.globalize_path(_folder(ladder, factor, seed_))
 	var rows := Report._read(folder)
 	_is("the bots finished with factor %s" % factor, not rows.is_empty() and "BOTCROWD attempts=" in FileAccess.get_file_as_string(folder.path_join("worker_0.log")))
+	# The files of the workers come in any order, and the artificial crowd is drawn from this list.
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return [a.level, a.persona, a.player, a.attempt] < [b.level, b.persona, b.player, b.attempt])
 	return rows
 
 ## {level: {kind of player: [won or not of each try]}}
