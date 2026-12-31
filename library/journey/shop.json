@@ -1,0 +1,24 @@
+{
+	"game": "Salt Isles", "genre": "strategy", "audience": "everyone", "earn": "shop",
+	"round": {"seconds": 420, "win": 0.55, "results": 15},
+	"screens": {
+		"game": {"start": true, "for": "settle one island", "main": "End turn", "leads_to": ["result", "pause"]},
+		"result": {"for": "why it went so", "main": "Again", "leads_to": ["game", "home"]},
+		"home": {"for": "pick a people", "main": "New island", "leads_to": ["game", "peoples", "settings"]},
+		"peoples": {"for": "see all peoples", "main": "Try it", "leads_to": ["home", "shop"]},
+		"shop": {"for": "one more people", "main": "Buy", "leads_to": ["peoples"]},
+		"pause": {"for": "stop at any turn", "main": "Go on", "leads_to": ["game", "home"]},
+		"settings": {"for": "sound, restore", "main": "Back", "leads_to": ["home"]}
+	},
+	"first_minutes": [
+		{"at": 0, "what": "One ship, one island, three fields that can be reached"},
+		{"at": 5, "what": "The first move. There is no wrong one", "play": true},
+		{"at": 40, "what": "The first village grows. A choice of two"},
+		{"at": 120, "what": "Smoke on the horizon: a neighbour"},
+		{"at": 400, "what": "The end of a small island, with a map of what happened"}
+	],
+	"opens": {"home": 2, "second people": 3, "trade": 4, "island of the week": 6, "large islands": 10},
+	"back": [{"what": "island of the week", "hours": 168, "from_round": 6, "misses": "nothing"}, {"what": "turn in a match with friends", "hours": 12, "from_round": 4, "misses": "nothing"}],
+	"shop": [{"id": "the reed people", "price": 1.99, "kind": "unlock", "restore": true}, {"id": "the bell people", "price": 1.99, "kind": "unlock", "restore": true}],
+	"ask": [{"what": "notifications", "round": 4, "after": "first match with a friend"}, {"what": "rating", "round": 12, "after": "win"}]
+}

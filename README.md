@@ -58,6 +58,7 @@ Say what you want in your own words. Claude picks the command, or you type it.
 
 | Command | You say | You get |
 |---|---|---|
+| `/botcrowd:start` | "I want to make a strategy game" "Where do I begin?" | A few questions about genre, theme and what you already have, a plan with the way through all screens and how it earns, and a first version that bots have played |
 | `/botcrowd:test` | "Is it too hard?" "It crashes sometimes" "It stutters" | Simulated players and what each one went through, restarts, phone calls and broken saves with the line that failed, and what each script costs |
 | `/botcrowd:ui` | "It looks wrong on my phone" | Every screen at five phone and tablet sizes, measured, repaired and measured again |
 | `/botcrowd:look` | "It works, but it looks boring" | A finished new look and feel in your own game, and keys to compare versions while you play |

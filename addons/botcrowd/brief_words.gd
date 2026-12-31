@@ -1,6 +1,6 @@
 extends RefCounted
-## The page of briefs.gd in other languages: "language": "tr" in numbers.json.
-## For a language that is not here, put the same pairs into "words" in numbers.json, or add it here for everybody.
+## The pages of briefs.gd and journey.gd in other languages: "language": "tr" in numbers.json or journey.json.
+## For a language that is not here, put the same pairs into "words" there, or add it here for everybody.
 
 const ALL := {
 	"tr": {
@@ -17,5 +17,10 @@ const ALL := {
 		"triangles": "oyuncu için yeterli üçgen: fazlasında her biri o telefonda 10 pikselden küçük kalır",
 		"warning": "bir şeyi ekran kenarında görmekle ona değmek arası", "touch": "taban ekranda bir düğmenin en küçük kenarı (360 dp geniş telefonda 48 dp)",
 		"text": "taban ekranda en küçük yazı", "telegraph": "düşman vurmadan önce en kısa uyarı: tepki süresi ve biraz fazlası",
+		"The first minutes": "İlk dakikalar", "A week, played": "Oynanmış bir hafta", "What to look at": "Bakılacaklar",
+		"visits": "giriş", "rounds": "tur", "minutes": "dakika", "full-screen ads": "tam ekran reklam", "ads they chose": "kendi seçtiği reklam",
+		"something new waits": "yeni bir şey bekliyor", "opens": "açılanlar (kaçıncı tur)", "looks in once": "bir kere bakan", "a bit every day": "her gün biraz oynayan",
+		"loves it": "çok seven", "only at the weekend": "yalnız hafta sonu",
+		"These players are guesses. They show what the plan does to them, not how many people will stay.": "Bu oyuncular tahmindir. Planın onlara ne yaptığını gösterir, kaç kişinin kalacağını değil.",
 	},
 }
