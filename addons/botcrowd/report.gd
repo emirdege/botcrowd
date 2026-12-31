@@ -1,12 +1,18 @@
 extends RefCounted
 ## Turns worker_*.jsonl into report.html (for people), summary.md (short, for Claude) and findings.json (for scripts).
 ## A finding is {"kind", "level" (the first is 1, 0 means the whole game), "text"}. Kinds: nobody_finishes, one_spot, left,
-## pay_wall, nobody_buys, change, stuck, script_error, incomplete, issue (from the adapter), why.
+## pay_wall, jump, too_easy, nobody_buys, change, stuck, script_error, incomplete, issue (from the adapter), why.
 
+## The findings about levels also have who, evidence, sure, change and expect. See advice.gd.
+
+const Advice := preload("advice.gd")
 const BINS := 20
 
 static func write(dir: String, run: Dictionary) -> String:
-	var rows := _read(dir)
+	var everybody := _read(dir)
+	var is_shaky := func(r: Dictionary) -> bool: return r.persona == "shaky"
+	var shaky := everybody.filter(is_shaky)
+	var rows := everybody.filter(func(r: Dictionary) -> bool: return not is_shaky.call(r))
 	if rows.is_empty():
 		return ""
 	var realtime: bool = rows[0].has("attempt")
@@ -65,9 +71,26 @@ static func write(dir: String, run: Dictionary) -> String:
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.level < b.level if a.share == b.share and a.lost == b.lost else (a.lost > b.lost if a.share == b.share else a.share < b.share))
 
 	var facts: Array[Dictionary] = []
+	var journey: bool = run.get("mode", "") == "journey"
+	var knobs := Advice.read_knobs(dir)
+	var broken: Array = list.filter(func(t: Dictionary) -> bool: return t.share == 0.0 and not journey).map(func(t: Dictionary) -> int: return t.level)
 	for t: Dictionary in list:
-		if t.share == 0.0 and run.get("mode", "") != "journey":
-			facts.append(_finding("nobody_finishes", t.level + 1, "Nobody finished %s. Play it yourself: the level may be broken, or the bots may be." % _title(t)))
+		if t.level in broken:
+			var people: int = t.players.values().reduce(func(a: int, b: Dictionary) -> int: return a + b.size(), 0)
+			var one := Advice._say("nobody_finishes", t.level, "Nobody finished %s." % _title(t), "everybody", "0 of %d players" % people, knobs, true, run.get("adapter", ""), "some players finish it")
+			one.text += " Play it yourself: the level may be broken, or the bots may be."
+			facts.append(one)
+	facts.append_array(Advice.findings(rows, shaky, realtime, journey, knobs, func(l: int) -> String: return _title(levels[l]), broken, run.get("adapter", "")))
+	# Losses are part of a game. Where and why they happen is only worth reading if there are many, by several people.
+	var hard: Array = facts.map(func(f: Dictionary) -> int: return f.level)
+	for t: Dictionary in list:
+		var losers := {}
+		for r: Dictionary in rows:
+			if int(r.level) == t.level and (r.result == "lost" if realtime else int(r.losses) > 0):
+				losers["%s/%s/%s" % [r.persona, r.get("spender", ""), r.player]] = true
+		var people: int = t.players.values().reduce(func(a: int, b: Dictionary) -> int: return a + b.size(), 0)
+		if losers.size() >= 4 and t.lost >= 3 * people:
+			hard.append(t.level + 1)
 	if run.get("mode", "") == "journey":
 		var left := {}
 		var left_at := {}
@@ -82,17 +105,18 @@ static func write(dir: String, run: Dictionary) -> String:
 	if realtime:
 		for t: Dictionary in list:
 			var top: int = t.bins.max()
-			if t.lost >= 8 and top >= t.lost * 0.4:
+			if t.level + 1 in hard and t.lost >= 8 and top >= t.lost * 0.4:
 				var i: int = t.bins.find(top)
 				facts.append(_finding("one_spot", t.level + 1, "%s: %d of %d losses happen between %d%% and %d%% of the way." % [_title(t), top, t.lost, i * 100 / BINS, (i + 1) * 100 / BINS]))
 	var diary: Dictionary = preload("diary.gd").write(rows, realtime, run.get("mode", "") == "journey", list.map(func(t: Dictionary) -> int: return t.level), func(l: int) -> String: return _title(levels[l]), old)
 	facts = _changes(levels, rows, old, realtime) + facts
-	var money := _money(rows, realtime)
+	var money := _money(rows, realtime, knobs, run.get("adapter", ""))
 	var why: Array = diary.facts.map(func(x: String) -> Dictionary:
 		var about := list.filter(func(t: Dictionary) -> bool: return x.begins_with(_title(t) + ":"))
 		return _finding("why", about[0].level + 1 if about else 0, x))
-	var everything: Array = money.facts + why + facts
-	facts.assign(money.facts + why + facts.slice(0, 10))
+	why = why.filter(func(f: Dictionary) -> bool: return f.level in hard)
+	var everything: Array = money.facts + facts + why
+	facts.assign(money.facts + facts.slice(0, 10) + why)
 	var trouble: Array[Dictionary] = []
 	for k: String in problems:
 		trouble.append(_finding(problems[k].kind, problems[k].level, "%s (%d times)" % [k, problems[k].times]))
@@ -195,11 +219,10 @@ static func _spread(values: Array) -> float:
 	return values.reduce(func(a: float, b: float) -> float: return a + (b - middle) * (b - middle), 0.0) / maxi(1, values.size() - 1)
 
 ## What each spending type went through, and what the shop sold. Empty when the game sells nothing.
-static func _money(rows: Array, realtime: bool) -> Dictionary:
+static func _money(rows: Array, realtime: bool, knobs: Dictionary, adapter: String) -> Dictionary:
 	var out := {"facts": [] as Array[Dictionary], "md": "", "html": ""}
 	var types := {}     # spender -> player -> totals
 	var sold := {}      # offer -> {"coins", "ad", "money"}
-	var gate := {}      # level -> spender -> [passed, came]
 	for r: Dictionary in rows:
 		if not r.has("spender"):
 			continue
@@ -229,31 +252,10 @@ static func _money(rows: Array, realtime: bool) -> Dictionary:
 		return out
 	var order: Array = types.keys()
 	order.sort_custom(func(a: String, b: String) -> bool: return _place(a) < _place(b))
-	for s: String in order:
-		for t: Dictionary in types[s].values():
-			for l: int in t.levels:
-				if not gate.has(l):
-					gate[l] = {}
-				if not gate[l].has(s):
-					gate[l][s] = [0, 0]
-				gate[l][s][0] += int(t.levels[l])
-				gate[l][s][1] += 1
 	# Levels that open up mostly to people who pay.
-	var walls: Array = []
-	for l: int in gate:
-		var free := [0, 0]
-		var pays := [0, 0]
-		for s: String in gate[l]:
-			var side: Array = pays if _pays(types[s]) else free
-			side[0] += gate[l][s][0]
-			side[1] += gate[l][s][1]
-		if free[1] >= 16 and pays[1] >= 16:   # fewer players than this is mostly luck
-			var gap: float = float(pays[0]) / pays[1] - float(free[0]) / free[1]
-			if gap >= 0.25:
-				walls.append([gap, _finding("pay_wall", l + 1, "Level %d: %d of %d paying players finish it, but only %d of %d who do not pay." % [l + 1, pays[0], pays[1], free[0], free[1]])])
-	walls.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	for w: Array in walls.slice(0, 3):
-		out.facts.append(w[1])
+	for w: Array in Advice.walls(rows, realtime).slice(0, 3):
+		var f := Advice._say("pay_wall", w[1], "Level %d: those who paid get past it, others do not." % (w[1] + 1), "players who do not pay", "%d of %d finished it after paying, %d of %d without" % w.slice(2), knobs, true, adapter, "more players finish it without paying")
+		out.facts.append(f)
 	var never: Array = sold.keys().filter(func(id: String) -> bool: return sold[id] == 0)
 	if never:
 		out.facts.append(_finding("nobody_buys", 0, "Nobody bought: %s%s." % [", ".join(never.slice(0, 6)), " and %d more" % (never.size() - 6) if never.size() > 6 else ""]))
@@ -283,9 +285,6 @@ const NAMES := {"free": "Never pays", "ads": "Watches ads", "small": "Pays a lit
 static func _place(s: String) -> int:
 	var i := NAMES.keys().find(s)
 	return i if i >= 0 else 99
-
-static func _pays(players: Dictionary) -> bool:
-	return players.values().any(func(t: Dictionary) -> bool: return t.spent > 0.0)
 
 static func _mid(l: Array, key: String) -> float:
 	var v := l.map(func(t: Dictionary) -> float: return float(t[key]))

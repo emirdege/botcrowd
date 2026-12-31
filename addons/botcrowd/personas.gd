@@ -30,6 +30,9 @@ const REALTIME := {
 	"expert": {"reaction": 0.16, "foresight": 1.0, "lookahead": 1.2, "think_every": 0.04, "error": 0.07, "learn_floor": 0.4, "boldness": 0.7},
 	## Not a person: no delay, no mistakes. If even this loses, the level itself may be broken.
 	"machine": {"reaction": 0.0, "foresight": 1.0, "lookahead": 1.2, "think_every": 0.03, "error": 0.0, "learn_floor": 1.0, "boldness": 0.0},
+	## Not a person either: a novice whose hand strays three times as far. On easy levels nobody else ever loses, and then
+	## nothing tells an easy level from a far too easy one. The report uses these players for that and shows them nowhere.
+	"shaky": {"reaction": 0.30, "foresight": 0.95, "lookahead": 0.5, "think_every": 0.15, "error": 0.84, "learn_floor": 0.6, "boldness": 0.2},
 }
 
 ## The numbers of one personality after the options set=error:0.1 (this value) and scale=error:1.4 (its own value times this).

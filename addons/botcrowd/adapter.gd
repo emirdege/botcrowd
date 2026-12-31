@@ -26,3 +26,11 @@ func blocked_for() -> float: return 0.0
 func pass_time(_seconds: float) -> void: pass
 ## What this game sells, or null if nothing. Called after new_player(). See economy.gd.
 func economy() -> BotcrowdEconomy: return null
+
+# ---- only if the report and try.gd should name values to change ----
+## Values of this level that its maker can change:
+## [{"id": "gap", "what": "width of the gaps", "value": 120.0, "unit": "px", "min": 60.0, "max": 300.0, "step": 1.0, "easier": 1}]
+## easier: 1 if a larger value makes the level easier, -1 if a smaller one does. Use the same ids on every level.
+func knobs(_level: int) -> Array: return []
+## Sets one of them for this run only, never in the project's files. Called before the first level, and has to last for all players.
+func turn(_level: int, _id: String, _value: float) -> void: pass

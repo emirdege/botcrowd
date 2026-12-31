@@ -10,6 +10,8 @@ extends SceneTree
 ##                 If the game sells something, there are n players for every pair of personality and spending type
 ##   spenders=free,ads,small,big   spending types for mode=journey
 ##   personas=novice,impatient,expert   seed=1
+##   shaky=no    leave out the players with very unsteady hands who find levels that are far too easy (real-time games)
+##   turn=gap:4:120   a value from the adapter's knobs() for this run only: name:level:value, the first level is 0. See try.gd
 ##   set=reaction:0.2,error:0.1    these values for every personality
 ##   scale=error:1.4               every personality's own value times this
 ##   stuck=20    simulated seconds without progress before a player counts as stuck (real-time games)
@@ -20,6 +22,14 @@ const Personas := preload("personas.gd")   # by path, so that it also works befo
 
 func _initialize() -> void:
 	quit(_run())
+
+## Options that are not ours belong to the adapter. Whoever repeats a run needs them too.
+func _own(o: Dictionary) -> String:
+	var out := ""
+	for k: String in o:
+		if not k in ["adapter", "n", "losses", "out", "minutes", "workers", "from", "to", "mode", "spenders", "personas", "seed", "set", "scale", "stuck", "before", "import", "shaky", "turn"] and o[k] != "":
+			out += " %s=%s" % [k, o[k]]
+	return out
 
 func _run() -> int:
 	var o := {"adapter": "res://botcrowd_adapter.gd", "n": "8", "losses": "8", "out": "res://botcrowd_out", "minutes": "20", "workers": str(maxi(1, OS.get_processor_count() / 2))}
@@ -36,13 +46,15 @@ func _run() -> int:
 	DirAccess.make_dir_recursive_absolute(out)
 	FileAccess.open(out.path_join(".gdignore"), FileAccess.WRITE).close()
 	for old in DirAccess.get_files_at(out):   # only files this script writes
-		if old.begins_with("worker_") and old.get_extension() in ["jsonl", "log"]:
+		if old.begins_with("worker_") and old.get_extension() in ["jsonl", "log"] or old == "knobs.json":
 			DirAccess.remove_absolute(out.path_join(old))
 	var exe := OS.get_executable_path()
 	var project := ProjectSettings.globalize_path("res://")
 	# Saves of the games being tested go to a folder of their own, never to the player's.
 	OS.set_environment("BOTCROWD", "1")
 	var realtime := preload("alone.gd").realtime(o.adapter)
+	if realtime and o.get("mode", "sweep") == "sweep" and not o.has("personas") and o.get("shaky", "") != "no":
+		o.personas = "novice,impatient,expert,shaky"
 	var home := out.path_join("userdata")
 	var personas: Dictionary = Personas.REALTIME if realtime else Personas.ALL
 	var wrong := Personas.wrong_option(personas, o.get("set", ""))
@@ -70,7 +82,7 @@ func _run() -> int:
 			args += ["--fixed-fps", "60"]
 		args += ["--path", project, "--script", "res://addons/botcrowd/%s.gd" % ("realtime" if realtime else "runner"), "--"]
 		for k: String in o:
-			if not k in ["out", "workers", "minutes", "before", "import"]:
+			if not k in ["out", "workers", "minutes", "before", "import", "shaky"]:
 				args.append("%s=%s" % [k, o[k]])
 		args += ["worker=%d" % w, "workers=%d" % count, "out=" + out.path_join("worker_%d.jsonl" % w)]
 		if OS.get_name() in ["Linux", "macOS"]:   # stay out of the way of other programs
@@ -92,7 +104,7 @@ func _run() -> int:
 	for w in count:
 		if not "BOTCROWD attempts=" in FileAccess.get_file_as_string(out.path_join("worker_%d.log" % w)):
 			unfinished += 1
-	var written: String = preload("report.gd").write(out, {"minutes": secs / 60.0, "workers": count, "mode": o.get("mode", "sweep"), "unfinished": unfinished, "before": ProjectSettings.globalize_path(o.get("before", "")) if o.get("before", "") != "" else "", "late": late})
+	var written: String = preload("report.gd").write(out, {"minutes": secs / 60.0, "workers": count, "mode": o.get("mode", "sweep"), "unfinished": unfinished, "before": ProjectSettings.globalize_path(o.get("before", "")) if o.get("before", "") != "" else "", "late": late, "adapter": o.adapter + _own(o)})
 	if written == "":
 		printerr("BOTCROWD no results. The first problems in ", out.path_join("worker_0.log"), ":")
 		var shown := 0
