@@ -30,25 +30,50 @@ func _initialize() -> void:
 	var with := _list("")
 	_is("the tools left something: %d files" % (with.size() - before.size()), with.size() > before.size() + 40 and with.keys().any(func(f: String) -> bool: return f.begins_with("botcrowd_out/")))
 	var said := _tidy([])
-	_is("without do=yes nothing happens: " + said[1], said[0] == 0 and _list("") == with)
+	var now := FileAccess.get_file_as_string(game.path_join("project.godot"))
+	_is("without do=yes nothing happens: " + said[1], said[0] == 0 and _list("") == with and "botcrowd/plugin.cfg" in now)
 	# What it must not do.
 	_put("uses.gd", "extends Node\nconst P := preload(\"res://addons/botcrowd/personas.gd\")\n")
 	said = _tidy(["do=yes"])
 	_is("it stops if the game uses botcrowd: " + said[1], said[0] == 1 and "uses.gd" in said[1] and _list("").size() == with.size() + 1)
+	for code: String in ["const P := preload(\"addons/botcrowd/personas.gd\")", "const P := preload(\"%s\")" % FileAccess.get_file_as_string(game.path_join("addons/botcrowd/personas.gd.uid")).strip_edges()]:
+		_put("uses.gd", "extends Node\n" + code + "\n")
+		_is("also if it is written like this: " + code, _tidy(["do=yes"])[0] == 1 and _list("").size() == with.size() + 1)
 	DirAccess.remove_absolute(game.path_join("uses.gd"))
+	_put("project.godot", now + "\n[autoload]\n\nHelp=\"*res://addons/botcrowd/personas.gd\"\n")
+	_is("and if project.godot starts something of it", _tidy(["do=yes"])[0] == 1 and _list("") == with)
+	_put("project.godot", now)
+	if OS.get_name() in ["Windows", "macOS"]:
+		_is("not into the game either if it is written in other letters", _tidy(["do=yes", "keep=" + game.to_upper().path_join("kept")])[0] == 1 and _list("") == with)
+	else:      # links need special rights on Windows
+		var far := out.path_join("far")
+		DirAccess.make_dir_recursive_absolute(far)
+		DirAccess.copy_absolute(game.path_join("project.godot"), far.path_join("diary.txt"))
+		DirAccess.rename_absolute(game.path_join("botcrowd_out"), out.path_join("results"))
+		DirAccess.open(game).create_link(far, game.path_join("botcrowd_out"))
+		_is("it does not follow a link out of the game", _tidy(["do=yes"])[0] == 1 and FileAccess.file_exists(far.path_join("diary.txt")))
+		DirAccess.remove_absolute(game.path_join("botcrowd_out"))
+		DirAccess.rename_absolute(out.path_join("results"), game.path_join("botcrowd_out"))
 	_is("not into the game itself", _tidy(["do=yes", "keep=" + game.path_join("kept")])[0] == 1 and _list("") == with)
 	_is("never out of botcrowd itself", _tidy(["do=yes", "game=" + ProjectSettings.globalize_path("res://")])[0] == 1 and FileAccess.file_exists("res://addons/botcrowd/tidy.gd"))
+	_put("ui/touch_areas.gd", "extends Control\n")      # a file of the game that only has the same name
 	var mine := FileAccess.get_file_as_string("res://addons/botcrowd/personas.gd") + "# mine\n"
 	_put("addons/botcrowd/personas.gd", mine)
 	said = _tidy(["do=yes"])
 	var left := _list("")
 	for file: String in before:
 		left.erase(file)
-	var names := left.keys().filter(func(f: String) -> bool: return f.get_extension() != "uid")
+	var names := left.keys().filter(func(f: String) -> bool: return f != "botcrowd_adapter.gd.uid")
 	names.sort()
-	_is("what somebody changed or wrote stays, and is named: %s" % [names], names == ["addons/botcrowd/personas.gd", "botcrowd_adapter.gd"] and "personas.gd" in said[1] and "botcrowd_adapter.gd" in said[1])
+	_is("what somebody changed or wrote stays, and is named: %s" % [names], names == ["addons/botcrowd/personas.gd", "addons/botcrowd/personas.gd.uid", "botcrowd_adapter.gd", "ui/touch_areas.gd"] and "personas.gd" in said[1] and "botcrowd_adapter.gd" in said[1])
+	var tidy: Script = load("res://addons/botcrowd/tidy.gd")
+	var custom := "[mine]\n\npath=\"res://addons/botcrowd/plugin.cfg\"\n"
+	_is("the same words elsewhere in project.godot stay", tidy._without_panel(custom) == custom and tidy._without_panel(custom + "\n[editor_plugins]\n\nenabled=PackedStringArray(\"res://addons/botcrowd/plugin.cfg\")\n").strip_edges() == custom.strip_edges())
 	# And the whole way.
 	said = _tidy(["do=yes", "changed=yes", "keep=" + out.path_join("kept")])
+	_is("a file of the game with the name of ours is still there", FileAccess.file_exists(game.path_join("ui/touch_areas.gd")))
+	Alone.clear(game.path_join("ui"))
+	DirAccess.remove_absolute(game.path_join("ui"))
 	_is("every file is as it was before: %s" % said[1], said[0] == 0 and _list("") == before)
 	_is("the settings are as they were", FileAccess.get_file_as_string(game.path_join("project.godot")).strip_edges() == settings.strip_edges())
 	_is("the adapter is kept outside", FileAccess.file_exists(out.path_join("kept/botcrowd_adapter.gd")))
