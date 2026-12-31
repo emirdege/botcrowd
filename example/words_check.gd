@@ -48,7 +48,7 @@ func _initialize() -> void:
 
 func _engine() -> void:
 	var w := {"%d of %d players": "von {2} Leuten {1}", "Level %d": "Stufe {1}", "%s: a jump.": "{1}: ein Sprung.", "novice": "Anfang", "expert": "Profi", "(%s).": "({1}).", "only %d%% now": "nur noch {1} %"}
-	for test: Array in [["3 of 24 players", "von 24 Leuten 3"], ["Level 4: a jump. 3 of 24 players (novice, expert).", "Stufe 4: ein Sprung. von 24 Leuten 3 (Anfang, Profi)."], ["Only 49% now", "Nur noch 49 %"], ["Something else", "Something else"], ["Level 4: a jump. novice", "Stufe 4: ein Sprung. Anfang"], [" Level 2 ", " Stufe 2 "]]:
+	for test: Array in [["3 of 24 players", "von 24 Leuten 3"], ["Level 4: a jump. 3 of 24 players (novice, expert).", "Stufe 4: ein Sprung. Von 24 Leuten 3 (Anfang, Profi)."], ["Only 49% now", "Nur noch 49 %"], ["Something else", "Something else"], ["Level 4: a jump. novice", "Stufe 4: ein Sprung. Anfang"], [" Level 2 ", " Stufe 2 "]]:
 		_is("%s: %s" % [test[0], Words.say(test[0], w)], Words.say(test[0], w) == test[1])
 	_is("tags, styles and names stay", Words.page("<style>novice</style><b title='Level 1'>novice</b><i translate=no>novice</i>", w, "de") == "<style>novice</style><b title='Stufe 1'>Anfang</b><i translate=no>novice</i>")
 	_is("no file, no language", not Words.exists("xx") and Words.exists("en") and Words.exists("tr"))
