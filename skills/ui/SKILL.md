@@ -9,6 +9,8 @@ You measure first, then repair, then measure again. The person sees every screen
 
 The botcrowd folder is two folders above this file. On Windows, `godot` often needs the full path of its `_console.exe`.
 
+**If they say what bothers them in their own words** ("text is hard to read"), `godot --headless --path BOTCROWD --script res://addons/botcrowd/terms.gd -- find="their words" lang=tr` gives the professional term and how Godot does it, and for a vague wish the questions to ask. The first hit can be wrong: if it does not fit, say the wish in other words (`BOTCROWD` is the full path of the botcrowd folder). Then still measure.
+
 ## 1. Take the pictures
 
 Copy `addons/botcrowd/` into the game's `addons/`, on a branch or in a copy, and import once with `godot --headless --path GAME --import`. Find out which screens there are and which buttons lead to them: menu, game, pause, shop, settings, win, loss. Then:

@@ -15,6 +15,8 @@ The botcrowd folder is two folders above this file. On Windows, `godot` often ne
 
 **If they bring a file** ("is this model all right?"), go to step 5.
 
+**Use professional terms in the prompts.** `godot --headless --path BOTCROWD --script res://addons/botcrowd/terms.gd -- find="their words" lang=tr` turns the person's words into the term and a prompt or value (`BOTCROWD` is the full path of the botcrowd folder). Prompts marked as not tried yet need your own check of the result.
+
 ## 1. Know the game
 
 If there is no `BRIEF.md`, get one with the `design` skill: what the player does, the feeling, the look, what is left out. For a person in a hurry ten lines are enough. In an existing game, read the code instead. Numbers that already work in the game are the truth, not what a document says.

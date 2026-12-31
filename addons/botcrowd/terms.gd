@@ -10,7 +10,12 @@ extends SceneTree
 ##   show=5         how many
 
 ## Words that say nothing about what is meant.
-const EMPTY := "a an the i my me it its is are be to of in on at and or for with when do does how make makes want like add should would can cant don t s so very more some this that there no not just get thing look looks game games bir bu su o ve ile de da mi mu gibi icin ne nasil cok daha ben benim olsun yap yapmak istiyorum ekle ekleyecegim var yok sey seyi oyun oyunda oyunum oyunumda oyunun olarak biraz hep duruyor dursun gorunuyor gorunsun hissettirmiyor hissettirsin hissettiriyor der die das ein eine ich mein meine es ist sind soll sollen wie mit und oder fur im den dem zu nicht mehr spiel el la los las un una mi es son de del en con para que como mas no quiero juego o os as um uma meu minha e sao com por que mais nao quero jogo"
+const EMPTY := "a an the i my me it its is are be to of in on at and or for with when do does how make makes want like add should would can cant don t s so very more some this that there no not just get thing look looks game games bir bu su o ve ile de da mi mu gibi icin ne nasil cok daha ben benim olsun yap yapmak istiyorum ekle ekleyecegim var yok sey seyi oyun oyunda oyunum oyunumda oyunun olarak biraz hep duruyor dursun gorunuyor gorunsun hissettirmiyor hissettirsin hissettiriyor der die das ein eine ich mein meine es ist sind soll sollen wie mit und oder fur im den dem zu nicht mehr spiel el la los las un una mi es son de del en con para que como mas no quiero juego o os as um uma meu minha e sao com por que mais nao quero jogo feel feels feeling felt seem seems fuhlt wirkt siente sente parece"
+## Things that people name and the list hardly has words for: [how they say it, what the fitting terms contain]. A wish is about
+## its thing first and about "soft" or "hard" second. The list itself is a copy and is corrected elsewhere.
+const THINGS := [
+	[["fur", "hair", "tuy", "tuyu", "tuyler", "tuyleri", "kurk", "kurku", "sac", "saci", "saclar", "saclari", "fell", "haar", "haare", "pelo", "pelaje", "cabello", "cabelo", "pelagem"], ["hair", "sac"]],
+]
 const SAME := {"ı": "i", "ğ": "g", "ü": "u", "ş": "s", "ö": "o", "ç": "c", "â": "a", "î": "i", "û": "u", "ä": "a", "ß": "ss", "á": "a", "à": "a", "ã": "a", "é": "e", "ê": "e", "í": "i", "ó": "o", "ô": "o", "õ": "o", "ú": "u", "ñ": "n", "'": " ", "’": " ", "İ": "i", "̇": ""}
 
 var o := {"recipes": "no", "find": "", "id": "", "area": "", "lang": "en", "web": "no", "show": "5"}
@@ -139,6 +144,7 @@ func find(query: String, limit: int) -> Array:
 				often[w] = often.get(w, 0) + 1
 			items.append({"kind": kind, "item": t, "lines": lines})
 	var asked := _plain(query)
+	var said := _words(query.to_lower())      # as written: "fur" is a coat, "für" is a filler word, and without its dots they are the same
 	var use := {}
 	for w in asked.split(" "):
 		if w.length() > 1 and not empty.has(w):
@@ -189,6 +195,13 @@ func find(query: String, limit: int) -> Array:
 		for i in near.size():
 			spread += cover[i] * near[i][1]
 		var score := best + 0.8 * spread / total
+		for thing: Array in THINGS:
+			if thing[0].any(func(w: String) -> bool: return use.has(w) or w in said):
+				var weight := 0.0      # more if the thing is in the term's name than if it is only mentioned
+				for line: Array in x.lines:
+					if thing[1].any(func(w: String) -> bool: return w in line[2]):
+						weight = maxf(weight, 1.6 if line[1] >= 2.0 else 1.2)
+				score += weight
 		if score > 0.4:
 			found.append({"kind": x.kind, "item": x.item, "score": score})
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.score > b.score)
