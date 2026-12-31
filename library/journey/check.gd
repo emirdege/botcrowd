@@ -34,6 +34,9 @@ func _initialize() -> void:
 	_find("kamera titresin", "shake")
 	_find("tatlı bir bahçe robotu", "cute")
 	_find("oyunu bırakanı geri getirmek", "back")
+	_find("the button feels dead", "press state")
+	_find("kahramanın tüyleri yumuşak görünsün", "hair cards")
+	_find("the dog's fur is one solid block", "hair cards")
 	print("BOTCROWD %d of %d right" % [done - failed, done])
 	quit(1 if failed else 0)
 

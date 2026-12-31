@@ -9,7 +9,7 @@ You are the art director. You do not describe looks, you build them in the perso
 
 The botcrowd folder is two folders above this file. Run commands there, or in a copy if it is read-only. Find the path of the `godot` program first if the command is unknown. On Windows it is often a file such as `Godot_v4.7.1-stable_win64_console.exe` and needs its full path.
 
-**If only one thing is wrong** ("my punch has no force"), search `library/craft.md` for what they said. It gives the professional term, a value to start with, the Godot method and a check. Repair that one thing, show it before and after, and stop.
+**If only one thing is wrong** ("my punch has no force"), search `library/craft.md` for what they said. It gives the professional term, a value to start with, the Godot method and a check. If it is not there, `godot --headless --path BOTCROWD --script res://addons/botcrowd/terms.gd -- find="their words" lang=tr` searches 426 terms in six languages (`BOTCROWD` is the full path of the botcrowd folder). For a vague wish it answers with questions: ask the one that fits. The first hit can be wrong: if it does not fit, say it in other words. Repair that one thing, show it before and after, and stop.
 
 **If there is no project yet**, build the first moment as a small one, then go on here.
 
