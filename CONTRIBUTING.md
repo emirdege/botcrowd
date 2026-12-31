@@ -19,6 +19,8 @@ godot --headless --path . --import
 godot --headless --path . --script res://example/check.gd    # the bots still find levels 2 and 6, the same seed gives the same numbers
 godot --headless --path . --script res://showcase/check.gd   # the test tools still find the mistakes made on purpose
 godot --headless --path . --script res://parts/check.gd      # saves, interruptions, safe area, pretend store
+godot --headless --path . --script res://parts/shell_check.gd  # home, levels, shop, places for ads, coming back
+godot --headless --path . --script res://library/journey/check.gd  # the plan of a game and the search for terms
 godot --headless --path . --script res://library/check.gd    # cards, sources and links
 ```
 

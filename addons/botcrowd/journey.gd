@@ -14,11 +14,11 @@ const EARN := ["ads", "shop", "both", "once", "none"]
 const FIELDS := {
 	"": ["game", "genre", "language", "words", "audience", "earn", "round", "screens", "first_minutes", "opens", "back", "ads", "shop", "ask", "assume"],
 	"round": ["seconds", "win", "results"],
-	"screens": ["start", "for", "main", "leads_to", "picture"],
+	"screens": ["name", "start", "for", "main", "leads_to", "picture"],
 	"first_minutes": ["at", "what", "play"],
 	"back": ["what", "hours", "from_round", "misses"],
 	"ads": ["kind", "where", "from_round", "every", "seconds", "gives", "a_day"],
-	"shop": ["id", "price", "kind", "odds", "restore", "helps"],
+	"shop": ["id", "price", "kind", "odds", "restore", "helps", "about", "gives"],
 	"ask": ["what", "round", "after"],
 }
 ## How often somebody comes and how many minutes they stay. These are guesses of ours.

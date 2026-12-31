@@ -74,6 +74,10 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://parts/check.gd'
 
+      - name: Everything around the round
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://parts/shell_check.gd'
+
       - name: Simulated players find the broken levels
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/check.gd'

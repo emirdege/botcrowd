@@ -63,7 +63,9 @@ Search for what the person says. Each row gives the way in Godot, the mistake th
 
 | They say | In Godot | The usual mistake | Check |
 |---|---|---|---|
+| "All the screens around the game" | Part `shell.gd` with a [`journey.json`](journey/README.md) | Writing home, levels, shop and settings again for each game, and leaving out the way back after a week | `parts/shell_check.gd`, `journey.gd` |
 | "Sell something" | Addons in [parts.md](parts.md). The game talks to one script of its own, behind it the addon or part `pretend_store.gd` | Giving the reward before it is saved, or twice when the answer comes twice. Finishing the order before the reward is saved: then it is lost for good. Forgetting purchases that are paid later. Coins that were bought live only in the save, so tell people, or keep them on a server | `parts/check.gd`: ok, twice, cancelled, offline, pending, closed in the middle, restored |
+| "Can I show it to a friend?" | `one_file.gd` makes one HTML file that opens with a double click | Sending a project folder, or a web export that only works from a server | Open it on another computer |
 | "Show ads" | Same way. Load early, show between levels, and use test ads until the release | Giving a reward for an ad that was stopped. An ad in the first minutes | `answers = ["stopped", "ok", "offline"]` |
 | "A high score list" | `HTTPRequest` with `timeout`, and the game works without a network | Trusting the number that the phone sends | Flight mode from the start, and switched on in the middle |
 | "What data do I have to declare?" | The `release` command | Forgetting what addons collect | The stores' forms, by the person |

@@ -8,6 +8,10 @@ godot --headless --path GAME --script BOTCROWD/addons/botcrowd/journey.gd
 
 `BOTCROWD` is the full path of the botcrowd folder. It looks for ways that end nowhere and for things the stores forbid, then plays a week with four kinds of people and writes `botcrowd_out/journey.html` to look at. A `PROBLEM` breaks a rule or leaves the player stuck. A `note` is advice. The four people are guesses: they show what the plan does to someone, never how many will stay.
 
+## The plan runs
+
+[`parts/shell.gd`](../../parts/shell.gd) builds everything around the round from the same file: the first start in the game, result, home, levels, what got ready, shop, places for ads by the rules above, settings, saving and the welcome for people who come back. You make the round, it does the rest. Copy it with its four neighbours, and change a number in `journey.json` to change the game. It pretends the shop and the ads until the real ones are connected.
+
 ## The fields
 
 | Field | What it says |
@@ -15,12 +19,12 @@ godot --headless --path GAME --script BOTCROWD/addons/botcrowd/journey.gd
 | `game`, `genre`, `language`, `audience` | `language` is the one of the page (`tr` is built in, others through `words`: `{"Screens": "Pantallas"}`). `audience`: `kids` or `everyone` |
 | `earn` | `ads`, `shop`, `both`, `once` (one purchase opens everything) or `none` |
 | `round` | `seconds` of a level or match, `win` as a share from 0 to 1, `results`: seconds on the screen after it |
-| `screens` | By name: `start`, `for` (why the player is here), `main` (the one large button), `leads_to`. Call the playing screen `game` |
+| `screens` | By a short id. `name` is what the player reads, `start`, `for` (why the player is here), `main` (the one large button), `leads_to`. Call the playing screen `game` |
 | `first_minutes` | `at` in seconds, `what`. `play: true` where the player acts for the first time |
-| `opens` | New things and the round in which each appears |
+| `opens` | New things and the round in which each appears. The id of a screen, or a name in the player's language |
 | `back` | What gets ready while the player is away: `what`, `hours`, `from_round`, `misses` (`nothing` or `lost`) |
 | `ads` | `kind`: `full` (between rounds), `chosen` (tapped for a reward), `banner`. `where`: `after_win`, `after_loss`, `after_round`, `app_open`. `from_round`, `every` (seconds between two), `seconds`, `gives`, `a_day` |
-| `shop` | `id`, `price`, `kind`: `unlock`, `no_ads`, `coins`, `looks`, `random`, `season`. `restore`, `odds`, `helps` (makes winning easier) |
+| `shop` | `id`, `price`, `kind`: `unlock`, `no_ads`, `coins`, `looks`, `random`, `season`. `about` (one sentence), `restore`, `odds`, `helps` (makes winning easier), `gives` (how many coins) |
 | `ask` | Permissions and ratings: `what`, `round`, `after` |
 | `assume` | Only the person's own guesses, for a sum: `full_ad` and `chosen_ad` (money for one ad seen), `buyers` (share from 0 to 1), `basket`, `store_share`, `wanted` (each month), `price_of_a_player`, `players` (`{"loves it": 0.1}`) |
 

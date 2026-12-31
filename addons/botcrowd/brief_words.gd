@@ -18,6 +18,7 @@ const ALL := {
 		"warning": "bir şeyi ekran kenarında görmekle ona değmek arası", "touch": "taban ekranda bir düğmenin en küçük kenarı (360 dp geniş telefonda 48 dp)",
 		"text": "taban ekranda en küçük yazı", "telegraph": "düşman vurmadan önce en kısa uyarı: tepki süresi ve biraz fazlası",
 		"The first minutes": "İlk dakikalar", "A week, played": "Oynanmış bir hafta", "What to look at": "Bakılacaklar",
+		"screen game": "Oyun", "screen result": "Sonuç", "screen home": "Ana ekran", "screen levels": "Bölümler", "screen shop": "Mağaza", "screen settings": "Ayarlar", "screen pause": "Ara",
 		"visits": "giriş", "rounds": "tur", "minutes": "dakika", "full-screen ads": "tam ekran reklam", "ads they chose": "kendi seçtiği reklam",
 		"something new waits": "yeni bir şey bekliyor", "opens": "açılanlar (kaçıncı tur)", "looks in once": "bir kere bakan", "a bit every day": "her gün biraz oynayan",
 		"loves it": "çok seven", "only at the weekend": "yalnız hafta sonu",

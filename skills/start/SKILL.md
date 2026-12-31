@@ -48,29 +48,58 @@ godot --headless --path GAME --script BOTCROWD/addons/botcrowd/journey.gd
 
 Repair each PROBLEM. Read the week of the four players like a designer: what does somebody who plays every day still find on day six? Then change the plan, not the check. Give no income forecast. If they want a sum, their own guesses go into `assume`.
 
-## 4. Something to play, in the same sitting
+## 4. The round
 
-This is what counts most. The first piece is the ten seconds that repeat, in this theme, with stand-ins of the right size and colours: their own models if they have some, else simple ones made in Blender (`blender --background --python`) or from shapes in Godot. Real rules, one map or level, winning and losing, again in one touch. Follow `journey.json` for the first minute. All numbers in one file. No menu, shop or save yet.
+The ten seconds that repeat, in this theme, with models of the right size and colours: their own if they have some, else made in Blender (`blender --background --python`) or drawn in Godot. This is where your work goes, because everything around it is there already (step 5).
 
-**Then let bots play it.** Write a short script that plays the rules a few hundred times: at random, greedy, and with each strategy the genre block names. Keep the rules apart from the drawing, so that this takes seconds. If one habit always wins, change the rules and play again. Tell the person what changed because of it, in one sentence with both numbers.
+- **One touch, one move.** Count the touches for one decision. Two or more ("choose a card, choose a place, confirm") needs a reason.
+- **What will happen is visible** before the move, and why it went wrong afterwards: one sentence for the result screen.
+- **Something is at stake by round 3.** Round 1 cannot be lost but shows the idea, not only a harmless piece of it. From then on one new thing at a time, never four.
+- **At least 12 rounds that differ**, and a daily one from a seed. Rules, drawing and numbers in three files, so that bots can play the rules in seconds.
+- **It fills the phone:** the board as large as the width allows, nothing smaller than 24 of 720 units, no empty third.
 
-Look at pictures of the running game yourself before you show it: is the most important thing the first that one sees? Does the text fit on a phone? Would somebody understand the first move without help?
+**Let bots play it:** a short script that plays the rules a few hundred times at random, greedy, and with each strategy the genre block names. Every round has to be winnable, no habit may win always. Change the rules and play again. Tell the person what changed because of it, in one sentence with both numbers.
 
-## 5. Hand it over, and go on
+## 5. The whole game around it
 
-Show, in this order: how to start the game, one picture, what bots found, `botcrowd_out/journey.html`. Then `PLAN.md`, at most two pages: the promise in one sentence, three pillars with what is left out because of each, core loop, what comes in which order, assets counted, the largest risk with its test. Separate what was measured, what comes from a source and what is your opinion.
+Copy `parts/shell.gd` with `save_file.gd`, `interruptions.gd`, `safe_area.gd` and `pretend_store.gd` into `shell/` of the game. Its first lines say what the round has to offer. From `journey.json` it makes the first start, result, home, levels, what got ready, shop, places for ads, settings, saving and the welcome after days away. Do not write these yourself. Spend the time on what makes them belong to this game:
 
-End with one question: what felt wrong when you played it? Then lead on, one stage at a time, and say at each what is finished and what comes next:
+- `look` with your colours and a font, and words of this world in `say` ("Night 4" instead of "Level 4"), all names in `journey.json` in the player's language;
+- `home_view()`: the main character in their place, alive, and changing with the progress. It is the first picture of everybody who comes back;
+- one screen of its own through `screen()`, such as letters or an album, filled from `save.data.mine`, that makes people want the next round;
+- five or six short sounds, made in code if there is nothing else, and an answer to each touch within 0.1 s.
+
+Play the way yourself in pictures: first start, three rounds, home, shop, an ad place, a loss, "away for 8 days" in the settings. Look at each: is the most important thing the first that one sees? Does the text fit?
+
+**Then make it easy to open:**
+
+```
+godot --headless --path GAME --script BOTCROWD/addons/botcrowd/one_file.gd -- download=yes zip=yes
+```
+
+One HTML file that opens with a double click, without Godot. Open it in a browser and play a round before you hand it over. For an Android phone, `/botcrowd:release` makes an APK where the Android tools are installed.
+
+## 6. Hand it over, and go on
+
+Use the time you have: a game with one weak spot repaired is worth more than an early answer. Reply in at most a page and a half, in this order:
+
+1. How to open it, in one line for each device. What was not tried on a real phone.
+2. What the game is, in three sentences, and what the bots found.
+3. The screens and where each leads the player, what comes in which round, all as it is in the game now.
+4. How it earns, with the prices and rules in the game, and what an honest sum looks like: an example with *their* number of players, marked as a guess. What you would not sell.
+5. How people come back, by days away, and how to see it (settings, "away for ... days").
+6. What to do next: today, this week (five people play while the person watches and says nothing), then, and before the store. New personal accounts at Google Play need a closed test with 12 people over 14 days, so they should be asked early.
+7. What is missing or weak. One question.
+
+Give `botcrowd_out/journey.html` as the picture of the plan after looking at it, and write `PLAN.md` for the next conversation: one sentence of promise, pillars, core loop, order of work, the largest risk with its test, open decisions, the stage below.
 
 | Stage | Done when | Skill |
 |---|---|---|
-| Fun with grey boxes | the person starts another round without being asked | `design` for changes of the rules |
-| One finished piece | one level looks and sounds as the whole game will | `brief`, then `look` |
-| The whole way | everything in `journey.json` can be reached | `mobile` for saving, touch, ads and purchases, `ui` for the screens |
-| Enough of it | bots pass all levels, no wall, nothing useless | `test` |
+| Fun in simple clothes | the person starts another round without being asked | `design` for changes of the rules |
+| One finished piece | one round looks and sounds as the whole game will | `brief`, then `look` |
+| Ready for a phone | real ads or purchases behind the pretended ones, right on every screen size | `mobile`, `ui` |
+| Enough of it | bots pass all rounds, no wall, nothing useless | `test` |
 | Out of the house | five strangers have played without help, the stores' rules are met | `release` |
-
-Write the stage and open decisions at the end of `PLAN.md`, so that a new conversation can go on from there.
 
 ## Limits
 
