@@ -16,7 +16,10 @@ func max_moves() -> int: return 1
 ## How solved the plan looks, 0..1. 1.0 means the rules say it wins.
 func judge(_plan: Array[int]) -> float: return 0.0
 ## Plays the plan with the real game code: {"won", "reason", "seconds", "issue"}
+## In games that are played one move at a time (match-3, cards) add "going": true until the level is won or lost.
 func commit(_plan: Array[int]) -> Dictionary: return {}
+## Optional: everything in the game that a move can change. check_adapter.gd compares it before and after.
+func fingerprint() -> Variant: return null
 ## Free or paid hint; returns the corrected plan, or null if none is available.
 func hint(_plan: Array[int]) -> Variant: return null
 ## Which moves of the plan the hint confirmed as right; the bot will not change them.

@@ -20,11 +20,14 @@ func sense() -> Variant: return null
 ## Without this, slow reactions make bots oversteer in games where the controls build up speed or turning.
 func predict(seen: Variant, _controls: Array, _delta: float) -> Variant: return seen
 ## Best control (-1..1 on both axes) for what was seen. No need to add mistakes; the bot does.
+## Keep the distance from danger that a careful person keeps. A plan that passes a wall by one pixel is lost by every shaky hand.
 func decide(_seen: Variant, _p: Dictionary) -> Vector2: return Vector2.ZERO
 ## What if I hold this control for hold seconds and then carry on as planned? Share of the next seconds survived, 0..1.
 ## Return 1.0 if the game cannot be imagined ahead; bots then simply follow decide().
 func imagine(_seen: Variant, _control: Vector2, _hold: float, _seconds: float, _p: Dictionary) -> float: return 1.0
-## Turns the control into input events.
+## Turns the control into input events. For keys: hold("left", control.x < -0.3).
+## For a finger: press() if it is not down yet (after each round it is lifted for you), then drag() to where it should be.
+## The bot's mistakes are added to the control, so say in your report whether it means a place or a speed.
 func act(_control: Vector2) -> void: pass
 ## 0..1 through the level; used for the death map and to notice that a player is stuck.
 func progress() -> float: return 0.0

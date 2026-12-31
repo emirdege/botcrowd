@@ -76,8 +76,8 @@ func knobs(level: int) -> Array:
 			shift = maxf(shift, absf(walls[i][1] - walls[i - 1][1]))
 	return [
 		{"id": "gap", "what": "the width of the gaps", "value": gap, "unit": "px", "min": 60.0, "max": 500.0, "step": 1.0, "easier": 1},
-		{"id": "apart", "what": "the smallest distance between two walls", "value": apart, "unit": "px", "min": 100.0, "max": 500.0, "step": 1.0, "easier": 1},
-		{"id": "shift", "what": "the largest climb from one gap to the next", "value": shift, "unit": "px", "min": 0.0, "max": 400.0, "step": 1.0, "easier": -1},
+		{"id": "apart", "what": "the smallest distance between two walls", "value": apart, "unit": "px", "min": apart, "max": 500.0, "step": 1.0, "easier": 1},
+		{"id": "shift", "what": "the largest climb from one gap to the next", "value": shift, "unit": "px", "min": 0.0, "max": shift, "step": 1.0, "easier": -1},
 	]
 
 func turn(level: int, id: String, value: float) -> void:

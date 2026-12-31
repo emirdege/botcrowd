@@ -66,12 +66,22 @@ Saves go to a separate folder on their own (checked on Linux; on Windows and mac
 
 ## 3. Write `botcrowd_adapter.gd` in the game's root
 
-Write the first line exactly as shown; the launcher reads it to pick the mode.
+`addons/botcrowd/templates/` has three small games with an adapter each: `match3` (one move after another: also cards, merge, tiles), `platform` (Godot's own physics) and `idle` (goes on while nobody plays). Copy the closest `adapter.gd` and change the lines marked "YOURS". Write the first line exactly as shown; the launcher reads it to pick the mode.
 
-**Steering all the time** (runner, shooter, platformer, flying): `extends BotcrowdRealtimeAdapter`. Read `addons/botcrowd/realtime_adapter.gd` for the functions and `example/botcrowd_adapter.gd` for a pattern. The real scene runs and the bots send ordinary input events.
+**Before any bot plays**, run this until it finds nothing. Repair the first problem and run it again:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/check_adapter.gd -- adapter=res://botcrowd_adapter.gd
+```
+
+"not checked" is not "fine": look at that function yourself.
+
+**An idle, clicker or tycoon game:** `extends BotcrowdIdleAdapter`, then run `idle.gd` instead of `run.gd` and read `botcrowd_out/idle/idle.md`. It shows how long nothing new comes and how far paying players are ahead. It says nothing about who stays or what the game earns.
+
+**Steering all the time** (runner, shooter, platformer, flying): `extends BotcrowdRealtimeAdapter`. Read `addons/botcrowd/realtime_adapter.gd` for the functions and `addons/botcrowd/templates/platform/adapter.gd` for a pattern. For a finger, use `press()` and `drag()` in `act()` instead of `hold()`. The real scene runs and the bots send ordinary input events.
 
 - `sense()` must return a copy, not the live object.
-- `decide()` is what a perfect player would do. Do not add mistakes or delay; the engine does that.
+- `decide()` is what a perfect player would do. Do not add mistakes or delay; the engine does that. But keep the distance from danger that a careful person keeps. Then run once with a smaller and once with a larger distance: this number is your guess, and it can change the losses many times over. Report only what stays the same, and say that you guessed it.
 - Write `predict()` and `imagine()` whenever the rules can be stepped without the scene. Without them bots react late, oversteer and make fair levels look unfair.
 - For levels with a route (platformers, mazes), `decide()` first needs the way to the exit. Work it out once per level from the tile map and the jump height, and let `progress()` measure the share of that route already done, not the x position.
 - If the game changes scenes itself, return `null` from `start_game()`, change the scene in `begin_level()` and answer "wait" in `state()` until it is there.
@@ -114,7 +124,7 @@ Read `botcrowd_out/summary.md`. It is short on purpose. Do not read the `.jsonl`
 Before telling the person that a level is bad:
 
 1. Look at the level data at that spot. Is there something there that explains it?
-2. Run that level again with other settings, for example `set=lookahead:0.9` or `set=error:0.12`. If the finding disappears, it was about the bot. If the numbers are exactly the same as before, that setting is not used by this adapter and the check proves nothing, so try another one, for example `set=reaction:0.15` or `seed=2`.
+2. Run that level again with other settings, for example `set=error:0.12` or `set=lookahead:0.9`. If the finding disappears, it was about the bot. If the numbers are exactly the same as before, that setting is not used by this adapter and the check proves nothing, so try another one, for example `set=reaction:0.15` or `seed=2`.
 3. Say which findings held up and which did not.
 
 For the shop, answer these from the summary:
@@ -125,7 +135,7 @@ For the shop, answer these from the summary:
 
 These need many players. With fewer than about 8 for each pair (`n=8`), differences are mostly luck.
 
-**When the report names a level** (a sudden jump, far too easy, nobody finishes it, only paying players get past), do not guess the repair. Add `knobs()` and `turn()` to the adapter, with the three or four values that shape a level and which direction is easier. Values listed as "out of line" are only suspects. Then:
+**When the report names a level** (a sudden jump, far too easy, nobody finishes it, only paying players get past), do not guess the repair. Add `knobs()` and `turn()` to the adapter, with the three or four values that shape a level and which direction is easier. If the levels are a `const`, `turn()` cannot change them: ask before you make them a `var`. Values listed as "out of line" are only suspects. Then:
 
 ```
 godot --headless --path GAME --script res://addons/botcrowd/try.gd -- adapter=res://botcrowd_adapter.gd level=5
@@ -140,7 +150,7 @@ It tries the values and checks the best one with other players. Show the person 
 Give the person the path of `botcrowd_out/report.html` and at most three places worth a look, with numbers. Then tell them what the crowd went through, because that is what they will remember:
 
 - **Who reacted how.** Compare the kinds of players on the same level: "Novices give up at level 2, experts do not even notice it." The diaries in the summary give one player of each kind. Quote one line and say that it is filled with measured numbers.
-- **Why they lost.** "Saw it when it was already too late" asks for another repair than "the hand was not exact". Give the repair for this game, in its own values.
+- **Why they lost.** "Saw it when it was already too late" asks for another repair than "still had a way out, but did not make it". "Thought their way was safe" only says that the bot's own plan had no warning; look at the spot before you call it a hidden danger. Give the repair for this game, in its own values.
 - **What a change did.** After a repair, run the same options again with `before=res://botcrowd_out out=res://botcrowd_out/after`. The report then shows both faces for every player and level. Say also who is worse off now. A repair that only makes everything easier is not always a good one.
 
 The moods follow rules that we made up, written in the report. Do not present them as feelings of real people. "Why they lost" needs `imagine()` in the adapter; without it that part is missing.

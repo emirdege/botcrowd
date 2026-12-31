@@ -27,7 +27,7 @@ The commands are in [CONTRIBUTING.md](CONTRIBUTING.md). While you work, run only
 
 ## Rules
 
-- Follow the rules of thumb in [CONTRIBUTING.md](CONTRIBUTING.md): no AI calls and no network while bots play, nothing about one particular game in `addons/botcrowd`.
+- Follow the rules of thumb in [CONTRIBUTING.md](CONTRIBUTING.md): no AI calls and no network while bots play, nothing about one particular game in `addons/botcrowd` (except the small games in `templates/`).
 - This repository is public. No private email, no keys, no code from or findings about somebody's own game. Show a problem in one of our showcase games instead.
 - One branch and one pull request for each piece of work. Merge only when the owner says so.
 - When a command is added or changed, also change the README, its translations in `docs/readme/`, and both files in `.claude-plugin/`.

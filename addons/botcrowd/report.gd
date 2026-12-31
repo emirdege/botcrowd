@@ -125,8 +125,10 @@ static func write(dir: String, run: Dictionary) -> String:
 	_save(dir.path_join("findings.json"), JSON.stringify(everything + trouble, "\t"))
 	var head := "%d attempts, %.1f hours of play, done in %.1f minutes with %d games at once" % [attempts, played / 3600.0, run.minutes, run.workers]
 
+	var nothing := "Nothing stands out. That is not proof that all is well: levels are compared with their neighbours%s."
+	nothing = nothing % (", and a jump at the last level is never reported" if run.get("mode", "") != "journey" else "")
 	var md := "# Botcrowd summary\n%s\n\nSimulated players, not real ones. Compare levels with each other; do not read the numbers as real player percentages.\n\n" % head
-	md += "## Worth a look\n" + ("- " + "\n- ".join(facts.map(_text)) if facts else "Nothing stands out.") + "\n\n"
+	md += "## Worth a look\n" + ("- " + "\n- ".join(facts.map(_text)) if facts else nothing) + "\n\n"
 	md += "## Problems\n" + ("- " + "\n- ".join(trouble.slice(0, 10).map(_text)) if trouble else "No stuck games or script errors seen.") + "\n\n"
 	md += "## Hardest levels (players who finished)\n| level | %s | losses | main reason |\n|%s\n" % [" | ".join(personas), "---|".repeat(personas.size() + 3)]
 	for t: Dictionary in list.slice(0, 12):
@@ -152,7 +154,7 @@ static func write(dir: String, run: Dictionary) -> String:
 		html += "<td class=n>%d</td></tr>" % t.lost
 	var li := func(a: Array[Dictionary], none: String) -> String:
 		return "<ul>%s</ul>" % "".join(a.map(func(x: Dictionary) -> String: return "<li>%s</li>" % x.text.xml_escape())) if a else "<p>%s</p>" % none
-	_save(dir.path_join("report.html"), PAGE % [head, li.call(facts, "Nothing stands out."), li.call(trouble, "No stuck games or script errors seen.") + diary.crowd,
+	_save(dir.path_join("report.html"), PAGE % [head, li.call(facts, nothing), li.call(trouble, "No stuck games or script errors seen.") + diary.crowd,
 		"Each row is a level, from start on the left to finish on the right. Redder means more losses there. " if realtime else "", "Where players lose" if realtime else "Main reason for losing",
 		"".join(personas.map(func(p: String) -> String: return "<th class=n>%s</th>" % p.capitalize())), html, diary.html + money.html])
 	return "BOTCROWD %s\nREPORT %s\nSUMMARY %s" % [head, dir.path_join("report.html"), dir.path_join("summary.md")]

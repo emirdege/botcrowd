@@ -146,7 +146,7 @@ func name_of(id: String, value: float) -> String:
 func _changed(name_: String, l: int, id: String, value: float) -> bool:
 	for k: Dictionary in Advice.read_knobs(out.path_join(name_)).get(l, []):
 		if k.id == id:
-			return absf(float(k.value) - value) <= maxf(float(k.get("step", 0.0)), absf(value) * 0.02)
+			return absf(float(k.value) - value) <= maxf(float(k.get("step", 0.0)) * 0.5, absf(value) * 0.02)
 	return false
 
 func _save(name_: String, text: String) -> void:

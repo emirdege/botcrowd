@@ -12,9 +12,9 @@ const LEAVE := 5.0         # below this the player would leave
 const EASY := 4.0          # every level won at the first try after the third in a row costs this much
 const STUCK := 20.0        # an attempt that neither ends nor goes on
 const RULES := "Every player starts at %d of 100. A level won gives %d points, and %d more after three losses. A loss costs 65 points divided by the patience of the player: 9 losses for a novice, 4 for an impatient one, 25 for an expert. It costs half as much again at the same spot as the losses before it. Otherwise, from the second loss on, it costs half as much if the player got further than ever. An attempt that never ends costs %d. A long row of levels won at the first try gives nothing any more: from the fourth on, each costs %d for boredom. Below %d the player would leave, and the diary ends there, although the test itself went on. The rules are our own guess. Compare moods, do not read them as real feelings."
-const WHY := {"unseen": "never saw it coming", "late": "saw it when it was already too late", "trapped": "got into a place without a way out", "slip": "still had a way out, but did not make it"}
+const WHY := {"unseen": "thought their way was safe until it happened", "late": "saw it when it was already too late", "trapped": "got into a place without a way out", "slip": "still had a way out, but did not make it"}
 const HELP := {
-	"unseen": "Show the danger earlier, or give it a sound.",
+	"unseen": "Either the danger shows too late, or a hand that is a little off is enough to lose. Try the level yourself before you change it.",
 	"late": "Show it earlier, slow down before it or make more room. If experts lose here too, check that it can be passed at all.",
 	"trapped": "The mistake was made before this spot. Look at what leads into it.",
 	"slip": "Make the gap wider or the controls softer. If experts lose this way too, check the adapter.",
@@ -220,7 +220,7 @@ static func _lost(t: Dictionary, realtime: bool, eyes: Dictionary, same: int, lo
 	var where := "%s at %d%%" % [reason.capitalize() if reason != "" else "Lost", roundi(t.at * 100.0)]
 	var text := where + ". "
 	match cause(t.r, eyes):
-		"unseen": text += "I never saw it coming."
+		"unseen": text += "I thought I was safe."
 		"late":
 			if float(t.r.warned) <= float(eyes.reaction):
 				text += "I saw it %.2f s before. My hands need %.2f s." % [t.r.warned, eyes.reaction]

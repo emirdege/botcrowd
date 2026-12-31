@@ -185,13 +185,23 @@ The report compares how far each type gets, how long they wait, what they buy an
 
 Every game sells different things, so the shop is part of your adapter: coins, lives, hints, upgrades, cosmetics, ads, packs, or none of these. **No real store or ad network is ever contacted.** The bots use your game's own rule for "the purchase went through". The results are for finding unfair spots, not for predicting income.
 
+### Thirty days of an idle game
+
+`idle.gd` plays an idle game by its own rules for 30 days with four kinds of people, who come once a week or four times a day. It puts those who never pay, those who watch ads and those who pay side by side, and says when each new thing is reached and how long nothing new comes. Nobody in it gets bored or feels pressed, because we have no measurements for that. So it does not say who would stay.
+
 ### Your own game
 
 Ask Claude: "Playtest my game with botcrowd". The [skill](skills/test/SKILL.md) tells it how to write the adapter, run the bots and check surprising results. By hand:
 
 1. Copy `addons/botcrowd` into your project.
-2. Write `botcrowd_adapter.gd` in the project root. Start from the [example adapter](example/botcrowd_adapter.gd), which is short, even with its shop and its values to change.
-3. Run the bots:
+2. Write `botcrowd_adapter.gd` in the project root. Start from the [template](addons/botcrowd/templates) that is closest to your game: match-3 (also cards and other games with one move after another), platform, or idle. Each is a small working game with an adapter, and the lines to change are marked with "YOURS". There is a [longer example](example/botcrowd_adapter.gd) with a shop.
+3. Try the adapter. This takes seconds and says in plain words what is wrong: a move that is not made, a copy that is not one, a game that is different each time, an end that never comes.
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/check_adapter.gd
+```
+
+4. Run the bots:
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/run.gd
@@ -206,6 +216,7 @@ godot --headless --path . --script res://addons/botcrowd/run.gd
 |---|---|---|
 | Runners, flying games, arcade, platformers | Yes | [`BotcrowdRealtimeAdapter`](addons/botcrowd/realtime_adapter.gd) |
 | Puzzles and turn-based games | Yes | [`BotcrowdAdapter`](addons/botcrowd/adapter.gd) |
+| Idle, clicker and tycoon games | Yes, with `idle.gd` | [`BotcrowdIdleAdapter`](addons/botcrowd/idle_adapter.gd) |
 | Story games, online multiplayer | No | |
 
 <details>
