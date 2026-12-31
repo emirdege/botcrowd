@@ -46,9 +46,12 @@ func _start() -> int:
 	var data := Alone.folder(o.out).path_join("userdata")
 	if o.save != "keep" and DirAccess.dir_exists_absolute(data):
 		Alone.clear(data)
-	for old in DirAccess.get_files_at(ProjectSettings.globalize_path(o.out)):      # an old picture must not pass for a new one
-		if old.get_extension() == "png":
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(o.out).path_join(old))
+	var list := data.get_base_dir().path_join("walk.txt")      # what the last walk took. An old picture must not pass for a new one
+	if FileAccess.file_exists(list):
+		for old in FileAccess.get_file_as_string(list).split("\n", false):
+			if old == old.get_file() and FileAccess.file_exists(data.get_base_dir().path_join(old)):
+				DirAccess.remove_absolute(data.get_base_dir().path_join(old))
+		DirAccess.remove_absolute(list)
 	var how: PackedStringArray = ["--fixed-fps", "60", "--audio-driver", "Dummy"]
 	how.append_array(Alone.window_args() if o.pictures == "yes" else PackedStringArray(["--headless"]))
 	var result := Alone.start("res://addons/botcrowd/walk.gd", data, OS.get_cmdline_user_args(), how)
@@ -56,7 +59,7 @@ func _start() -> int:
 	if not "BOTCROWD walked" in result[1]:
 		printerr("BOTCROWD the game stopped before the end:\n", result[1].right(1500))
 		return 1
-	return 0 if " 0 problems" in result[1] else 1
+	return 0 if result[0] == 0 else 1
 
 func _run() -> void:
 	await Alone.hide_window(self)
@@ -85,7 +88,7 @@ func _run() -> void:
 		problems += 1
 		print("BOTCROWD PROBLEM  no steps. Write steps=\"tap Play; wait 1; shot game\"")
 	print("BOTCROWD walked %d steps, %d pictures in %s, %d problems" % [done, shots, ProjectSettings.globalize_path(o.out), problems])
-	quit()
+	quit(1 if problems else 0)
 
 ## "" or what went wrong
 func _step(step: String) -> String:
@@ -184,6 +187,11 @@ func _shot(name_: String) -> void:
 		return
 	(await Alone.drawn_now(self) as Image).save_png(ProjectSettings.globalize_path(o.out).path_join(name_.validate_filename() + ".png"))
 	shots += 1
+	var list := ProjectSettings.globalize_path(o.out).path_join("walk.txt")
+	var f := FileAccess.open(list, FileAccess.READ_WRITE if FileAccess.file_exists(list) else FileAccess.WRITE)
+	f.seek_end()
+	f.store_line(name_.validate_filename() + ".png")
+	f.close()
 
 func _finger(at: Vector2, down: bool) -> void:
 	var event := InputEventScreenTouch.new()

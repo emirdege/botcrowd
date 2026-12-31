@@ -101,6 +101,7 @@ func _ads() -> void:
 	_is("they have a screen of their own", _has("Try: away for 8 days") and _has("500 coins"))
 	await _picture("testing")
 	await _tap("Back")
+	_is("only a debug build has them", "\nvar testing := OS.is_debug_build()" in FileAccess.get_file_as_string("res://parts/shell.gd"))      # this check itself always runs in one
 	shell.testing = false      # as in a released game
 	shell._settings()
 	await _wait(0.2)

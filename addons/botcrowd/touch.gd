@@ -46,7 +46,7 @@ func _start() -> int:
 	if not " touches, " in result[1]:
 		printerr("BOTCROWD the game stopped before the end:\n", result[1].right(1500))
 		return 2
-	return 0 if " 0 problems" in result[1] and not "SCRIPT ERROR" in result[1] else 1
+	return 0 if result[0] == 0 and not "SCRIPT ERROR" in result[1] else 1
 
 func _run() -> void:
 	await Alone.hide_window(self)
@@ -131,7 +131,7 @@ func _touch(name_: String, kind: String, turn: int, shape: String) -> void:
 
 ## What went wrong: [[what, which names in state()]]. wanted: see touch_areas.gd
 static func judge(before: Dictionary, after: Dictionary, wanted: Dictionary, all: Array, name_: String) -> Array:
-	var changed := after.keys().filter(func(k: Variant) -> bool: return not before.has(k) or before[k] != after[k])
+	var changed := after.merged(before).keys().filter(func(k: Variant) -> bool: return not before.has(k) or not after.has(k) or before[k] != after[k])
 	var out := []
 	var others := changed.filter(func(k: Variant) -> bool: return not wanted.has(k))
 	var missing := wanted.keys().filter(func(k: Variant) -> bool: return not k in changed)
@@ -145,7 +145,7 @@ static func judge(before: Dictionary, after: Dictionary, wanted: Dictionary, all
 	elif missing:
 		out.append(["is swallowed", missing])
 	for k: Variant in wanted:
-		if k in changed and wanted[k] != null and before.get(k) != null:
+		if k in changed and wanted[k] != null and before.get(k) != null and after.get(k) != null:
 			var by: float = float(after[k]) - float(before[k])
 			if not is_equal_approx(by, float(wanted[k])):
 				out.append(["counts twice" if is_equal_approx(by, 2.0 * float(wanted[k])) else "changes %s by %s instead of %s" % [k, by, wanted[k]], [k]])
@@ -203,5 +203,6 @@ func _report() -> void:
 	var file := FileAccess.open(out.path_join("touch.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(list, "\t"))
 	file.close()
-	print("BOTCROWD %d areas, %d touches, %d problems" % [tried.size(), touches, found.size() + int(broken != "" or touches == 0)])
-	quit()
+	var problems := found.size() + int(broken != "" or touches == 0)
+	print("BOTCROWD %d areas, %d touches, %d problems" % [tried.size(), touches, problems])
+	quit(1 if problems else 0)
