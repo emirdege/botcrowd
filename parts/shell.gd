@@ -428,7 +428,11 @@ func _settings() -> void:
 			c.name = key
 			var knob := Switch.new(Vector2(96, 52) * _u, save.data[key], _c("main"), Color(_c("ink"), 0.3), _c("card"))
 			c.add_child(knob)
-			knob.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, int(22 * _u))
+			knob.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+			knob.offset_left = -118 * _u
+			knob.offset_right = -22 * _u
+			knob.offset_top = -26 * _u
+			knob.offset_bottom = 26 * _u
 			c.pressed.connect(func() -> void:
 				save.data[key] = not save.data[key]
 				knob.on = save.data[key]
