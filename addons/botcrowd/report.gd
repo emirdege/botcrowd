@@ -11,12 +11,16 @@ const BINS := 20
 
 static func write(dir: String, run: Dictionary) -> String:
 	var climbers := _read(dir)
-	var everybody := climbers.filter(func(r: Dictionary) -> bool: return not r.has("octave"))
-	climbers = climbers.filter(func(r: Dictionary) -> bool: return r.has("octave"))
+	var everybody := climbers.filter(func(r: Dictionary) -> bool: return not Advice.measured(r))
+	climbers = climbers.filter(Advice.measured)
 	var is_shaky := func(r: Dictionary) -> bool: return r.persona == "shaky"
 	var shaky := everybody.filter(is_shaky)
 	var rows := everybody.filter(func(r: Dictionary) -> bool: return not is_shaky.call(r))
 	if rows.is_empty():
+		if climbers:      # an older report here is not about this run
+			for old_report: String in ["findings.json", "summary.md", "report.html"]:
+				if FileAccess.file_exists(dir.path_join(old_report)):
+					DirAccess.remove_absolute(dir.path_join(old_report))
 		return "BOTCROWD only climbers played, so there is no report. What they measured is in %s" % dir if climbers else ""
 	var realtime: bool = rows[0].has("attempt")
 	var personas: Array = []
@@ -69,7 +73,7 @@ static func write(dir: String, run: Dictionary) -> String:
 		if bad:
 			var one: Dictionary = problems.get_or_add("Level %d: %s" % [int(r.level) + 1, bad], {"kind": "script_error" if r.has("errors") else "stuck", "level": int(r.level) + 1, "times": 0})
 			one.times += 1
-	var old := _read(run.before).filter(func(r: Dictionary) -> bool: return not r.has("octave")) if run.get("before", "") != "" else []
+	var old := _read(run.before).filter(func(r: Dictionary) -> bool: return not Advice.measured(r)) if run.get("before", "") != "" else []
 	personas.sort_custom(func(a: String, b: String) -> bool: return _rank(a) < _rank(b))
 	var list: Array = levels.values()
 	for t: Dictionary in list:

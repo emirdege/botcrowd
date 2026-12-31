@@ -44,7 +44,7 @@ func _run() -> int:
 		return 1
 	var start: Array = Advice.against(before, l, 8)
 	if realtime and o.goal == "easier" and (start.is_empty() or start[0] < Advice.JUMP):
-		var asked := Advice.demands(rows_.filter(func(r: Dictionary) -> bool: return r.has("octave")))
+		var asked := Advice.demands(rows_.filter(Advice.measured))
 		var steps := Advice.clear(Advice.climbs(asked, l))      # as in the report
 		if steps:
 			by = steps[0].kind
@@ -136,13 +136,14 @@ func _play(name_: String, turn: String, seed_: int, beside: bool) -> Dictionary:
 	var ended := OS.execute(OS.get_executable_path(), args)
 	var rows: Array = Report._read(dir)
 	# A repair after which the game hangs is no repair, and those who hung must not simply be left out.
-	rows_ = rows
+	rows_ = []
 	if ended != 0 or rows.any(func(r: Dictionary) -> bool: return r.has("errors") or r.has("frozen") or realtime and not r.result in ["won", "lost", "measured"]):
 		print("BOTCROWD with %s the game hangs, has script errors or did not end. This value does not count" % (turn if turn else "its own values"))
 		return {}
+	rows_ = rows
 	if by != "":
-		return Advice.demands(rows.filter(func(r: Dictionary) -> bool: return r.has("octave"))).get(by, {})
-	rows = rows.filter(func(r: Dictionary) -> bool: return not r.has("octave"))
+		return Advice.demands(rows.filter(Advice.measured)).get(by, {})
+	rows = rows.filter(func(r: Dictionary) -> bool: return not Advice.measured(r))
 	# The very unsteady players show how forgiving an easy level is. For all else they are not people.
 	return Advice.trouble(rows.filter(func(r: Dictionary) -> bool: return (r.persona == "shaky") == (o.goal == "harder" and realtime)), realtime)
 

@@ -134,7 +134,7 @@ No AI writes these lines. They are filled with what the bot measured: when it fi
 
 ### What should I change?
 
-The report names levels that suddenly get much harder, levels that are far too easy, levels that nobody finishes and levels that only paying players get past. If your adapter names the values of a level (`knobs()`, for example the width of the gaps), it also lists those that are out of line with the levels beside it. That is a suspicion, not yet the cause. `try.gd` plays the level with other values, picks the smallest change that is enough and checks it with players who did not choose it:
+The report names levels that suddenly get much harder, levels that are far too easy, levels that nobody finishes and levels that only paying players get past. If your adapter names the values of a level (`knobs()`, for example the width of the gaps), it also lists those that are out of line with the levels beside it. That is a suspicion, not yet the cause. `try.gd` plays the level with other values, picks a change that is enough (the smallest, or the one that comes closest when the level stands out only by how little it forgives) and checks it with players who did not choose it:
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/try.gd -- adapter=res://botcrowd_adapter.gd level=5
@@ -142,7 +142,7 @@ godot --headless --path . --script res://addons/botcrowd/try.gd -- adapter=res:/
 
 It never changes your files, and it cannot tell whether the level is still fun.
 
-**How often is it right?** [We built an exam](example/exam/README.md): small games with exactly one mistake each, and healthy twins. On 27 unseen games for each mistake, the bots found every impossible level, 20 of 27 sudden jumps, 19 of 27 levels that were far too easy and 22 of 27 pay walls. Most of what they missed was mild. None of the 27 healthy games was called broken. For the 9 strongest jumps, `try.gd` found a value that worked each time. They are two tiny games of our own, so the shares say little about yours.
+**How often is it right?** [We built an exam](example/exam/README.md): small games with exactly one mistake each, and healthy twins. On 27 unseen games for each mistake, the bots found every impossible level, every sudden jump, 20 of 27 levels that were far too easy and 25 of 27 pay walls. Most of what they missed was mild. None of the 27 healthy games was called broken. For the 9 strongest jumps, `try.gd` found a value that worked each time. They are two tiny games of our own, so the shares say little about yours. In [five other small games](example/guess/README.md) that the bots had never seen, they found the jump in four and missed it in the fifth.
 
 ### How it works
 

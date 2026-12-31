@@ -2,6 +2,12 @@
 
 Not released yet. Before 1.0, adapters may still need small changes after an update.
 
+## Next
+
+- **Sudden jumps no longer depend on how careful your adapter is.** Extra players measure how much each level forgives, and try other distances from danger than yours. Multiply your distance in `decide()` with `p.care`. In the last of [four blind tests](example/guess/README.md) this found 20 of 25 jumps, before 6 of 25. One of five games was missed at every distance, so the goal we had set was not reached.
+- A normal level beside one that is far too easy is not called a jump.
+- Real-time runs take about 3 to 4 times as long because of it. `climb=no` leaves these players out.
+
 ## 0.3.0
 
 **New**

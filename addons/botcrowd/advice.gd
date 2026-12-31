@@ -25,16 +25,24 @@ static func trouble(rows: Array, realtime: bool) -> Dictionary:
 		out[l] = by[l].values()
 	return out
 
+## Is this what a climber measured, and not an attempt of a player? An adapter may use any name in outcome(), so both must fit.
+static func measured(r: Dictionary) -> bool:
+	return str(r.get("result", "")) == "measured" and Personas.CLIMBERS.has(r.persona)
+
+## Nothing can be learned from a climber whose game hung or had a script error. The report names those as problems.
+static func _sound(climbers: Array) -> Array:
+	return climbers.filter(func(r: Dictionary) -> bool: return not r.has("errors") and not r.has("frozen"))
+
 ## What the climbers found: {"hands": {level: [one number for each climber]}, "timing": ...}. More means that the level forgives less.
 static func demands(climbers: Array) -> Dictionary:
 	var out := {}
-	for r: Dictionary in climbers:
+	for r: Dictionary in _sound(climbers):
 		out.get_or_add(r.persona, {}).get_or_add(int(r.level), []).append(Personas.CLIMBERS[r.persona].octaves - float(r.octave))
 	return out
 
 ## Did any climber finish the level at all?
 static func passable(climbers: Array, l: int) -> bool:
-	return climbers.any(func(r: Dictionary) -> bool: return int(r.level) == l and r.won)
+	return _sound(climbers).any(func(r: Dictionary) -> bool: return int(r.level) == l and r.won)
 
 ## Those of climbs() that are large and sure enough to call the level a jump.
 static func clear(steps: Array) -> Array:
@@ -42,11 +50,15 @@ static func clear(steps: Array) -> Array:
 
 ## How a level stands out for the climbers: {"kind", "d": [difference in octaves, how sure, ...], "alone": the smaller difference to one
 ## neighbour}, the clearest kind first. Where difficulty rises fast and then stays, the middle of the rise is above the mean of its
-## neighbours too. That is no jump, so "alone" counts as well.
+## neighbours too. That is no jump, so "alone" counts as well. And beside a level that is far too easy every other level looks hard:
+## such a neighbour is replaced by the one behind it.
 static func climbs(asked: Dictionary, l: int) -> Array:
 	var out := []
 	for kind: String in asked:
-		var all: Dictionary = asked[kind]
+		var all: Dictionary = asked[kind].duplicate()
+		for side: int in [-1, 1]:
+			if all.has(l + side) and all.has(l + 2 * side) and _mean(all[l + 2 * side])[0] - _mean(all[l + side])[0] >= OCTAVE:
+				all[l + side] = all[l + 2 * side]
 		var d := against(all, l, 5)
 		if d.is_empty():
 			continue

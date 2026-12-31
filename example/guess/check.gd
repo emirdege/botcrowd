@@ -2,7 +2,7 @@ extends SceneTree
 ## Does one number that the author of an adapter guessed hide a mistake in the game? Ten small games, each healthy and with one
 ## sudden jump in difficulty, each with five distances from danger in its adapter. The rules are in README.md beside this file.
 ## godot --headless --path . --script res://example/guess/check.gd               two games, narrowest and widest distance
-##   full=yes      all ten games and all five distances, some minutes      set=2   only the games of the second set
+##   full=yes      all twenty games and all five distances, very long      set=4   only the games of the fourth set
 
 const Alone := preload("res://addons/botcrowd/alone.gd")
 const Advice := preload("res://addons/botcrowd/advice.gd")
@@ -70,7 +70,7 @@ func _counting() -> void:
 		var out := []
 		for l in levels.size():
 			for i in 8:
-				out.append({"persona": "hands", "level": l, "octave": levels[l] + 0.1 * (i % 2), "care": true, "won": levels[l] >= 0.0})
+				out.append({"persona": "hands", "level": l, "result": "measured", "octave": levels[l] + 0.1 * (i % 2), "care": true, "won": levels[l] >= 0.0})
 		return out
 	var at := func(levels: Array, l: int) -> Dictionary: return Advice.climbs(Advice.demands(climbers.call(levels)), l)[0]
 	var c: Dictionary = at.call([4.0, 3.0, 4.0], 1)
@@ -89,6 +89,10 @@ func _counting() -> void:
 					rows.append({"persona": "novice", "player": i, "level": l, "attempt": 9, "result": "lost"})
 	var kinds := func(levels: Array) -> Array: return Advice.findings(rows, [], climbers.call(levels) if levels else [], true, false, {}, func(l: int) -> String: return str(l), [], "").map(func(f: Dictionary) -> String: return "%s %d" % [f.kind, f.level])
 	_is("difficulty that rises and stays is not called a jump: %s" % [kinds.call([4.0, 3.0, 3.0])], not "jump 2" in kinds.call([4.0, 3.0, 3.0]))
+	var hung: Array = climbers.call([4.0, 3.0, 4.0]).map(func(r: Dictionary) -> Dictionary: return r.merged({"frozen": 3}) if r.level == 1 else r)
+	_is("a level where the measurements hung is not called a jump", Advice.climbs(Advice.demands(hung), 1).is_empty() and not Advice.passable(hung, 1))
+	_is("an adapter may call something octave too", not Advice.measured({"persona": "novice", "result": "won", "octave": 4}))
+	_is("a level beside one that is far too easy is no jump", not "jump 1" in kinds.call([4.0, 5.0, 4.0, 4.0]) and not "jump 3" in kinds.call([4.0, 5.0, 4.0, 4.0]))
 	_is("a level that forgives half as much is one", "jump 2" in kinds.call([4.0, 3.0, 4.0]))
 	_tools()
 

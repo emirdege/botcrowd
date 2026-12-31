@@ -146,7 +146,7 @@ func _folder(ladder: int, factor: float, seed_: int) -> String:
 
 func _rows(ladder: int, factor: float, seed_: int) -> Array:
 	var folder := ProjectSettings.globalize_path(_folder(ladder, factor, seed_))
-	var rows := Report._read(folder).filter(func(r: Dictionary) -> bool: return not r.has("octave"))
+	var rows := Report._read(folder).filter(func(r: Dictionary) -> bool: return r.result != "measured")
 	_is("the bots finished with factor %s" % factor, not rows.is_empty() and "BOTCROWD attempts=" in FileAccess.get_file_as_string(folder.path_join("worker_0.log")))
 	# The files of the workers come in any order, and the artificial crowd is drawn from this list.
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return [a.level, a.persona, a.player, a.attempt] < [b.level, b.persona, b.player, b.attempt])
