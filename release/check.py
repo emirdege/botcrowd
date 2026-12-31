@@ -35,12 +35,16 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
     (game / "project.godot").write_text('config_version=5\n\n[application]\n\nconfig/name="Botcrowd package check"\n\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/botcrowd/plugin.cfg")\n', "utf8")
     for when in ["first", "second"]:
         code, said = godot(game, "--editor", "--quit-after", "200", "--path", ".")
-        check(f"the {when} start of the editor with the plugin", not BAD.search(said) and (code == 0 or when == "first"), said[-1500:])
+        check(f"the {when} start of the editor with the plugin", code == 0 and not BAD.search(said), said[-1500:])
     for name in ["match3", "platform", "idle"]:
         code, said = godot(game, "--path", ".", "--script", "res://addons/botcrowd/check_adapter.gd", "--", f"adapter=res://addons/botcrowd/templates/{name}/adapter.gd")
         check(f"the {name} template from the package", code == 0 and "PROBLEM" not in said and not BAD.search(said), said[-1500:])
-    code, said = godot(game, "--path", ".", "--script", "res://addons/botcrowd/run.gd", "--", "adapter=res://addons/botcrowd/templates/platform/adapter.gd", "n=1", "workers=2")
-    check("bots play and write a report", code == 0 and (game / "botcrowd_out/report.html").exists(), said[-1500:])
+    for name, script, report in [("match3", "run", "report.html"), ("platform", "run", "report.html"), ("idle", "idle", "idle/idle.md")]:
+        page = game / "botcrowd_out" / report
+        page.unlink(missing_ok=True)
+        more = ["n=1", "workers=2"] if script == "run" else []
+        code, said = godot(game, "--path", ".", "--script", f"res://addons/botcrowd/{script}.gd", "--", f"adapter=res://addons/botcrowd/templates/{name}/adapter.gd", *more)
+        check(f"bots play {name} and write a report", code == 0 and page.exists() and not BAD.search(said), said[-1500:])
 
 print(f"BOTCROWD {tried} checks, {wrong} wrong")
 sys.exit(1 if wrong else 0)

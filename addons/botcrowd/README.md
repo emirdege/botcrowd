@@ -6,13 +6,13 @@ Simulated players and checks for your Godot game, 4.5 or newer. They play your l
 
 1. Turn on "Botcrowd" in Project > Project Settings > Plugins. A panel appears at the bottom of the editor.
 2. The bots need to know how your game is played. Choose the closest template in the panel (match-3, platform or idle). It becomes `res://botcrowd_adapter.gd`. Change every line marked with "YOURS". [More about the templates](templates/README.md)
-3. Choose "Simulated players" and press Start, then Open report.
+3. Choose "Simulated players" and press Start, then Open report. An idle game gets its 30 days instead of levels.
 
 Without the panel, in a terminal in your project's folder:
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/check_adapter.gd
-godot --headless --path . --script res://addons/botcrowd/run.gd
+godot --headless --path . --script res://addons/botcrowd/run.gd      # idle games: idle.gd
 ```
 
 ## Works for every game, without an adapter
