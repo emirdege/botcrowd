@@ -125,6 +125,14 @@ For the shop, answer these from the summary:
 
 These need many players. With fewer than about 8 for each pair (`n=8`), differences are mostly luck.
 
+**When the report names a level** (a sudden jump, far too easy, nobody finishes it, only paying players get past), do not guess the repair. Add `knobs()` and `turn()` to the adapter, with the three or four values that shape a level and which direction is easier. Values listed as "out of line" are only suspects. Then:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/try.gd -- adapter=res://botcrowd_adapter.gd level=5
+```
+
+It tries the values and checks the best one with other players. Show the person both numbers and ask before you change the game. If it says that the cause is unclear, say so too, and look at the level yourself. Ask first whether the level is meant to stand out: a boss may be hard.
+
 **If they have numbers of real players** for each level (people who started, people who finished, lost tries), save them as a CSV and run `calibrate.gd` with `data=`. Its first lines explain the table. It says how well the bots' order of difficulty agrees with real people and where it does not. Ask for sums only, never for names or device numbers. Pass on its warnings about few levels and few people. Use the `scale=` it suggests only if it says that this holds on other levels too, and say that the bots were fitted.
 
 ## 6. Report

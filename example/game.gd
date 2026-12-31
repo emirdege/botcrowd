@@ -11,7 +11,7 @@ const LEVELS := [
 ]
 const SHIELD_PRICE := 30
 const SHOP := Rect2(770, 14, 170, 44)
-var levels: Array = LEVELS   # a test can bring its own
+var levels: Array = LEVELS.duplicate(true)   # a test can bring its own, and turn() in the adapter changes them
 var level := 0
 var passed := 0          # levels finished for the first time
 var coins := 0

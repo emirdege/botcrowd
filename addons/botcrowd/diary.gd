@@ -280,7 +280,7 @@ static func _why(rows: Array, order: Array, title: Callable) -> Dictionary:
 					most = k
 				bar += "<i style='width:%.1f%%;background:%s' title='%d %s'></i>" % [100.0 * here / n, COLOR[k], here, WHY[k]]
 			sum += n
-			out.html += "<tr><th>%s</th><td>%s</td><td class=b>%s</td><td class=n>%d</td><td>%s</td></tr>" % [str(title.call(l)).xml_escape() if first else "", persona, bar, n, HELP[most]]
+			out.html += "<tr><th>%s</th><td>%s</td><td class=b>%s</td><td class=n>%d</td><td>%s</td></tr>" % [str(title.call(l)).xml_escape() if first else "", persona, bar, n, HELP[most] if n >= 8 else "Too few losses to say"]
 			out.md += "| %s | %s | %s |\n" % [title.call(l), persona, " | ".join(WHY.keys().map(func(k: String) -> String: return str(int(who.get(k, 0)))))]
 			first = false
 		if sum >= 8:

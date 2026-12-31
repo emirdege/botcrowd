@@ -76,7 +76,7 @@ func _wrong(what: String) -> int:
 
 func _play(factor: float) -> Dictionary:
 	var out: String = o.out.path_join("factor_%s" % factor)
-	var args := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--", "import=no", "out=" + out]
+	var args := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--", "import=no", "shaky=no", "out=" + out]
 	for k: String in ["adapter", "n", "seed", "workers", "minutes", "losses"]:
 		if o.has(k):
 			args.append("%s=%s" % [k, o[k]])

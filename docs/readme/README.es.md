@@ -48,7 +48,7 @@ godot --headless --path . --script res://addons/botcrowd/terms.gd -- lang=es fin
 
 ## Conviene saber
 
-- Los jugadores simulados son suposiciones. Comparan niveles entre sí, pero no dicen cuántas personas reales se quedarán ni pueden medir la diversión. Si tienes datos de jugadores reales por nivel, `calibrate.gd` los compara.
+- Los jugadores simulados son suposiciones. Comparan niveles entre sí, pero no dicen cuántas personas reales se quedarán ni pueden medir la diversión. Si tienes datos de jugadores reales por nivel, `calibrate.gd` los compara. Si un nivel llama la atención, `try.gd` prueba otros valores y muestra cuál ayuda, sin cambiar tu juego.
 - Un ordenador no es un móvil. Prueba el juego en un teléfono real antes de publicarlo.
 - Las herramientas escriben en inglés; Claude habla tu idioma.
 - Esta traducción la escribió Claude. Si una frase suena mal, tu corrección nos ayuda.

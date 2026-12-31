@@ -132,6 +132,18 @@ No AI writes these lines. They are filled with what the bot measured: when it fi
 - **Light on your computer.** No window and no graphics card. It uses half of your CPU cores by default.
 - **Repeatable.** The same command with the same seed gives the same result, so you can compare before and after a change.
 
+### What should I change?
+
+The report names levels that suddenly get much harder, levels that are far too easy, levels that nobody finishes and levels that only paying players get past. If your adapter names the values of a level (`knobs()`, for example the width of the gaps), it also lists those that are out of line with the levels beside it. That is a suspicion, not yet the cause. `try.gd` plays the level with other values, picks the smallest change that is enough and checks it with players who did not choose it:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/try.gd -- adapter=res://botcrowd_adapter.gd level=5
+```
+
+It never changes your files, and it cannot tell whether the level is still fun.
+
+**How often is it right?** [We built an exam](example/exam/README.md): small games with exactly one mistake each, and healthy twins. On 27 unseen games for each mistake, the bots found every impossible level, 20 of 27 sudden jumps, 19 of 27 levels that were far too easy and 22 of 27 pay walls. Most of what they missed was mild. None of the 27 healthy games was called broken. For the 9 strongest jumps, `try.gd` found a value that worked each time. They are two tiny games of our own, so the shares say little about yours.
+
 ### How it works
 
 ```mermaid
@@ -178,7 +190,7 @@ Every game sells different things, so the shop is part of your adapter: coins, l
 Ask Claude: "Playtest my game with botcrowd". The [skill](skills/test/SKILL.md) tells it how to write the adapter, run the bots and check surprising results. By hand:
 
 1. Copy `addons/botcrowd` into your project.
-2. Write `botcrowd_adapter.gd` in the project root. Start from the [example adapter](example/botcrowd_adapter.gd), which is under 100 lines with its shop.
+2. Write `botcrowd_adapter.gd` in the project root. Start from the [example adapter](example/botcrowd_adapter.gd), which is short, even with its shop and its values to change.
 3. Run the bots:
 
 ```sh
@@ -212,6 +224,8 @@ Add these after `--`, for example `-- n=20 from=3 to=6`.
 | `personas=` | `novice,impatient,expert` | Add `machine` for a player without mistakes (real-time only) |
 | `set=` | | One value for every personality, for example `set=reaction:0.2` |
 | `scale=` | | Every personality's own value times this, for example `scale=error:1.4` |
+| `turn=` | | A value from `knobs()` for this run only, for example `turn=gap:4:120`: name, level (the first is 0), value |
+| `shaky=no` | | Leave out the very unsteady players who only serve to find levels that are far too easy (real-time only) |
 | `mode=journey` | | Players start at the first level and play on until they leave |
 | `spenders=` | `free,ads,small,big` | Spending types for `mode=journey` |
 | `seed=` | `1` | Another crowd of players |

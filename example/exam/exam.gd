@@ -5,6 +5,7 @@ extends SceneTree
 ##   full=yes      27 games for each mistake: 3 severities x 3 places x 3 seeds. Some minutes
 ##   set=test      the games that are kept for the end. Default: tune, the ones to work with
 ##   only=jump     one kind of mistake   n=8   players of each kind on each level
+##   repair=yes    instead: do the repairs help that try.gd finds for the 9 sudden jumps of severity 3?
 ##   again=yes     only count again, from the results that are there
 
 const Alone := preload("res://addons/botcrowd/alone.gd")
@@ -15,13 +16,13 @@ const FLIGHT := {"impossible": "nobody_finishes", "jump": "jump", "too_easy": "t
 const BUTTONS := ["Shop", "Album", "Daily"]
 const FILES := ["count", "album", "daily"]
 const OTHER := ["script_error", "incomplete", "one_spot", "why"]
-const SAID_BY := {"nobody_finishes": ["sweep"], "pay_wall": ["journey"], "off_screen": ["phone"], "save": ["phone"]}    # only these runs can say it
+const SAID_BY := {"nobody_finishes": ["sweep"], "jump": ["sweep"], "too_easy": ["sweep"], "pay_wall": ["journey"], "off_screen": ["phone"], "save": ["phone"]}    # only these runs can say it
 const REMARKS := ["one_spot", "why"]    # they describe losses and do not say that something is broken. Counted, but no alarm
-const NOT_YET := ["jump", "too_easy", "pay_wall"]      # not found today even when it is obvious. Take out what is repaired
+const NOT_YET := []      # mistakes that are not found today even when they are obvious
 ## What else may truly be said about the broken level. Any other kind of trouble named there is a wrong answer.
 const ALSO := {"impossible": ["jump"], "jump": ["nobody_finishes"], "too_easy": [], "stuck": ["nobody_finishes", "jump"], "pay_wall": ["jump", "nobody_finishes"]}
 const NO_TOOL := {"fake_choice": "a choice that changes nothing", "tap": "a touch that is swallowed"}
-var o := {"full": "", "set": "tune", "only": "", "n": "8", "again": ""}
+var o := {"full": "", "set": "tune", "only": "", "n": "8", "again": "", "repair": ""}
 var bad := 0
 var tried := 0
 var took := {}      # kind of mistake: seconds
@@ -32,8 +33,13 @@ func _initialize() -> void:
 		if kv.size() == 2:
 			o[kv[0]] = kv[1]
 	_counting()
+	if o.repair == "yes":
+		_repairs()
+		return
 	var cases := _cases()
 	_the_games_are_what_they_say(cases)
+	if o.full != "yes":
+		_advice()
 	if o.again != "yes":
 		_play(cases)
 	for c: Dictionary in cases:
@@ -72,6 +78,31 @@ func _cases() -> Array:
 			c.tool = _tool(c.fault)
 		c.id = "%s_%s_%d_%d_%d" % [c.tool, c.fault if c.fault else "healthy", c.severity, c.place, c.game]
 	return out
+
+## A repair counts if, with players that did not choose it, at least half of the extra trouble is gone and the level is not
+## easier than the ones beside it by more than half a loss for each player. No suggestion counts as a failure.
+func _repairs() -> void:
+	var out: String = Alone.folder(OUT + "/repair")
+	var running := []
+	var games := range(18, 27).map(func(i: int) -> Array: return [(1000 if o.set == "tune" else 101000) + i, PLACES[i / 3 % 3]])
+	for g: Array in games:
+		while running.size() >= 3:
+			running = _wait(running)
+		if o.again != "yes":
+			running.append([OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/try.gd", "--", "adapter=res://example/exam/adapter.gd", "import=no", "workers=2",
+				"exam=%d" % g[0], "fault=jump", "severity=3", "place=%d" % g[1], "level=%d" % (g[1] + 1), "out=" + out.path_join(str(g[0]))]), Time.get_ticks_msec(), "repair"])
+	while not running.is_empty():
+		running = _wait(running)
+	var good := 0
+	print("| game | level | value | from | to | extra trouble before | after | |\n|---|---|---|---|---|---|---|---|")
+	for g: Array in games:
+		var file := out.path_join("%d/try.json" % g[0])
+		var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else {}
+		var ok: bool = r.has("check_after") and r.helped and r.check_after >= -0.5 and r.check_after <= r.check_before * 0.5
+		good += int(ok)
+		print("| %d | %d | %s | %.0f | %.0f | %+.1f | %+.1f | %s |" % [g[0], g[1] + 1, r.get("knob", "nothing"), r.get("from", 0.0), r.get("value", 0.0), r.get("check_before", 0.0), r.get("check_after", 0.0), "repaired" if ok else "NOT repaired"])
+	print("BOTCROWD %d of %d repaired" % [good, games.size()])
+	quit(0 if good >= 8 else 1)
 
 static func _tool(fault: String) -> String:
 	return "journey" if fault == "pay_wall" else ("sweep" if FLIGHT.has(fault) else "phone")
@@ -273,6 +304,42 @@ func _counting() -> void:
 	for test: Array in [[[], false, []], [[["stuck", 5]], true, []], [[["stuck", 4]], false, ["stuck"]], [[["stuck", 5], ["stuck", 5], ["stuck", 2], ["stuck", 3]], true, ["stuck"]], [[["nobody_finishes", 5], ["one_spot", 5]], false, []], [[["pay_wall", 5]], false, ["pay_wall"]]]:
 		var got := _judge(c, test[0].map(func(x: Array) -> Dictionary: return {"kind": x[0], "level": x[1]}), {"right": false, "wrong": []})
 		_is("counting %s" % [test], got.right == test[1] and got.wrong == test[2])
+
+func _advice() -> void:
+	const Advice := preload("res://addons/botcrowd/advice.gd")
+	var crowd := func(losses: float) -> Array: return range(24).map(func(i: int) -> float: return losses + float(i % 2))
+	var d: Array = Advice.against({0: crowd.call(0), 1: crowd.call(3), 2: crowd.call(1)}, 1)
+	_is("a level is compared with both beside it", absf(d[0] - 2.5) < 0.001 and d[1] > 3.0)
+	_is("nothing is said about 11 players", Advice.against({0: range(11), 1: range(11)}, 1).is_empty())
+	var knobs := {}
+	for l in 3:
+		knobs[l] = [{"id": "gap", "value": [100.0, 60.0, 100.0][l], "easier": 1, "step": 1.0}, {"id": "speed", "value": [5.0, 5.2, 5.0][l], "easier": -1}, {"id": "wind", "value": [4.0, 1.0, 4.0][l], "easier": -1}]
+	var list: Array = Advice.suspects(knobs, 1, true)
+	_is("only the value that points the wrong way is a suspect", list.size() == 1 and list[0].id == "gap" and list[0].to == 100.0)
+	_is("without knobs the cause is not known", "not known" in Advice.advise({}, 1, true) and Advice.change({}, 1, true).is_empty())
+	# 24 players with 4 purses. One purse buys half of the time, and only those who really bought get past.
+	var rows := []
+	for i in 24:
+		for purse: String in ["free", "ads", "small", "big"]:
+			var paid := purse == "big" and i % 2 == 0
+			rows.append({"level": 4, "persona": "novice", "player": i, "spender": purse, "spent": 1.0 if paid else 0.0, "result": "won" if paid else "lost"})
+	var w: Array = Advice.walls(rows, true)
+	_is("only who paid counts as paying: %s" % [w], w.size() == 1 and w[0].slice(1) == [4, 12, 12, 0, 84])
+	for r: Dictionary in rows:
+		r.result = "won"
+	_is("no pay wall where everybody passes", Advice.walls(rows, true).is_empty())
+	var example: Object = load("res://example/botcrowd_adapter.gd").new()
+	var game: Node = example.start_game()
+	example.turn(1, "gap", 200.0)
+	_is("the example game can be changed for a run", absf(example.knobs(1)[0].value - 200.0) < 0.1)
+	game.free()
+	# The tool that tries repairs, on a sudden jump. Once with an adapter that ignores what it is told.
+	for adapter: String in ["adapter", "deaf_adapter"]:
+		var out: String = Alone.folder(OUT + "/try_" + adapter)
+		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/try.gd", "--", "adapter=res://example/exam/%s.gd" % adapter, "import=no", "n=8", "knob=gap",
+			"exam=1023", "fault=jump", "severity=3", "place=4", "level=5", "out=" + out])
+		var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out.path_join("try.json")))
+		_is("try.gd with %s: %s" % [adapter, r], r.helped == (adapter == "adapter") and r.tries.is_empty() == (adapter != "adapter"))
 
 func _copy(from: String, to: String) -> void:
 	DirAccess.make_dir_recursive_absolute(to)

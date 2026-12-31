@@ -18,7 +18,7 @@ class ErrorCounter extends Logger:
 		lock.unlock()
 
 var a: BotcrowdRealtimeAdapter
-var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big", "stuck": "20", "set": "", "scale": ""}
+var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big", "stuck": "20", "set": "", "scale": "", "turn": ""}
 var jobs: Array = []
 var job: Dictionary = {}
 var f: FileAccess
@@ -75,7 +75,8 @@ func _initialize() -> void:
 
 ## Runs on the first frame, when the game's autoloads are ready.
 func _list_jobs() -> void:
-	last = int(o.to) if int(o.to) > 0 else a.level_count()
+	last = mini(int(o.to), a.level_count()) if int(o.to) > 0 else a.level_count()
+	preload("advice.gd").prepare(a, o)
 	journey = o.mode == "journey"
 	var k := 0
 	if journey:

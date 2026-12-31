@@ -62,6 +62,37 @@ func retry(t: float) -> void:
 
 func walls() -> Array: return game.levels[game.level][1]
 
+# ---- only if the report and try.gd should name values to change ----
+## What the maker of these levels could change. Used by the report and by try.gd.
+func knobs(level: int) -> Array:
+	var walls: Array = game.levels[level][1]
+	var gap := 0.0
+	var apart := 1e9
+	var shift := 0.0
+	for i in walls.size():
+		gap += float(walls[i][2]) / walls.size()
+		if i > 0:
+			apart = minf(apart, walls[i][0] - walls[i - 1][0])
+			shift = maxf(shift, absf(walls[i][1] - walls[i - 1][1]))
+	return [
+		{"id": "gap", "what": "the width of the gaps", "value": gap, "unit": "px", "min": 60.0, "max": 500.0, "step": 1.0, "easier": 1},
+		{"id": "apart", "what": "the smallest distance between two walls", "value": apart, "unit": "px", "min": 100.0, "max": 500.0, "step": 1.0, "easier": 1},
+		{"id": "shift", "what": "the largest climb from one gap to the next", "value": shift, "unit": "px", "min": 0.0, "max": 400.0, "step": 1.0, "easier": -1},
+	]
+
+func turn(level: int, id: String, value: float) -> void:
+	var walls: Array = game.levels[level][1]
+	var now: float = knobs(level).filter(func(k: Dictionary) -> bool: return k.id == id)[0].value
+	for i in walls.size():
+		if id == "gap":
+			walls[i][2] *= value / now
+		elif i > 0 and id == "apart":
+			var more: float = maxf(0.0, value - (walls[i][0] - walls[i - 1][0]))
+			for w: Array in walls.slice(i):
+				w[0] += more
+		elif i > 0:
+			walls[i][1] = clampf(walls[i][1], walls[i - 1][1] - value, walls[i - 1][1] + value)
+
 # ---- only for mode=journey: what the game sells ----
 func new_player(_rng: RandomNumberGenerator) -> void: game.new_save()
 

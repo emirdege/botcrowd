@@ -37,15 +37,21 @@ These are two tiny games of our own with mistakes that we thought of. The shares
 
 ## Results
 
-Tuning set, 8 players of each kind on each level, Godot 4.7.2:
+8 players of each kind on each level, Godot 4.7.2, 27 games for each mistake. The test set was opened once, after the code was finished.
 
-| Mistake | Found | 95% interval | False alarms in healthy games |
-|---|---|---|---|
-| Impossible level | 27 of 27 | 88 to 100% | 0 of 27 |
-| Stuck | 27 of 27 | 88 to 100% | 0 of 54 |
-| Broken save | 27 of 27 | 88 to 100% | 0 of 27 |
-| Button off a small screen | 27 of 27 | 88 to 100% | 0 of 27 |
-| Pay wall | 9 of 27 | 19 to 52% | 0 of 27 |
-| Sudden jump, far too easy level | 0 of 27 each, no tool looks for them | 0 to 12% | |
+| Mistake | Before this exam existed (tuning set) | Now, tuning set | Now, test set | 95% interval |
+|---|---|---|---|---|
+| Impossible level | 27 | 27 | 27 | 88 to 100% |
+| Stuck | 27 | 27 | 27 | 88 to 100% |
+| Broken save | 27 | 27 | 27 | 88 to 100% |
+| Button off a small screen | 27 | 27 | 27 | 88 to 100% |
+| Pay wall | 9 | 26 | 22 | 63 to 92% |
+| Sudden jump | 0 | 22 | 20 | 55 to 87% |
+| Far too easy level | 0 | 20 | 19 | 52 to 84% |
 
-The report also explains losses ("the player saw it when it was already too late. Show it earlier"). It did so in 54 of 54 healthy games, about levels with nothing wrong. That is counted as a remark, not as an alarm, but it reads like one.
+- By severity on the test set, from mild to strong: jump 5, 6 and 9 of 9, too easy 2, 8 and 9, pay wall 6, 7 and 9.
+- No healthy game was called broken: 0 of 27, which still allows up to 12%.
+- In broken games "too easy" was said 4 times about the wrong level. The level beside an impossible one looks easy.
+- Explanations of losses ("the player saw it too late") appeared in 54 of 54 healthy games before, now in 1 of 54.
+
+**Do the repairs help?** `exam.gd -- repair=yes set=test` lets `try.gd` look for a repair for the 9 strongest jumps, and other players check it. The extra trouble has to shrink by at least half, and the level must not become easier than those beside it by more than half a loss. 9 of 9 did, from 2.3 to 4.9 extra losses for each player down to between -0.1 and 0.7. On the tuning set it was first 7 of 9: two repairs overdid it, until `try.gd` learned to test the middle between too little and too much. This is the easy case: the adapter offers exactly the value that was broken.
