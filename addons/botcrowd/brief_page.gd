@@ -2,7 +2,7 @@ extends RefCounted
 ## Writes the page of briefs.gd: every brief with its state, its clips on a time line, and all sizes drawn to scale.
 
 const Files := preload("brief_files.gd")
-const Words := preload("brief_words.gd")
+const Words := preload("words.gd")
 const NAMES := {"character": "Characters", "animation": "Animations", "map": "Maps", "prop": "Props and map pieces", "screen": "Screens", "effect": "Effects", "sound": "Sounds"}
 const STYLE := """
 :root{--bg:#f6f4ef;--card:#fff;--ink:#24211c;--soft:#6d675c;--line:#dfd9cc;--good:#2f7d4f;--bad:#b3372b;--mark:#c98a1b}
@@ -24,7 +24,7 @@ static var _words := {}
 
 ## The label in the language of the person, English if there is none.
 static func _t(text: String) -> String:
-	return str(_words.get(text, text))
+	return str(_words[text]) if _words.has(text) else Words.say(text, _words)
 
 static func _e(value: Variant) -> String:
 	return str(value).xml_escape(true)
@@ -33,8 +33,9 @@ static func _n(value: float) -> String:
 	return str(snappedf(value, 0.01)) if absf(value) < 100 else str(int(roundf(value)))
 
 static func html(numbers: Dictionary, derived: Dictionary, items: Dictionary, general: Array) -> String:
-	_words = Words.ALL.get(str(numbers.get("language", "en")), {}).duplicate()
-	_words.merge(Files.of(numbers, "words"), true)
+	_words = Words.of(str(numbers.get("language", "en"))).duplicate()
+	var own := Files.of(numbers, "words")
+	_words.merge(own, true)
 	var problems := general.filter(func(g: Array) -> bool: return g[0] == "problem").size()
 	var due := 0
 	var here := 0
@@ -44,7 +45,7 @@ static func html(numbers: Dictionary, derived: Dictionary, items: Dictionary, ge
 		here += int(item.measured.get("here", false) and item.spec.has("file"))
 	var body := "<h1>%s</h1><p class=soft>%s: %d · %s: %d / %d · <b class=%s>%s</b></p>" % [_e(numbers.get("game", "Briefs")), _e(_t("Briefs")), items.size(), _e(_t("Files delivered")), here, due, "bad" if problems else "good", "%s: %d" % [_e(_t("Problems")), problems] if problems else _e(_t("Everything fits together"))]
 	for one: Array in general:
-		body += "<p class='say %s'>%s</p>" % [one[0], _e(one[1])]
+		body += "<p class='say %s'>%s</p>" % [one[0], _e(_t(one[1]))]
 	body += _scale(numbers, derived, items)
 	for kind: String in NAMES:
 		var cards := ""
@@ -55,7 +56,7 @@ static func html(numbers: Dictionary, derived: Dictionary, items: Dictionary, ge
 			body += "<h2>%s</h2><div class=cards>%s</div>" % [_e(_t(NAMES[kind])), cards]
 	body += "<h2>%s</h2><table>" % _e(_t("What follows from the numbers"))
 	for key: String in derived:
-		body += "<tr><td>%s %s</td><td>%s</td></tr>" % [_n(derived[key][0]), _e(derived[key][1]), _e(_words.get(key, derived[key][2]))]
+		body += "<tr><td>%s %s</td><td>%s</td></tr>" % [_n(derived[key][0]), _e(derived[key][1]), _e(_words.get("means " + key, _words.get(key, derived[key][2]) if own.has(key) else derived[key][2]))]
 	body += "</table>"
 	var palette := Files.of(numbers, "palette")
 	if not palette.is_empty():
@@ -81,7 +82,7 @@ static func _card(item: Dictionary) -> String:
 		text += "<p class=facts>%s: %s</p>" % [_e(_t("Measured")), " · ".join(facts)]
 	text += _clips(Files.list(item.spec, "clips"))
 	for one: Array in item.found:
-		text += "<p class='say %s'>%s</p>" % [one[0], _e(one[1])]
+		text += "<p class='say %s'>%s</p>" % [one[0], _e(_t(one[1]))]
 	return text + "</div>"
 
 ## One bar for each clip, with a mark where something happens.

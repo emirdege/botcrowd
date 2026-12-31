@@ -6,6 +6,7 @@ Thank you for helping. Small pull requests are welcome, and so are reports that 
 
 - **Run botcrowd on your own game, best of all on a Mac,** and open an issue with what happened. Include your Godot version.
 - **Compare bots with real players.** If you know how many real people pass each level of your game, tell us how the bots' order of difficulty compares: `addons/botcrowd/calibrate.gd` works it out from a small table. No need to share the game or the table.
+- **Add a language.** The report and the brief page take their words from one file: copy `addons/botcrowd/words/tr.json`, translate it and name it like your language. No code is needed, and the check says what you forgot.
 - **Add a personality.** They are a few numbers in `addons/botcrowd/personas.gd`. Say what kind of player it stands for.
 - **Add a design card.** How did a game you know well solve something? See [what a card must have](library/README.md#what-a-card-must-have).
 - **Try a new kind of game** and tell us what the adapter could not express.
@@ -21,6 +22,7 @@ godot --headless --path . --script res://example/calibration_check.gd  # calibra
 godot --headless --path . --script res://example/adapter_check.gd  # check_adapter.gd finds broken adapters, and the templates work
 godot --headless --path . --script res://example/plugin_check.gd  # the panel in the editor starts tests and stops them all
 python release/check.py  # the package for the Asset Store works in an empty project (set GODOT to your Godot)
+godot --headless --path . --script res://example/words_check.gd  # the pages for people open in Turkish too, with no sentence forgotten
 godot --headless --path . --script res://example/guess/check.gd  # a jump in difficulty is found whatever distance from danger the adapter keeps
 godot --headless --path . --script res://example/exam/exam.gd  # short exam: games with one mistake each, and healthy ones
 godot --headless --path . --script res://showcase/check.gd   # the test tools still find the mistakes made on purpose

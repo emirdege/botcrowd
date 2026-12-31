@@ -9,6 +9,7 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 - **Sudden jumps no longer depend on how careful your adapter is.** Extra players measure how much each level forgives, and try other distances from danger than yours. Multiply your distance in `decide()` with `p.care`. In the last of [four blind tests](example/guess/README.md) this found 20 of 25 jumps, before 6 of 25. One of five games was missed at every distance, so the goal we had set was not reached.
 - A normal level beside one that is far too easy is not called a jump.
 - Real-time runs take about 3 to 4 times as long because of these extra players. `climb=no` leaves these players out.
+- **The report and the brief page in Turkish** (`lang=tr` for `run.gd`, `"language": "tr"` for briefs), with every sentence the tools write there. Another language is one file and no code.
 - **A panel in the Godot editor**: start a test, watch it, stop it, open its report. No terminal needed.
 - **Templates** for match-3, platform and idle games, and `check_adapter.gd`, which says what is wrong with an adapter before any bot plays.
 - **`idle.gd`**: 30 days of an idle game, with people who pay, watch ads or do neither.

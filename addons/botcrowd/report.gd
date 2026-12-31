@@ -7,6 +7,7 @@ extends RefCounted
 
 const Advice := preload("advice.gd")
 const Personas := preload("personas.gd")
+const Words := preload("words.gd")
 const BINS := 20
 
 static func write(dir: String, run: Dictionary) -> String:
@@ -162,15 +163,16 @@ static func write(dir: String, run: Dictionary) -> String:
 				html += "<i style='--v:%.2f' title='%d losses between %d%% and %d%%'></i>" % [float(t.bins[i]) / worst, t.bins[i], i * 100 / BINS, (i + 1) * 100 / BINS]
 			html += "</div></td>"
 		else:
-			html += "<td>%s</td>" % _main(t.reasons).xml_escape(true)
+			html += "<td translate=no>%s</td>" % _main(t.reasons).xml_escape(true)
 		for p: String in personas:
 			html += "<td class=n>%s</td>" % _passed(t, p)
 		html += "<td class=n>%d</td></tr>" % t.lost
 	var li := func(a: Array[Dictionary], none: String) -> String:
 		return "<ul>%s</ul>" % "".join(a.map(func(x: Dictionary) -> String: return "<li>%s</li>" % x.text.xml_escape())) if a else "<p>%s</p>" % none
-	_save(dir.path_join("report.html"), PAGE % [head, li.call(facts, nothing), li.call(trouble, "No stuck games or script errors seen.") + diary.crowd,
+	var page: String = PAGE % [head, li.call(facts, nothing), li.call(trouble, "No stuck games or script errors seen.") + diary.crowd,
 		"Each row is a level, from start on the left to finish on the right. Redder means more losses there. " if realtime else "", "Where players lose" if realtime else "Main reason for losing",
-		"".join(personas.map(func(p: String) -> String: return "<th class=n>%s</th>" % p.capitalize())), html, diary.html + money.html])
+		"".join(personas.map(func(p: String) -> String: return "<th class=n>%s</th>" % p.capitalize())), html, diary.html + money.html]
+	_save(dir.path_join("report.html"), Words.page(page, Words.of(run.get("lang", "")), run.get("lang", "")))      # summary.md and findings.json stay English
 	return "BOTCROWD %s\nREPORT %s\nSUMMARY %s" % [head, dir.path_join("report.html"), dir.path_join("summary.md")]
 
 static func _finding(kind: String, level: int, text: String) -> Dictionary:
@@ -290,7 +292,7 @@ static func _money(rows: Array, realtime: bool, knobs: Dictionary, adapter: Stri
 	var ids: Array = sold.keys()
 	ids.sort_custom(func(a: String, b: String) -> bool: return sold[a] > sold[b] if sold[a] != sold[b] else a < b)
 	for id: String in ids:
-		html += "<tr><th>%s</th><td class=n>%d</td></tr>" % [id.xml_escape(), sold[id]]
+		html += "<tr><th translate=no>%s</th><td class=n>%d</td></tr>" % [id.xml_escape(), sold[id]]
 	md += ", ".join(ids.slice(0, 12).map(func(id: String) -> String: return "%s %d" % [id, sold[id]])) + "\n"
 	out.md = md
 	out.html = html + "</tbody></table>"

@@ -22,6 +22,7 @@ extends SceneTree
 ##   scale=error:1.4               every personality's own value times this
 ##   stuck=20    simulated seconds without progress before a player counts as stuck (real-time games)
 ##   before=     results of an earlier run, to see what a change did: before=res://botcrowd_out out=res://botcrowd_out/after
+##   lang=tr     the language of report.html: a file in addons/botcrowd/words, or lang=res://my_words.json. Default: English
 ##   out=        folder for the results (default: botcrowd_out in the project)
 
 const Advice := preload("advice.gd")
@@ -36,7 +37,7 @@ var _started := Time.get_ticks_msec()      # both rounds together may take minut
 func _own(o: Dictionary) -> String:
 	var out := ""
 	for k: String in o:
-		if not k in ["adapter", "n", "losses", "out", "minutes", "workers", "from", "to", "mode", "spenders", "personas", "seed", "set", "scale", "stuck", "before", "import", "shaky", "climb", "climbers", "turn", "choose"] and o[k] != "":
+		if not k in ["adapter", "n", "losses", "out", "minutes", "workers", "from", "to", "mode", "spenders", "personas", "seed", "set", "scale", "stuck", "before", "import", "shaky", "climb", "climbers", "turn", "choose", "lang"] and o[k] != "":
 			out += " %s=%s" % [k, o[k]]
 	return out
 
@@ -98,7 +99,7 @@ func _run() -> int:
 	for w in all:
 		if not "BOTCROWD attempts=" in FileAccess.get_file_as_string(out.path_join("worker_%d.log" % w)):
 			unfinished += 1
-	var written: String = preload("report.gd").write(out, {"minutes": secs / 60.0, "workers": count, "games": all, "mode": o.get("mode", "sweep"), "unfinished": unfinished, "before": ProjectSettings.globalize_path(o.get("before", "")) if o.get("before", "") != "" else "", "late": late, "adapter": o.adapter + _own(o)})
+	var written: String = preload("report.gd").write(out, {"minutes": secs / 60.0, "workers": count, "games": all, "mode": o.get("mode", "sweep"), "lang": o.get("lang", ""), "unfinished": unfinished, "before": ProjectSettings.globalize_path(o.get("before", "")) if o.get("before", "") != "" else "", "late": late, "adapter": o.adapter + _own(o)})
 	if written == "":
 		printerr("BOTCROWD no results. The first problems in ", out.path_join("worker_0.log"), ":")
 		var shown := 0
@@ -127,7 +128,7 @@ func _play(o: Dictionary, out: String, realtime: bool, first: int, more: String)
 			args += ["--fixed-fps", "60"]
 		args += ["--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/%s.gd" % ("realtime" if realtime else "runner"), "--"]
 		for k: String in o:
-			if not k in ["out", "workers", "minutes", "before", "import", "shaky", "climb"]:
+			if not k in ["out", "workers", "minutes", "before", "import", "shaky", "climb", "lang"]:
 				args.append("%s=%s" % [k, o[k]])
 		args += ["worker=%d" % w, "workers=%d" % count, "more=" + more, "out=" + name_ + ".jsonl"]
 		if OS.get_name() in ["Linux", "macOS"]:   # stay out of the way of other programs
