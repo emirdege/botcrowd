@@ -125,6 +125,8 @@ For the shop, answer these from the summary:
 
 These need many players. With fewer than about 8 for each pair (`n=8`), differences are mostly luck.
 
+**If they have numbers of real players** for each level (people who started, people who finished, lost tries), save them as a CSV and run `calibrate.gd` with `data=`. Its first lines explain the table. It says how well the bots' order of difficulty agrees with real people and where it does not. Ask for sums only, never for names or device numbers. Pass on its warnings about few levels and few people. Use the `scale=` it suggests only if it says that this holds on other levels too, and say that the bots were fitted.
+
 ## 6. Report
 
 Give the person the path of `botcrowd_out/report.html` and at most three places worth a look, with numbers. Then tell them what the crowd went through, because that is what they will remember:

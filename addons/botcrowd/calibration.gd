@@ -6,6 +6,7 @@ extends RefCounted
 const FEW_PLAYERS := 30     # below this a level says little
 const FEW_LEVELS := 10      # below this there is no verdict
 const DRAWS := 2000
+const LEAST_GAIN := 0.02   # smaller gains are not advised: thinning out the bots can be wrong by that much itself
 
 ## A CSV with the columns level, started, finished, losses and, if you have it, seconds. Any order, other columns are left alone.
 ## Returns {"levels": {number: {started, finished, losses, seconds}}, "problems": ["line 4: ..."]}. Level 1 is the first.
@@ -185,7 +186,7 @@ static func _mean(list: Array) -> float:
 
 ## table: what read() gives in "levels". played: {factor: what bots() gives}, and must hold 1.0, the setting as it is now.
 ## Every level is judged by a factor that was chosen without anything the table says about it (5 folds). The new factor is
-## only taken if that beats the old one by more than chance.
+## only taken if that beats the old one by more than chance and by at least LEAST_GAIN.
 static func fit(table: Dictionary, played: Dictionary, seed_ := 1) -> Dictionary:
 	var levels := table.keys().filter(func(l: int) -> bool: return played.values().all(func(t: Dictionary) -> bool: return t.has(l)))
 	levels.sort()
@@ -207,7 +208,7 @@ static func fit(table: Dictionary, played: Dictionary, seed_ := 1) -> Dictionary
 	out.old = _mean(out.off[1.0])
 	out.new = _mean(held)
 	out.gain = interval(levels.size(), func(pick: Array) -> float: return _mean(_picked(gain, pick)), seed_)
-	if out.gain[0] > 0.0:
+	if out.gain[0] > 0.0 and out.old - out.new >= LEAST_GAIN:
 		out.take = out.best
 	return out
 

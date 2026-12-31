@@ -162,7 +162,7 @@ static func _fit(f: Dictionary, tries: Dictionary, name_: String) -> Array[Strin
 		return ["Needs at least %d levels." % Calibration.FEW_LEVELS] as Array[String]
 	t.append("Tried with factors %s. On levels that a factor was not chosen with, the bots are off by %.1f points with the values of today and by %.1f points with a chosen factor. 95%% interval of the gain: %.1f to %.1f points." % [", ".join(_sorted(tries.keys()).map(str)), f.old * 100.0, f.new * 100.0, f.gain[0] * 100.0, f.gain[1] * 100.0])
 	if f.take == 1.0:
-		t.append("**Keep the values of today.** No other factor is better by more than chance.")
+		t.append("**Keep the values of today.** No other factor is better by more than chance and by at least %.0f points." % (Calibration.LEAST_GAIN * 100.0))
 	else:
 		t.append("**Try `scale=%s:%s` with run.gd.**" % [name_, f.take])
 		if f.best in [tries.keys().min(), tries.keys().max()]:

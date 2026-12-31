@@ -118,7 +118,7 @@ func _full() -> void:
 						for i in 5:
 							var take: float = Calibration.fit(crowd(pools[f], people, noise, leaving, i), bots, i).take
 							got[0 if take == f else (2 if take == 1.0 else (1 if _steps(take, f) == 1 else 3))] += 1
-						if n == 60 and people == 200 and noise == 0.0 and f in [0.5, 1.0, 2.0]:
+						if n == 60 and people == 200 and noise == 0.0 and f in [1.0, 2.0]:   # steadier hands than today change these levels by less than 3 points
 							var right := 0
 							for i in 9:
 								var take: float = Calibration.fit(crowd(pools[f], people, noise, leaving, i), bots, i).take

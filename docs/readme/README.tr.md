@@ -48,7 +48,7 @@ godot --headless --path . --script res://addons/botcrowd/terms.gd -- lang=tr fin
 
 ## Bilmen gerekenler
 
-- Simüle oyuncular tahmindir. Bölümleri birbiriyle karşılaştırırlar, gerçek oyuncuların kaçının kalacağını söylemezler ve eğlenceyi ölçemezler.
+- Simüle oyuncular tahmindir. Bölümleri birbiriyle karşılaştırırlar, gerçek oyuncuların kaçının kalacağını söylemezler ve eğlenceyi ölçemezler. Elinde bölüm başına gerçek oyuncu sayıları varsa `calibrate.gd` ikisini karşılaştırır.
 - Bilgisayar telefon değildir. Yayından önce gerçek bir telefonda dene.
 - Araçların çıktısı İngilizcedir, Claude seninle kendi dilinde konuşur.
 - Bu çeviriyi Claude yazdı. Yanlış bir cümle görürsen düzeltmen bize yardım olur.

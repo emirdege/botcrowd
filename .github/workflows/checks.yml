@@ -82,6 +82,10 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/check.gd'
 
+      - name: The comparison with real players finds hidden settings
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/calibration_check.gd'
+
       - name: Test tools find the mistakes made on purpose
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://showcase/check.gd'

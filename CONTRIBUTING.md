@@ -5,7 +5,7 @@ Thank you for helping. Small pull requests are welcome, and so are reports that 
 ## Good places to start
 
 - **Run botcrowd on your own game, best of all on a Mac,** and open an issue with what happened. Include your Godot version.
-- **Compare bots with real players.** If you know how many real people pass each level of your game, tell us how the bots' order of difficulty compares. No need to share the game.
+- **Compare bots with real players.** If you know how many real people pass each level of your game, tell us how the bots' order of difficulty compares: `addons/botcrowd/calibrate.gd` works it out from a small table. No need to share the game or the table.
 - **Add a personality.** They are a few numbers in `addons/botcrowd/personas.gd`. Say what kind of player it stands for.
 - **Add a design card.** How did a game you know well solve something? See [what a card must have](library/README.md#what-a-card-must-have).
 - **Try a new kind of game** and tell us what the adapter could not express.
@@ -17,6 +17,7 @@ Run the checks that belong to your change. Each takes less than a minute and say
 ```sh
 godot --headless --path . --import
 godot --headless --path . --script res://example/check.gd    # the bots still find levels 2 and 6, the same seed gives the same numbers
+godot --headless --path . --script res://example/calibration_check.gd  # calibrate.gd finds the hidden setting of artificial players
 godot --headless --path . --script res://showcase/check.gd   # the test tools still find the mistakes made on purpose
 godot --headless --path . --script res://parts/check.gd      # saves, interruptions, safe area, pretend store
 godot --headless --path . --script res://parts/shell_check.gd  # home, levels, shop, places for ads, coming back
