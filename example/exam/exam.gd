@@ -168,9 +168,12 @@ func _found(c: Dictionary) -> Dictionary:
 	var out := {"right": false, "wrong": [], "ran": false}
 	if c.tool == "choice":
 		var said := _folder(c).path_join("choice.json")
-		out.ran = FileAccess.file_exists(said)
-		var false_: bool = out.ran and JSON.parse_string(FileAccess.get_file_as_string(said))[0].kind in ["changes_nothing", "always_best"]
-		out.right = false_ and c.fault != ""
+		var one: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(said))[0] if FileAccess.file_exists(said) else {"kind": "not_measured"}
+		out.ran = one.kind != "not_measured"
+		var false_: bool = one.kind in ["changes_nothing", "always_best", "never_worth_it"]
+		# What adapter.gd makes for this seed, see low_road(). The right answer names the kind, and which road is better.
+		var truth: Array = [["changes_nothing", ""], ["always_best", "low"], ["always_best", "high"]][c.game % 3]
+		out.right = c.fault != "" and one.kind == truth[0] and one.get("best", "") == truth[1]
 		out.wrong = ["fake_choice"] if false_ and c.fault == "" else []
 		return out
 	if c.tool != "phone":

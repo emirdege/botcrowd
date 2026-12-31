@@ -104,7 +104,8 @@ func _list_jobs() -> void:
 				if BotcrowdPersonas.CLIMBERS.has(persona):
 					var few := int(o.climbers) if int(o.climbers) > 0 else 99
 					var all := mini(BotcrowdPersonas.CLIMBERS[persona].get("people", 8), int(o.n))      # so few climbers are enough, because each plays many rounds
-					players = range(mini(few, all)) if more.is_empty() else (range(few, all) if more[persona].has(level) else [])
+					# Those who look again are other climbers, and at least five: they decide alone.
+					players = range(mini(few, all)) if more.is_empty() else (range(few, few + mini(int(o.n), maxi(5, all - few))) if more[persona].has(level) else [])
 				for i: int in players:
 					if k % int(o.workers) == int(o.worker):
 						jobs.append({"level": level, "persona": persona, "player": i} if more.is_empty() else {"level": level, "persona": persona, "player": i, "start": more[persona][level]})
@@ -255,6 +256,8 @@ func _climbed(won: bool) -> void:
 	if job.seen:
 		mean = job.seen.reduce(func(x: float, y: float) -> float: return x + y, 0.0) / job.seen.size()
 	var r := {"persona": job.persona, "player": job.player, "level": job.level, "name": a.level_name(job.level), "result": "measured", "octave": snappedf(mean, 0.001), "care": job.care, "won": not job.wins.is_empty(), "clock": snappedf(job.clock, 0.1)}      # clock: what this measurement cost
+	if job.has("start"):
+		r["again"] = true
 	if job.frozen > 0:
 		r["frozen"] = job.frozen
 	if errors.count > 0:

@@ -55,7 +55,7 @@ func _run() -> int:
 	DirAccess.make_dir_recursive_absolute(out)
 	FileAccess.open(out.path_join(".gdignore"), FileAccess.WRITE).close()
 	for old in DirAccess.get_files_at(out):   # only files this script writes
-		if old.begins_with("worker_") and old.get_extension() in ["jsonl", "log", "count"] or old == "knobs.json":
+		if old.begins_with("worker_") and old.get_extension() in ["jsonl", "log", "count"] or old in ["knobs.json", "choices.json"]:
 			DirAccess.remove_absolute(out.path_join(old))
 	var project := ProjectSettings.globalize_path("res://")
 	# Saves of the games being tested go to a folder of their own, never to the player's.
