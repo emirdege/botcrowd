@@ -70,7 +70,7 @@ func knobs(level: int) -> Array:
 	var apart := 1e9
 	var shift := 0.0
 	for i in walls.size():
-		gap += walls[i][2] / walls.size()
+		gap += float(walls[i][2]) / walls.size()
 		if i > 0:
 			apart = minf(apart, walls[i][0] - walls[i - 1][0])
 			shift = maxf(shift, absf(walls[i][1] - walls[i - 1][1]))
