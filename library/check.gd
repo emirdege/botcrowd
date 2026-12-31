@@ -58,7 +58,12 @@ func _players() -> void:
 			var row := "| `%s` | %s |" % [value, " / ".join(three)]
 			_need(row + " Related |" in text or row + " Guess |" in text, "players.md", "no line that begins with " + row)
 	for value: String in Spender.ALL.free:
-		_need("`%s`" % value in text, "players.md", "says nothing about " + value)
+		var all := Spender.ALL.values().map(func(p: Dictionary) -> String: return str(p[value]))
+		_need("| `%s` | %s | Guess |" % [value, " / ".join(all)] in text, "players.md", "no line with %s: %s" % [value, " / ".join(all)])
+	var visits := (load("res://addons/botcrowd/journey.gd") as GDScript).get_script_constant_map()
+	for who: String in visits.PLAYERS:
+		var p: Dictionary = visits.PLAYERS[who]
+		_need("| %s | %d | %d | %d |" % [who, p.visits, p.minutes, p.days] in text, "players.md", "no line for \"%s\" with its visits, minutes and days" % who)
 
 func _need(ok: bool, where: String, what: String) -> void:
 	if not ok:

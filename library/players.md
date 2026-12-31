@@ -35,12 +35,27 @@ No value here is a direct measurement of people playing phone games.
 | `wait_ok` | 0.8 / 0.35 / 0.95 | Guess | |
 | `combo` | 0.15 / 0.3 / 0.6 | Guess | |
 
-## Money and visits
+## Money
 
-| Value | Kind | What we compared it with |
+`ALL` in [spender.gd](../addons/botcrowd/spender.gd), never pays / watches ads / pays a little / pays a lot.
+
+| Value | Ours | Kind |
 |---|---|---|
-| `ads`, `pay`, `budget`, `looks` in [spender.gd](../addons/botcrowd/spender.gd) | Guess | |
-| Visits and minutes of the four people in [journey.gd](../addons/botcrowd/journey.gd): 1 to 4 visits a day, 6 to 20 minutes each | Related | In the best quarter of mobile games a session lasts about 5.2 minutes and there are 5.3 to 5.7 sessions a day [4]. That is an average over the players of a game, from a summary of the report. Our four people come less often and stay longer. |
+| `ads` | 0.2 / 0.95 / 0.4 / 0.1 | Guess |
+| `pay` | 0.0 / 0.0 / 0.35 / 0.9 | Guess |
+| `budget` | 0.0 / 0.0 / 2.0 / 30.0 | Guess |
+| `looks` | 0.1 / 0.1 / 0.15 / 0.4 | Guess |
+
+## Visits
+
+The four people in [journey.gd](../addons/botcrowd/journey.gd). Related: in the best quarter of mobile games a session lasts about 5.2 minutes and there are 5.3 to 5.7 sessions a day [4]. That is an average over the players of a game, from a summary of the report. Our people come less often and stay longer.
+
+| Who | Visits a day | Minutes each | Days a week |
+|---|---|---|---|
+| looks in once | 1 | 6 | 1 |
+| a bit every day | 2 | 8 | 7 |
+| loves it | 4 | 15 | 7 |
+| only at the weekend | 2 | 20 | 2 |
 
 ## How hard are real levels?
 
