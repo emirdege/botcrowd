@@ -1,6 +1,7 @@
 class_name BotcrowdPersonas
 extends RefCounted
 ## Player personalities. They are plain numbers: no AI model is called while bots play.
+## Most are guesses. library/players.md in the botcrowd repository compares them with published measurements.
 ##   think_steps  ideas tried in the head before committing to an attempt
 ##   noise        how wrong the bot can be when judging whether an idea is good
 ##   seconds      simulated seconds spent per idea
@@ -15,7 +16,7 @@ const ALL := {
 	"expert": {"think_steps": 400, "noise": 0.02, "seconds": 0.5, "patience": 25.0, "hint_after": 8, "wait_ok": 0.95, "combo": 0.6},
 }
 
-## Real-time games. Uncalibrated starting guesses, to be tuned against real players.
+## Real-time games. Starting guesses, to be tuned against real players with calibrate.gd.
 ##   reaction     seconds between seeing something and the hand answering
 ##   foresight    how much of that delay the player has learned to allow for, 0..1
 ##   lookahead    seconds ahead the player notices trouble coming

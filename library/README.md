@@ -44,6 +44,10 @@ godot --headless --path . --script res://addons/botcrowd/directions.gd -- kind=l
 
 The directions are our own recipes. The terms are common ones, most of the values are starting points to change by playing.
 
+## Where the players come from
+
+[players.md](players.md) goes through every number of the simulated players: what was measured, where it was published, and what is only our guess.
+
 ## Phones
 
 [mobile.md](mobile.md) has what a phone game needs around the game itself: saving, touch, sound, speed, languages, the first minute, ads and purchases.

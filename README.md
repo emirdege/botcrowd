@@ -152,7 +152,7 @@ The **engine** turns that perfect player into believable ones by adding late rea
 | Shaky hands | a lot | some | a little |
 | Takes risks | rarely | almost always | often |
 
-These are the numbers for real-time games. All of them live in [one file](addons/botcrowd/personas.gd).
+These are the numbers for real-time games. All of them live in [one file](addons/botcrowd/personas.gd). [Where they come from](library/players.md), and which are only guesses.
 
 ### Paying and not paying
 
