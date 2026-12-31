@@ -8,8 +8,8 @@ func start_game() -> Node:
 	game = load("res://example/game.tscn").instantiate()
 	return game
 
-func level_count() -> int: return game.LEVELS.size()
-func level_name(l: int) -> String: return game.LEVELS[l][0]
+func level_count() -> int: return game.levels.size()
+func level_name(l: int) -> String: return game.levels[l][0]
 func begin_level(l: int, _rng: RandomNumberGenerator) -> void: game.start_level(l)
 func state() -> String: return game.state
 
@@ -60,7 +60,7 @@ func retry(t: float) -> void:
 	elif t > 0.6:
 		release()
 
-func walls() -> Array: return game.LEVELS[game.level][1]
+func walls() -> Array: return game.levels[game.level][1]
 
 # ---- only for mode=journey: what the game sells ----
 func new_player(_rng: RandomNumberGenerator) -> void: game.new_save()

@@ -30,3 +30,19 @@ const REALTIME := {
 	## Not a person: no delay, no mistakes. If even this loses, the level itself may be broken.
 	"machine": {"reaction": 0.0, "foresight": 1.0, "lookahead": 1.2, "think_every": 0.03, "error": 0.0, "learn_floor": 1.0, "boldness": 0.0},
 }
+
+## The numbers of one personality after the options set=error:0.1 (this value) and scale=error:1.4 (its own value times this).
+static func tuned(all: Dictionary, name_: String, set_: String, scale: String) -> Dictionary:
+	var p: Dictionary = all[name_].duplicate()
+	for kv: String in set_.split(",", false):
+		p[kv.get_slice(":", 0)] = float(kv.get_slice(":", 1))
+	for kv: String in scale.split(",", false):
+		p[kv.get_slice(":", 0)] *= float(kv.get_slice(":", 1))
+	return p
+
+## "" or what is wrong with these options.
+static func wrong_option(all: Dictionary, options: String) -> String:
+	for kv: String in options.split(",", false):
+		if not all.values()[0].has(kv.get_slice(":", 0)) or not kv.get_slice(":", 1).is_valid_float() or kv.count(":") != 1:
+			return "cannot use \"%s\". Write it like %s:1.2. There are: %s" % [kv, all.values()[0].keys()[0], ", ".join(all.values()[0].keys())]
+	return ""

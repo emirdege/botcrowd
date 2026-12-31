@@ -11,6 +11,7 @@ const LEVELS := [
 ]
 const SHIELD_PRICE := 30
 const SHOP := Rect2(770, 14, 170, 44)
+var levels: Array = LEVELS   # a test can bring its own
 var level := 0
 var passed := 0          # levels finished for the first time
 var coins := 0
@@ -52,11 +53,11 @@ func _unhandled_input(e: InputEvent) -> void:
 				plane.shield = shields > 0
 				shields = maxi(shields - 1, 0)
 			"lost": start_level(level)
-			"won": start_level((level + 1) % LEVELS.size())
+			"won": start_level((level + 1) % levels.size())
 
 func _physics_process(_delta: float) -> void:
 	if state == "playing":
-		plane.step(LEVELS[level][1], holding)
+		plane.step(levels[level][1], holding)
 		if plane.result != "":
 			state = "won" if plane.result == "won" else "lost"
 			if state == "won" and level == passed:
@@ -67,7 +68,7 @@ func _physics_process(_delta: float) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color("dff1f5"))
 	var left: float = plane.x - 220.0
-	for w: Array in LEVELS[level][1]:
+	for w: Array in levels[level][1]:
 		var at: float = w[0] - left - Flight.WALL * 0.5
 		draw_rect(Rect2(at, 0, Flight.WALL, w[1] - w[2] * 0.5), Color("2f5d62"))
 		draw_rect(Rect2(at, w[1] + w[2] * 0.5, Flight.WALL, 540), Color("2f5d62"))
@@ -77,7 +78,7 @@ func _draw() -> void:
 		draw_circle(p, 26, Color("3b82c4", 0.35))
 	draw_colored_polygon([p + d * 20, p - d * 14 + d.orthogonal() * 12, p - d * 8, p - d * 14 - d.orthogonal() * 12], Color("d9480f"))
 	var text: String = {"ready": "Click to fly. Hold to rise.", "lost": "Click to try again", "won": "Click for the next level"}.get(state, "")
-	draw_string(ThemeDB.fallback_font, Vector2(24, 40), "%d. %s   %s" % [level + 1, LEVELS[level][0], text], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("16302b"))
+	draw_string(ThemeDB.fallback_font, Vector2(24, 40), "%d. %s   %s" % [level + 1, levels[level][0], text], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("16302b"))
 	draw_rect(SHOP, Color("16302b") if coins >= SHIELD_PRICE else Color("16302b", 0.35))
 	draw_string(ThemeDB.fallback_font, SHOP.position + Vector2(12, 29), "Shield: %d coins" % SHIELD_PRICE, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(560, 43), "%d coins, %d shields" % [coins, shields], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("16302b"))

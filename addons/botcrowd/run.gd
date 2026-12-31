@@ -9,10 +9,14 @@ extends SceneTree
 ##   mode=journey  new players start at the first level and play on until they leave.
 ##                 If the game sells something, there are n players for every pair of personality and spending type
 ##   spenders=free,ads,small,big   spending types for mode=journey
-##   personas=novice,impatient,expert   set=reaction:0.2,error:0.1   seed=1
+##   personas=novice,impatient,expert   seed=1
+##   set=reaction:0.2,error:0.1    these values for every personality
+##   scale=error:1.4               every personality's own value times this
 ##   stuck=20    simulated seconds without progress before a player counts as stuck (real-time games)
 ##   before=     results of an earlier run, to see what a change did: before=res://botcrowd_out out=res://botcrowd_out/after
 ##   out=        folder for the results (default: botcrowd_out in the project)
+
+const Personas := preload("personas.gd")   # by path, so that it also works before the first import
 
 func _initialize() -> void:
 	quit(_run())
@@ -38,9 +42,14 @@ func _run() -> int:
 	var project := ProjectSettings.globalize_path("res://")
 	# Saves of the games being tested go to a folder of their own, never to the player's.
 	OS.set_environment("BOTCROWD", "1")
-	var realtime := "extends BotcrowdRealtimeAdapter" in FileAccess.get_file_as_string(o.adapter)
+	var realtime := preload("alone.gd").realtime(o.adapter)
 	var home := out.path_join("userdata")
-	var wrong := preload("alone.gd").import(project)
+	var personas: Dictionary = Personas.REALTIME if realtime else Personas.ALL
+	var wrong := Personas.wrong_option(personas, o.get("set", ""))
+	if wrong == "":
+		wrong = Personas.wrong_option(personas, o.get("scale", ""))
+	if wrong == "" and o.get("import", "") != "no":   # calibrate.gd starts this many times and imports once
+		wrong = preload("alone.gd").import(project)
 	if wrong != "":
 		printerr("BOTCROWD ", wrong)
 		return 1
@@ -61,7 +70,7 @@ func _run() -> int:
 			args += ["--fixed-fps", "60"]
 		args += ["--path", project, "--script", "res://addons/botcrowd/%s.gd" % ("realtime" if realtime else "runner"), "--"]
 		for k: String in o:
-			if not k in ["out", "workers", "minutes", "before"]:
+			if not k in ["out", "workers", "minutes", "before", "import"]:
 				args.append("%s=%s" % [k, o[k]])
 		args += ["worker=%d" % w, "workers=%d" % count, "out=" + out.path_join("worker_%d.jsonl" % w)]
 		if OS.get_name() in ["Linux", "macOS"]:   # stay out of the way of other programs

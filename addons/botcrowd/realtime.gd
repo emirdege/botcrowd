@@ -18,14 +18,13 @@ class ErrorCounter extends Logger:
 		lock.unlock()
 
 var a: BotcrowdRealtimeAdapter
-var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big", "stuck": "20"}
+var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big", "stuck": "20", "set": "", "scale": ""}
 var jobs: Array = []
 var job: Dictionary = {}
 var f: FileAccess
 var errors := ErrorCounter.new()
 var rng := RandomNumberGenerator.new()
 var p: Dictionary
-var tweak := {}               # set=error:0.1,reaction:0.2 overrides every persona, for calibration
 var last_state := ""
 var in_state := 0.0
 var clock := 0.0
@@ -55,15 +54,18 @@ func _initialize() -> void:
 		var kv := arg.split("=", true, 1)
 		if kv.size() == 2:
 			o[kv[0]] = kv[1]
-	for kv: String in str(o.get("set", "")).split(",", false):
-		tweak[kv.get_slice(":", 0)] = float(kv.get_slice(":", 1))
 	OS.add_logger(errors)
 	var script: GDScript = load(o.adapter)
 	if script == null or not script.can_instantiate():
 		printerr("BOTCROWD the adapter has a script error, see above")
 		quit(1)
 		return
-	a = script.new()
+	var made: Variant = script.new()
+	if not made is BotcrowdRealtimeAdapter:
+		printerr("BOTCROWD the adapter has to extend BotcrowdRealtimeAdapter")
+		quit(1)
+		return
+	a = made
 	if DisplayServer.get_name() == "headless":
 		preload("alone.gd").full_size(root)
 	a.tree = self
@@ -110,8 +112,7 @@ func _process(delta: float) -> bool:
 			OS.remove_logger(errors)
 			return true
 		job = jobs.pop_front()
-		p = BotcrowdPersonas.REALTIME[job.persona].duplicate()
-		p.merge(tweak, true)
+		p = BotcrowdPersonas.tuned(BotcrowdPersonas.REALTIME, job.persona, o.set, o.scale)
 		rng.seed = hash("%s/%s/%d/%d" % [o.seed, job.persona, job.player, job.level])
 		seed(rng.randi())   # the game's own random numbers repeat too
 		boldness = p.boldness

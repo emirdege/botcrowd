@@ -210,7 +210,8 @@ Add these after `--`, for example `-- n=20 from=3 to=6`.
 | `workers=` | half of the CPU cores | Games running at once |
 | `minutes=` | `20` | Stop after this long and report what is there |
 | `personas=` | `novice,impatient,expert` | Add `machine` for a player without mistakes (real-time only) |
-| `set=` | | Change a personality, for example `set=reaction:0.2` (real-time only) |
+| `set=` | | One value for every personality, for example `set=reaction:0.2` |
+| `scale=` | | Every personality's own value times this, for example `scale=error:1.4` |
 | `mode=journey` | | Players start at the first level and play on until they leave |
 | `spenders=` | `free,ads,small,big` | Spending types for `mode=journey` |
 | `seed=` | `1` | Another crowd of players |
@@ -218,6 +219,22 @@ Add these after `--`, for example `-- n=20 from=3 to=6`.
 Results go to `botcrowd_out/`: `report.html` for you and a short `summary.md` for Claude.
 
 </details>
+
+### Do real players find the same levels hard?
+
+The bots are guesses. If you know how many real people started and finished each level, and how many tries were lost, put it into a table and ask:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/calibrate.gd -- data=res://levels.csv fit=error
+```
+
+```
+level,started,finished,losses
+1,850,820,95
+2,820,700,610
+```
+
+You get how well the two orders of difficulty agree, with an interval, the levels where the bots are most wrong, and whether another value of a setting does better on levels that it was not chosen with. It takes into account that weak players leave first, warns when there are too few levels or people, and sends nothing anywhere. We have only tried it on artificial players, whose hidden setting it has to find: with 200 of them for each level, hands twice as shaky as today's were found in 40 of 40 trials, and today's value was left alone in 40 of 40. Smaller differences are mostly missed, hands half as shaky in 31 of 40 trials. With 30 people for each level it gave wrong advice in 5 of 40 trials where nothing had to change, and with 15% of all results recorded wrongly in 16 of 40.
 
 ## Does it survive?
 

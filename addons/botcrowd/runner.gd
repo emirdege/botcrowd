@@ -6,7 +6,7 @@ extends SceneTree
 
 ## Runs on the first frame, when the game's autoloads are ready.
 func _process(_delta: float) -> bool:
-	var o := {"adapter": "", "mode": "sweep", "n": "3", "losses": "15", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "spenders": "free,ads,small,big"}
+	var o := {"adapter": "", "mode": "sweep", "n": "3", "losses": "15", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "spenders": "free,ads,small,big", "set": "", "scale": ""}
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.split("=", true, 1)
 		if kv.size() == 2:
@@ -16,7 +16,12 @@ func _process(_delta: float) -> bool:
 		printerr("BOTCROWD the adapter has a script error, see above")
 		quit(1)
 		return true
-	var a: BotcrowdAdapter = script.new()
+	var made: Variant = script.new()
+	if not made is BotcrowdAdapter:   # without this the same error would come in every frame, for ever
+		printerr("BOTCROWD the adapter has to extend BotcrowdAdapter or BotcrowdRealtimeAdapter")
+		quit(1)
+		return true
+	var a: BotcrowdAdapter = made
 	a.practice = o["mode"] == "sweep"
 	var f := FileAccess.open(o["out"], FileAccess.WRITE)
 	var last := int(o["to"]) if int(o["to"]) > 0 else a.level_count()
@@ -35,7 +40,7 @@ func _process(_delta: float) -> bool:
 					if job % int(o["workers"]) != int(o["worker"]):
 						continue
 					# Same luck for every spending type, so that money is the only difference between them.
-					var bot := BotcrowdBot.new(a, BotcrowdPersonas.ALL[persona], hash("%s/%s/%d" % [o["seed"], persona, i]))
+					var bot := BotcrowdBot.new(a, BotcrowdPersonas.tuned(BotcrowdPersonas.ALL, persona, o["set"], o["scale"]), hash("%s/%s/%d" % [o["seed"], persona, i]))
 					a.new_player(bot.rng)
 					if kind != "":
 						var luck := RandomNumberGenerator.new()
@@ -58,7 +63,7 @@ func _process(_delta: float) -> bool:
 					job += 1
 					if job % int(o["workers"]) != int(o["worker"]):
 						continue
-					var bot := BotcrowdBot.new(a, BotcrowdPersonas.ALL[persona], hash("%s/%s/%d/%d" % [o["seed"], persona, i, level]))
+					var bot := BotcrowdBot.new(a, BotcrowdPersonas.tuned(BotcrowdPersonas.ALL, persona, o["set"], o["scale"]), hash("%s/%s/%d/%d" % [o["seed"], persona, i, level]))
 					a.new_player(bot.rng)
 					var r := bot.play_level(level, int(o["losses"]))
 					r["persona"] = persona
