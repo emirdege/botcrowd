@@ -84,6 +84,18 @@ static func run(script: String, log_: String, args: PackedStringArray, engine_ar
 			return [HANG, FileAccess.get_file_as_string(log_)]
 	return [OS.get_process_exit_code(pid), FileAccess.get_file_as_string(log_)]
 
+## Does this adapter steer all the time, or plan and commit? Also when it extends another adapter.
+static func realtime(adapter: String) -> bool:
+	for i in 10:
+		var text := FileAccess.get_file_as_string(adapter)
+		if "extends BotcrowdRealtimeAdapter" in text:
+			return true
+		var parent := RegEx.create_from_string("(?m)^extends \"([^\"]+)\"").search(text)
+		if parent == null:
+			return false
+		adapter = parent.get_string(1) if parent.get_string(1).is_absolute_path() else adapter.get_base_dir().path_join(parent.get_string(1))
+	return false
+
 ## Lets Godot import a project. It returns "" or what went wrong. Godot itself crashes now and then
 ## while it imports several files at once, so it gets three tries.
 static func import(project: String) -> String:
