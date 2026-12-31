@@ -1,0 +1,33 @@
+# Botcrowd
+
+Simulated players and checks for your Godot game, 4.5 or newer. They play your levels again and again and say where and why they lost. Nothing is sent anywhere, and no AI runs while they play.
+
+## Start
+
+1. Turn on "Botcrowd" in Project > Project Settings > Plugins. A panel appears at the bottom of the editor.
+2. The bots need to know how your game is played. Choose the closest template in the panel (match-3, platform or idle). It becomes `res://botcrowd_adapter.gd`. Change every line marked with "YOURS". [More about the templates](templates/README.md)
+3. Choose "Simulated players" and press Start, then Open report.
+
+Without the panel, in a terminal in your project's folder:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/check_adapter.gd
+godot --headless --path . --script res://addons/botcrowd/run.gd
+```
+
+## Works for every game, without an adapter
+
+- `survive.gd` plays at random, starts the game again and again, and damages its save.
+- `screens.gd` measures buttons and text on five screen sizes.
+- `speed.gd` says which script takes how long.
+
+The first lines of each script explain its options.
+
+## Good to know
+
+- The players are guesses. Compare levels with each other; do not read the numbers as percentages of real people. They cannot judge fun.
+- "Nothing stands out" is not proof that a level is good.
+- `terms.gd`, `find.gd`, `directions.gd`, `contest.gd` and `grow.gd` need the `library/` folder of the [whole project](https://github.com/emirdege/botcrowd). That one also has the commands for Claude Code.
+- Leave `addons/botcrowd` out of your exported game. Nothing in it is needed there.
+
+[MIT License](LICENSE)

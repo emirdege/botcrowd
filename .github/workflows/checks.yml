@@ -92,13 +92,11 @@ jobs:
 
       - name: The panel in the editor starts and stops tests
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
-        run: |
-          "$GODOT" --headless --path . --script res://example/plugin_check.gd -- times=10
-          mkdir -p "$RUNNER_TEMP/fresh/addons" && cp -r addons/botcrowd "$RUNNER_TEMP/fresh/addons/"
-          printf 'config_version=5\n\n[application]\n\nconfig/name="Fresh"\n\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/botcrowd/plugin.cfg")\n' > "$RUNNER_TEMP/fresh/project.godot"
-          "$GODOT" --headless --editor --quit-after 200 --path "$RUNNER_TEMP/fresh" > first.txt 2>&1 || true
-          "$GODOT" --headless --editor --quit-after 200 --path "$RUNNER_TEMP/fresh" > fresh.txt 2>&1
-          if grep -E "SCRIPT ERROR|Parse Error|Unable to load addon" first.txt fresh.txt; then exit 1; fi
+        run: '"$GODOT" --headless --path . --script res://example/plugin_check.gd -- times=10'
+
+      - name: The package for the Asset Store works in an empty project
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '$(command -v python3 || command -v python) release/check.py'
 
       - name: Short exam, one game for each kind of mistake and healthy twins
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
