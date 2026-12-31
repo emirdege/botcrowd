@@ -52,6 +52,7 @@ Repair each PROBLEM. Read the week of the four players like a designer: what doe
 
 The ten seconds that repeat, in this theme, with models of the right size and colours: their own if they have some, else made in Blender (`blender --background --python`) or drawn in Godot. This is where your work goes, because everything around it is there already (step 5).
 
+- **The first picture decides first.** In every blind trial the prettier one was forgiven more. Model the place and the main character in Blender with warm light and render them, or draw them with light, shadow and more than one tone. The character is seen whole and large, not as a small head, and evening may fall. Flat shapes on an empty ground are a stand-in.
 - **The hands do what the person said.** Write down the verbs of the wish and of the real work: repairing a radio is unscrewing, dusting, finding the dead part, tuning. Those are the moves of the game. In a blind trial a repair game whose repairs were a pipe puzzle lost 0 to 3 against one where one really unscrews the back, although its plan was better. A known puzzle under another picture is the wrong answer to a wish for a place or a job.
 - **People have faces**, a name and a wish, and are drawn, not only written on a card. So has the place: it changes with what the player did.
 - **The mood decides about losing.** Strategy, cards and action need something at stake. In a cozy game nobody loses and nothing runs out: variety, small finds, care and a story carry it, and it has only ads that the player asks for.
@@ -77,7 +78,7 @@ Copy `parts/shell.gd` with `save_file.gd`, `interruptions.gd`, `safe_area.gd` an
 - `item_view()`: a picture of everything that can be bought. A list of brown buttons sells nothing and looks unfinished, and so do your own screens without pictures;
 - `finished()`: what somebody meets who has won the last level;
 - `home_view()`: the main character in their place, alive, and changing with the progress. It is the first picture of everybody who comes back;
-- one screen of its own through `screen()`, such as letters or an album, filled from `save.data.mine`, that makes people want the next round;
+- one screen of its own through `screen()`, such as letters or an album, filled from `save.data.mine`, that makes people want the next round. If the game is about something from the person's life, let them write or draw the real thing there: invented memories are marked as such;
 - five or six short sounds, made in code if there is nothing else, and an answer to each touch within 0.1 s.
 
 Play the way yourself in pictures: first start, three rounds, home, shop, an ad place, a loss, "away for 8 days" in the settings. Look at each: is the most important thing the first that one sees? Does the text fit?

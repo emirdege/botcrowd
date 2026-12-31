@@ -10,13 +10,15 @@ extends Node
 ##
 ## The scene in `game` is one round. It shows itself, knows nothing about menus and money, and has:
 ##   signal ended(won: bool, result: Dictionary)      # stars 0 to 3, coins, line: one sentence on why it went so
-##   func begin(round: int, how: Dictionary) -> void  # from 1. how: seed (daily things), what (from `back`), easy (after losses)
+##   func begin(round: int, how: Dictionary) -> void  # from 1. how: seed (daily things), what (from `back`), easy (after losses
+##       or a week away: your round has to be easier then), calm (less movement) and vibration (both from the settings)
 ##   func more(gives: String) -> void                 # only if an ad in the journey helps after a loss: go on playing
 ##
 ## Give the shell a face of its own by overriding these, or it looks like every other game:
 ##   func home_view() -> Control                      # the picture behind the home screen, or null
 ##   func screen(id: String) -> Control               # what is on a screen of your own from the journey, such as a collection
 ##   func item_view(id: String) -> Control            # a picture of a thing in the shop, or null
+##   func round_done(won: bool, result: Dictionary) -> void   # keep what was made in the round. The save is written after it
 ##   func finished() -> void                          # the last level is won. Usually home. Say what comes next, or offer it
 ##   func bought(id: String) -> void                  # something is owned now. Also called for each owned thing at the start
 ## A Control over the whole screen as the root of the round takes every touch away from _unhandled_input(): use _gui_input()
@@ -119,6 +121,9 @@ func screen(_id: String) -> Control:
 func item_view(_id: String) -> Control:
 	return null
 
+func round_done(_won: bool, _result: Dictionary) -> void:
+	pass
+
 func finished() -> void:
 	if _is_open("home"):
 		_home()
@@ -145,7 +150,7 @@ func play(round: int, how := {}) -> void:
 	playing.process_mode = PROCESS_MODE_PAUSABLE
 	add_child(playing)
 	playing.connect("ended", _ended)
-	playing.call("begin", round, how)
+	playing.call("begin", round, how.merged({"calm": save.data.calm, "vibration": save.data.vibration}))
 	_open(_bar)
 
 func _ended(won: bool, result: Dictionary) -> void:
@@ -167,6 +172,7 @@ func _ended(won: bool, result: Dictionary) -> void:
 	for what: String in _dict("opens"):
 		if int(_dict("opens")[what]) == _count(what) and int(_dict("opens")[what]) != before[what]:
 			_last.opened.append(what)
+	round_done(won, result)
 	_keep()
 	at = "result"
 	_open(_result)
@@ -729,9 +735,7 @@ func _note(text: String) -> void:
 	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, int(90 * _u))
 	l.custom_minimum_size.x = 520 * _u
 	l.position.x = (get_viewport().get_visible_rect().size.x - 520 * _u) / 2
-	get_tree().create_timer(2.5).timeout.connect(func() -> void:
-		if is_instance_valid(l):
-			l.queue_free())
+	l.create_tween().tween_callback(l.queue_free).set_delay(2.5)
 
 class Switch extends Control:
 	var on := false

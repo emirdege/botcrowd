@@ -29,7 +29,7 @@ A question often fits another category too. How a racing car improves is close t
 
 ## Professional terms and directions
 
-- `terms.json` holds 358 terms with everyday words in English and Turkish and a prompt for each. Most prompts have not been tried yet, and the answer says so. It asks back when a wish is too vague:
+- `terms.json` holds 426 terms with everyday words in English, Turkish, German, Spanish, Portuguese and Hindi, a prompt for each, and 14 groups of terms that belong together for one feeling. Most prompts have not been tried yet, and the answer says so. It asks back when a wish is too vague:
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/terms.gd -- find="the edge of my hero should glow"
