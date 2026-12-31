@@ -98,15 +98,15 @@ func _tools() -> void:
 	var seen := []
 	for workers in [1, 3]:
 		var to := out.path_join("workers_%d" % workers)
-		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--", "adapter=%sorchard/adapter.gd" % HERE, "import=no", "n=2", "to=2", "personas=hands,timing", "workers=%d" % workers, "out=" + to])
+		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--", "adapter=%sorchard/adapter.gd" % HERE, "import=no", "n=2", "to=2", "personas=hands,timing,reaction", "workers=%d" % workers, "out=" + to])
 		var rows: Array = load("res://addons/botcrowd/report.gd")._read(to).map(func(r: Dictionary) -> String: return JSON.stringify(r))
 		rows.sort()
 		seen.append(rows)
-	_is("one worker and three measure the same", seen[0].size() == 8 and seen[0] == seen[1])
+	_is("one worker and three measure the same", seen[0].size() == 12 and seen[0] == seen[1])
 	var tried_ := out.path_join("try")
-	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/try.gd", "--", "adapter=res://example/exam/adapter.gd", "import=no", "n=8", "knob=gap", "exam=1013", "fault=jump", "severity=2", "place=4", "level=5", "margin=60", "out=" + tried_])
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/try.gd", "--", "adapter=res://example/exam/adapter.gd", "import=no", "n=8", "knob=gap", "exam=1000", "fault=jump", "severity=1", "place=1", "level=2", "margin=25", "out=" + tried_])
 	var r: Variant = JSON.parse_string(FileAccess.get_file_as_string(tried_.path_join("try.json"))) if FileAccess.file_exists(tried_.path_join("try.json")) else {}
-	_is("try.gd finds a repair also when the usual players hardly lose: %s" % [r], r.get("tries", []).size() > 0 and r.get("helped", false))
+	_is("try.gd finds a repair also when the usual players hardly lose: %s" % [r], r.get("by", "") != "" and r.get("tries", []).size() > 0 and r.get("helped", false))
 
 func _is(what: String, ok: bool) -> void:
 	tried += 1

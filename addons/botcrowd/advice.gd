@@ -128,7 +128,7 @@ static func findings(rows: Array, shaky: Array, climbers: Array, realtime: bool,
 			blind.append(str(l + 1))
 		if sudden:
 			var c: Dictionary = sudden[0]
-			out.append(_say("jump", l, title.call(l) + ": a sudden jump in difficulty.", _who(rows, realtime, l), "a player can afford only %d%% of the %s that the levels beside it forgive%s" % [roundi(100.0 * pow(2.0, -c.d[0])), {"hands": "unsteadiness", "timing": "delay"}[c.kind], ", and that with the best of several distances from danger" if climbers.any(func(r: Dictionary) -> bool: return r.care) else ""], knobs, true, adapter, "about as hard as the levels beside it"))
+			out.append(_say("jump", l, title.call(l) + ": a sudden jump in difficulty.", _who(rows, realtime, l), "a player can afford only %d%% of the %s that the levels beside it forgive%s" % [roundi(100.0 * pow(2.0, -c.d[0])), {"hands": "unsteadiness", "timing": "time between two decisions", "reaction": "delay in seeing what happens"}[c.kind], ", and that with the best of several distances from danger" if climbers.any(func(r: Dictionary) -> bool: return r.care) else ""], knobs, true, adapter, "about as hard as the levels beside it"))
 		elif d and d[0] >= JUMP and d[1] >= SURE and steps.any(func(c: Dictionary) -> bool: return not c.blind):
 			out.append(_say("unconfirmed", l, title.call(l) + ": the usual players lose more here, but it does not clearly forgive less than each level beside it. Difficulty may rise here and stay, or it comes from how the adapter plays.", _who(rows, realtime, l), "%.1f losses and close calls for each player, %.1f on the levels beside it, %d players" % [d[0] + d[2], d[2], all[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
 		elif d and d[0] >= JUMP and d[1] >= SURE:

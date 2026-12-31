@@ -44,7 +44,8 @@ const REALTIME := {
 ##   from   the value of "what" at the start of the ladder. Each octave doubles it
 const CLIMBERS := {
 	"hands": {"what": "error", "from": 0.01, "octaves": 8.0},
-	"timing": {"what": "think_every", "from": 1.0 / 60.0, "octaves": 6.5},
+	"timing": {"what": "think_every", "from": 1.0 / 60.0, "octaves": 6.5},      # rarely decides anew
+	"reaction": {"what": "reaction", "from": 1.0 / 60.0, "octaves": 6.5, "people": 5},      # sees everything late: how long a warning lasts
 }
 const CARES := [1.0, 5.0, 0.2, 25.0]
 const CLIMBS := 10      # rounds of each climber on each level

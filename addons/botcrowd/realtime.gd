@@ -94,7 +94,7 @@ func _list_jobs() -> void:
 	else:
 		for level in range(int(o.from), last):
 			for persona: String in o.personas.split(","):
-				for i in (mini(8, int(o.n)) if BotcrowdPersonas.CLIMBERS.has(persona) else int(o.n)):      # eight climbers are enough, and each plays many rounds
+				for i in (mini(BotcrowdPersonas.CLIMBERS[persona].get("people", 8), int(o.n)) if BotcrowdPersonas.CLIMBERS.has(persona) else int(o.n)):      # so few climbers are enough, because each plays many rounds
 					if k % int(o.workers) == int(o.worker):
 						jobs.append({"level": level, "persona": persona, "player": i})
 					k += 1
@@ -233,7 +233,9 @@ func _climbed(won: bool) -> void:
 	if next == job.octave and job.step > 0.5:      # at an end of the ladder
 		job.step = 0.5
 	job.octave = next
-	if job.round < BotcrowdPersonas.CLIMBS:
+	# Three wins in a row at the top: the level does not ask for this at all.
+	job.top = job.get("top", 0) + 1 if won and job.seen and job.seen[-1] == most else 0
+	if job.round < BotcrowdPersonas.CLIMBS and job.top < 3:
 		_climb_on()
 		return
 	var mean: float = job.octave
