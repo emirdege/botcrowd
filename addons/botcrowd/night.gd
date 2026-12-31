@@ -17,6 +17,7 @@ var out := ""
 var began := Time.get_ticks_msec()
 var steps: Array[String] = []
 var found := {}     # problem without its numbers: {text, part, times, seeds}
+var started_on := Time.get_date_string_from_system()
 var rounds := 0
 var state := "still running"
 
@@ -106,7 +107,7 @@ func _collect(text: String, seed_: int) -> void:
 			one.seeds.append(seed_)
 
 func _write() -> void:
-	var text := "# The night of %s\n\n%s. %d rounds of random play in %.1f hours, Godot %s on %s.\n\n" % [Time.get_date_string_from_system(), state.capitalize() if state != "" else "", rounds, _hours(), Engine.get_version_info().string, OS.get_name()]
+	var text := "# The night of %s\n\n%s. %d rounds of random play in %.1f hours, Godot %s on %s.\n\n" % [started_on, state.capitalize() if state != "" else "", rounds, _hours(), Engine.get_version_info().string, OS.get_name()]
 	text += "## Problems in random play\n\n"
 	if found.is_empty():
 		text += "None in these rounds. That does not prove that there are none.\n\n"
