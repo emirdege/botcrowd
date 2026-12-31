@@ -5,9 +5,12 @@ extends RefCounted
 const Personas := preload("personas.gd")
 const SURE := 3.0          # so many standard errors apart. Many levels are looked at, so 2 would find something in every game
 const JUMP := 1.0          # losses for each player more than the levels around it
-const OCTAVE := 0.4        # a level that forgives this much less than those beside it: only three quarters. 1 would be only half
+const OCTAVE := 0.4        # a neighbour this far from the level behind it is itself out of line: it forgives only three quarters. 1 would be only half
+## How much less a level has to forgive before it is called a jump, or more to be far too easy, in octaves. In healthy games the time between
+## two decisions hardly differs from level to level, but how late a player may see something does, because of how each level is laid out.
+const LIMITS := {"hands": 0.4, "timing": 0.3, "reaction": 0.6}
 const FEW := 2             # so many climbers of each kind measure every level. The others come only where the first ones see a difference
-const DOUBT := 0.75        # a difference of this share of OCTAVE is enough for that
+const DOUBT := 0.75        # a difference of this share of LIMITS is enough for that
 const PEOPLE := 12         # with fewer players on a level nothing is said about it
 const MEASURES := {"hands": "unsteadiness", "timing": "time between two decisions", "reaction": "delay in seeing what happens"}
 const GAP := 0.05          # the pay wall: the real difference is at least this large, with 95% certainty
@@ -57,10 +60,11 @@ static func passable(climbers: Array, l: int) -> bool:
 
 ## Those of climbs() that are large and sure enough to call the level a jump, or far too easy with way=-1.
 static func clear(steps: Array) -> Array:
-	return steps.filter(func(c: Dictionary) -> bool: return c.people >= 5 and c.d[0] >= OCTAVE and c.d[1] >= SURE and c.alone >= OCTAVE / 2.0)
+	return steps.filter(func(c: Dictionary) -> bool: return c.people >= 5 and c.d[0] >= LIMITS[c.kind] and c.d[1] >= SURE and c.alone >= LIMITS[c.kind] / 2.0)
 
 ## Which levels are worth measuring by more climbers, after the first FEW of each kind? {kind: [levels]}. A level that stands out at
-## all, up or down, or where the usual players lose more, with all levels it is compared with. Only the kind that shows it best.
+## all, up or down, or where the usual players lose more, with all levels it is compared with, by every kind of
+## climber that sees it: the largest difference is often only the noise of unsteady hands.
 ## {kind: {level: octave to start at}}. Levels that are compared with each other start at the same octave, the middle of them all: whoever
 ## measures more closely must not begin with the difference that made a level doubtful.
 static func doubtful(rows: Array, doubt := DOUBT) -> Dictionary:
@@ -71,12 +75,14 @@ static func doubtful(rows: Array, doubt := DOUBT) -> Dictionary:
 		for way: int in [1, -1]:
 			var steps := climbs(asked, l, way).filter(func(c: Dictionary) -> bool: return not c.blind)
 			var d := against(all, l)
-			if steps.is_empty() or not (steps[0].d[0] >= OCTAVE * doubt and steps[0].alone >= 0.0 or way == 1 and d and d[0] >= JUMP and d[1] >= SURE):
-				continue
-			var mine: Dictionary = asked[steps[0].kind]
-			for n in range(l - 2, l + 3):
-				if mine.has(n) and (absi(n - l) < 2 or stands_in(mine, l, signi(n - l))):
-					out.get_or_add(steps[0].kind, {})[n] = 0.0
+			var odd := steps.filter(func(c: Dictionary) -> bool: return c.d[0] >= LIMITS[c.kind] * doubt and c.alone >= 0.0)
+			if odd.is_empty() and steps and way == 1 and d and d[0] >= JUMP and d[1] >= SURE:      # people lose more here, but no kind shows why
+				odd = [steps[0]]
+			for c: Dictionary in odd:
+				var mine: Dictionary = asked[c.kind]
+				for n in range(l - 2, l + 3):
+					if mine.has(n) and (absi(n - l) < 2 or stands_in(mine, l, signi(n - l))):
+						out.get_or_add(c.kind, {})[n] = 0.0
 	for kind: String in out:
 		var levels: Array = out[kind].keys()
 		levels.sort()
