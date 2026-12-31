@@ -135,7 +135,7 @@ func _look(row: String, shape: String, size: Vector2i, safe: Rect2, rows: Array[
 		await process_frame
 	var picture: Image
 	if not headless:
-		await RenderingServer.frame_post_draw
+		await Alone.drawn()
 		picture = root.get_texture().get_image()
 		picture.convert(Image.FORMAT_RGB8)
 		pictures[[row, shape]] = picture

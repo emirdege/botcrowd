@@ -7,6 +7,7 @@
 **A crowd of simulated players for your Godot game, and the commands to repair what they find.**<br>
 They play hundreds of rounds in minutes, tell you where and why they lost, and Claude does the rest: difficulty, looks, phone screens, saves, stores.
 
+[![Checks](https://github.com/emirdege/botcrowd/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/emirdege/botcrowd/actions/workflows/checks.yml)
 [![Godot 4.5+](https://img.shields.io/badge/Godot-4.5%2B-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Claude Code skill](https://img.shields.io/badge/Claude_Code-skills-d97757)](skills)
@@ -205,7 +206,7 @@ Results go to `botcrowd_out/`: `report.html` for you and a short `summary.md` fo
 
 ## Does it survive?
 
-Two warnings first. The random player presses every button it finds, so links, ads, purchases and analytics have to be off: check `OS.has_environment("BOTCROWD")` in the scripts that start them. And keep a copy of your own save. The tools give the game a folder of its own on Linux and Windows, and have not been tried on macOS.
+Two warnings first. The random player presses every button it finds, so links, ads, purchases and analytics have to be off: check `OS.has_environment("BOTCROWD")` in the scripts that start them. And keep a copy of your own save. The tools give the game a folder of its own.
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/survive.gd
@@ -306,11 +307,11 @@ This reads your project and export settings and compares them with what Google P
 - **Bots cannot judge** fun, art, sound or whether a new player understands the game. Claude checks looks in still pictures, so play before you decide.
 - **A computer is not a phone.** The real cut-out, touch and speed have to be checked on a real device. "Passed" only means that this run found nothing.
 - **Store rules change.** `release.gd` says when they were last read. It checks settings, and has not yet been through a real store review.
-- **Early days.** Everything runs on Linux with Godot 4.7, and the main tools with 4.5 too. On Windows 11 they run with 4.7. Nothing has been tried on macOS.
+- **Early days.** Everything runs on Linux with Godot 4.7, and the main tools with 4.5 too. The main tools also run on Windows and macOS, but on macOS only on GitHub's computers so far, not yet on somebody's own Mac.
 
 ## Contributing
 
-The most useful help right now is real player data to replace the guesses, runs on macOS, and adapters for new kinds of games. See [CONTRIBUTING.md](CONTRIBUTING.md).
+The most useful help right now is real player data to replace the guesses, runs on your own Mac, and adapters for new kinds of games. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
