@@ -53,6 +53,13 @@ const CLIMBS := 10      # rounds of each climber on each level
 ## was measured, with a smaller step, and they alone decide.
 const FIRST_CLIMBS := 7
 const MORE_CLIMBS := 8
+const STEP := 0.5         # octaves, the smallest step of a climber
+
+## Where climber i of n starts, beside the octave they all aim at. Late eyes have no luck in them: from the same start every climber gives
+## the same answer, rounded to the same step. Two levels then differ by most of a step for nothing, and five equal answers look certain.
+## So the starts are spread evenly over one step, the same way on every level, and the rounding cancels out.
+static func spread(i: int, n: int) -> float:
+	return STEP * ((i + 0.5) / n - 0.5)
 
 static func climber(kind: String, octave: float, care: float) -> Dictionary:
 	var p := {"reaction": 0.1, "foresight": 1.0, "lookahead": 0.0, "think_every": 0.05, "error": 0.0, "learn_floor": 1.0, "boldness": 0.2, "care": care}

@@ -6,6 +6,7 @@ extends SceneTree
 
 const Alone := preload("res://addons/botcrowd/alone.gd")
 const Advice := preload("res://addons/botcrowd/advice.gd")
+const Personas := preload("res://addons/botcrowd/personas.gd")
 const HERE := "res://example/guess/"
 const SHORT := ["orchard", "bastion"]
 var o := {"full": "", "set": "", "n": "8"}
@@ -112,6 +113,19 @@ func _counting() -> void:
 	var again := func(levels: Array) -> Array: return climbers.call(levels).map(func(r: Dictionary) -> Dictionary: return r.merged({"again": true}))
 	var told := func(first: Array, second: Array) -> Array: return Advice.clear(Advice.climbs(Advice.demands(climbers.call(first) + again.call(second)), 1))
 	_is("only those who look again decide", told.call([4.0, 2.0, 4.0], [4.0, 4.0, 4.0]).is_empty() and told.call([4.0, 3.9, 4.0], [4.0, 3.0, 4.0]).size() == 1)
+	# Late eyes are measured without any luck. Levels that differ by a hair must not come out most of a step apart.
+	var rounded := func(limit: float, n: int) -> float:
+		var sum := 0.0
+		for i in n:
+			var at_ := 5.5 + Personas.spread(i, n)
+			while at_ <= limit:
+				at_ += Personas.STEP
+			while at_ > limit:
+				at_ -= Personas.STEP
+			sum += (at_ + Personas.STEP / 2.0) / n      # the middle between the last win and the first loss
+		return sum
+	var off := range(100).map(func(x: int) -> float: return absf(rounded.call(4.5 + x * 0.02, 5) - (4.5 + x * 0.02)))
+	_is("the starts are spread so that rounding cancels out: at most %.2f octaves off" % off.max(), off.max() <= 0.06)
 	_is("nobody is sent into a game without a doubt", Advice.doubtful(people + climbers.call([4.0, 4.0, 4.0, 4.0])).is_empty())
 	_tools()
 
