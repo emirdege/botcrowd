@@ -18,6 +18,7 @@ godot --headless --path . --script res://addons/botcrowd/run.gd      # idle game
 ## Works for every game, without an adapter
 
 - `survive.gd` plays at random, starts the game again and again, and damages its save.
+- `apk.gd` makes an APK to try the game on an Android phone, or says what is missing for it.
 - `screens.gd` measures buttons and text on five screen sizes.
 - `speed.gd` says which script takes how long.
 

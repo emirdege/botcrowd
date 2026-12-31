@@ -15,6 +15,7 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 - **The report says what to look at**: sudden jumps in difficulty, levels that are far too easy, places that paying players pass more often, and which values of a level are out of line. `try.gd` tries other values with other players.
 - **`calibrate.gd`** compares the bots with numbers of real players, if you have some, and tests its own result on levels it has not seen.
 - **An exam** for the bots: [small games with one mistake each](example/exam/README.md), with everything they missed.
+- **`apk.gd`** makes an APK to try the game on an Android phone, signed with a key only for trying. If Java, the Android SDK or Godot's part is missing, it names it and the official page. It installs nothing and leaves Godot's settings alone.
 - [Where the numbers of the simulated players come from](library/players.md), and which are guesses.
 - Four more commands search the list of terms with your own words, and the search understands more of them.
 
