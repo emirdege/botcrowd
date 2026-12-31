@@ -113,6 +113,10 @@ func _counting() -> void:
 	var again := func(levels: Array) -> Array: return climbers.call(levels).map(func(r: Dictionary) -> Dictionary: return r.merged({"again": true}))
 	var told := func(first: Array, second: Array) -> Array: return Advice.clear(Advice.climbs(Advice.demands(climbers.call(first) + again.call(second)), 1))
 	_is("only those who look again decide", told.call([4.0, 2.0, 4.0], [4.0, 4.0, 4.0]).is_empty() and told.call([4.0, 3.9, 4.0], [4.0, 3.0, 4.0]).size() == 1)
+	# The second round went to levels 3 to 5 and shows that level 3 stands out. Level 2 was measured by the first few only: it is next.
+	var second: Array = people + climbers.call([4.0, 4.0, 4.0, 4.0, 4.0]) + again.call([4.0, 4.0, 3.0, 4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.level >= 2)
+	_is("a doubt from the second round is measured to its end: %s" % [Advice.unmeasured(second)], Advice.unmeasured(second).get("hands", {}).keys() == [1])
+	_is("and then nobody is sent again", Advice.unmeasured(second + again.call([4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.level == 1)).is_empty())
 	# Late eyes are measured without any luck. Levels that differ by a hair must not come out most of a step apart.
 	var rounded := func(limit: float, n: int) -> float:
 		var sum := 0.0
@@ -126,6 +130,11 @@ func _counting() -> void:
 		return sum
 	var off := range(100).map(func(x: int) -> float: return absf(rounded.call(4.5 + x * 0.02, 5) - (4.5 + x * 0.02)))
 	_is("the starts are spread so that rounding cancels out: at most %.2f octaves off" % off.max(), off.max() <= 0.06)
+	# At an end of the ladder too: a start beyond it would be cut off, and the starts would not be spread any more.
+	for limit: float in [7.9, 0.1]:
+		var end: Dictionary = Advice.doubtful(people + climbers.call([limit, limit, limit, 4.0, limit, limit, limit])).get("hands", {})
+		_is("the starts stay on the ladder near its end: %s" % [end], not end.is_empty() and end.values().all(func(x: float) -> bool: return x + Personas.spread(0, 5) >= 0.0 and x + Personas.spread(4, 5) <= 8.0))
+	_is("a difference of exactly the limit counts", Advice.clear([{"kind": "timing", "people": 5, "d": [2.3 - 2.0, 9.0], "alone": 2.3 - 2.0}]).size() == 1)
 	_is("nobody is sent into a game without a doubt", Advice.doubtful(people + climbers.call([4.0, 4.0, 4.0, 4.0])).is_empty())
 	_tools()
 

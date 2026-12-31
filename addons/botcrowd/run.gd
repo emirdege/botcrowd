@@ -88,11 +88,23 @@ func _run() -> int:
 	var t0 := Time.get_ticks_msec()
 	var late := _play(o, out, realtime, 0, "")
 	var all := count
-	if not late and int(o.get("climbers", "0")) > 0:
-		var where := Advice.doubtful(preload("report.gd")._read(out))
-		if where:
-			late = _play(o, out, realtime, count, ",".join(where.keys().map(func(kind: String) -> String: return "%s:%s" % [kind, ":".join(where[kind].keys().map(func(l: int) -> String: return "%d@%s" % [l, where[kind][l]]))])))
-			all += count
+	var sent := []
+	# The second round may itself raise a doubt, beside a level that only the first few have measured. Then another one measures that.
+	# This ends: nobody is sent twice to the same level with the same kind of climber.
+	while not late and int(o.get("climbers", "0")) > 0:
+		var where := Advice.unmeasured(preload("report.gd")._read(out))
+		for kind: String in where:
+			for l: int in where[kind].keys():
+				if "%s %d" % [kind, l] in sent:      # it left no result
+					where[kind].erase(l)
+				sent.append("%s %d" % [kind, l])
+		if where.values().all(func(levels: Dictionary) -> bool: return levels.is_empty()):
+			break
+		for kind: String in where.keys():
+			if where[kind].is_empty():
+				where.erase(kind)
+		late = _play(o, out, realtime, all, ",".join(where.keys().map(func(kind: String) -> String: return "%s:%s" % [kind, ":".join(where[kind].keys().map(func(l: int) -> String: return "%d@%s" % [l, where[kind][l]]))])))
+		all += count
 	var secs := (Time.get_ticks_msec() - t0) / 1000.0
 	var unfinished := 0
 	for w in all:
