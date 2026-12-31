@@ -15,6 +15,7 @@ func _initialize() -> void:
 				if file.get_extension() == "md":
 					count += 1
 					_check(folder, file, overview)
+	_players()
 	print("BOTCROWD %d cards, %d problems" % [count, problems])
 	quit(1 if problems or count == 0 else 0)
 
@@ -45,6 +46,19 @@ func _check(folder: String, file: String, overview: String) -> void:
 	_need(not listed.is_empty() or not top.has("example_games"), here, "names a game without a source")
 	for link in RegEx.create_from_string("\\]\\((?!https?://)([^)#]+)\\)").search_all(text):
 		_need(FileAccess.file_exists("res://library/".path_join(folder).path_join(link.get_string(1))), here, "broken link " + link.get_string(1))
+
+## The page about the players has to show the numbers that are in the code, and has to say something about each of them.
+func _players() -> void:
+	const Personas := preload("res://addons/botcrowd/personas.gd")
+	const Spender := preload("res://addons/botcrowd/spender.gd")
+	var text := FileAccess.get_file_as_string("res://library/players.md")
+	for all: Dictionary in [Personas.REALTIME, Personas.ALL]:
+		for value: String in all.novice:
+			var three := ["novice", "impatient", "expert"].map(func(who: String) -> String: return str(all[who][value]))
+			var row := "| `%s` | %s |" % [value, " / ".join(three)]
+			_need(row + " Related |" in text or row + " Guess |" in text, "players.md", "no line that begins with " + row)
+	for value: String in Spender.ALL.free:
+		_need("`%s`" % value in text, "players.md", "says nothing about " + value)
 
 func _need(ok: bool, where: String, what: String) -> void:
 	if not ok:
