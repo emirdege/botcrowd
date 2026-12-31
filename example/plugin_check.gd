@@ -36,13 +36,16 @@ func _initialize() -> void:
 	p.start("Simulated players", ["adapter=res://example/not_there.gd"])
 	while p.state == "running":
 		await process_frame
-	_is("a failed run has no report: %s" % p.state, p.state == "failed" and p.report == "" and p.open_.disabled)
+	_is("a broken adapter stops it before any bot plays, no report: %s" % p.state, p.state == "failed" and p.test == "Check the adapter" and p.report == "" and p.open_.disabled)
 	# Stop, again and again, with nothing left behind.
 	var slowest := 0
 	var left := 0
 	for i in times:
 		p.start("Simulated players", GAME + ["n=400", "workers=2"])
 		var t := Time.get_ticks_msec()
+		while p.test != "Simulated players":
+			await process_frame
+		t = Time.get_ticks_msec()
 		while Time.get_ticks_msec() - t < 1500 + 250 * (i % 4):
 			await process_frame
 		var all: Array = Panel_.family(p.pid)
@@ -57,6 +60,15 @@ func _initialize() -> void:
 			left += int(_lives(pid))
 		_is("stopped, no report", p.state == "stopped" and p.report == "")
 	_is("%d times stopped, %d processes left, %.1f s at most" % [times, left, slowest / 1000.0], left == 0 and slowest < 5000)
+	# The plugin is turned off while bots play.
+	p.start("Simulated players", GAME + ["n=400", "workers=2"], true)
+	var begun := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - begun < 2000:
+		await process_frame
+	var last: Array = Panel_.family(p.pid)
+	p.stop()
+	OS.delay_msec(500)
+	_is("turned off while bots play, nothing left", last.size() >= 3 and not last.any(_lives))
 	p.queue_free()
 	print("BOTCROWD %d checks, %d wrong" % [tried, bad])
 	quit(1 if bad or tried < 10 else 0)

@@ -90,6 +90,16 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/adapter_check.gd'
 
+      - name: The panel in the editor starts and stops tests
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: |
+          "$GODOT" --headless --path . --script res://example/plugin_check.gd
+          mkdir -p "$RUNNER_TEMP/fresh/addons" && cp -r addons/botcrowd "$RUNNER_TEMP/fresh/addons/"
+          printf 'config_version=5\n\n[application]\n\nconfig/name="Fresh"\n\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/botcrowd/plugin.cfg")\n' > "$RUNNER_TEMP/fresh/project.godot"
+          "$GODOT" --headless --editor --quit-after 200 --path "$RUNNER_TEMP/fresh" > /dev/null 2>&1 || true
+          "$GODOT" --headless --editor --quit-after 200 --path "$RUNNER_TEMP/fresh" > fresh.txt 2>&1
+          if grep -E "SCRIPT ERROR|Parse Error|Unable to load addon" fresh.txt; then exit 1; fi
+
       - name: Short exam, one game for each kind of mistake and healthy twins
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/exam/exam.gd'

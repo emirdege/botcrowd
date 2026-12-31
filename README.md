@@ -201,7 +201,7 @@ Ask Claude: "Playtest my game with botcrowd". The [skill](skills/test/SKILL.md) 
 godot --headless --path . --script res://addons/botcrowd/check_adapter.gd
 ```
 
-4. Run the bots:
+4. Run the bots, here or with one button in the Godot editor: turn on "Botcrowd" in Project > Project Settings > Plugins, and a panel appears at the bottom with Start, Stop and Open report.
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/run.gd

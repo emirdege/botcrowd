@@ -27,6 +27,7 @@ var report := ""           # of this run, never of an older one
 var since := 0
 var looked := 0
 var log_ := ""
+var after := []             # what to start when the adapter has passed its check: [name, options]
 
 func _init() -> void:
 	name = "Botcrowd"
@@ -66,7 +67,7 @@ func _show() -> void:
 	copy.visible = not FileAccess.file_exists(ADAPTER)
 
 ## "" or the reason why it did not start.
-func start(name_: String, options: Array = []) -> String:
+func start(name_: String, options: Array = [], checked := false) -> String:
 	if state in ["running", "stopping"]:
 		return "a test is running"
 	var needs: bool = TESTS[name_][0] in ["run.gd", "check_adapter.gd", "idle.gd"]
@@ -83,10 +84,15 @@ func start(name_: String, options: Array = []) -> String:
 	for old: String in [log_, dir.path_join("progress.txt"), dir.path_join(TESTS[name_][2]) if TESTS[name_][2] else ""]:
 		if old and FileAccess.file_exists(old):
 			DirAccess.remove_absolute(old)
-	test = name_
+	# Bots with a broken adapter give a report that looks real. So the adapter is tried first.
+	after = []
+	if TESTS[name_][0] in ["run.gd", "idle.gd"] and not checked:
+		after = [name_, options]
+		options = options.filter(func(x: String) -> bool: return x.begins_with("adapter="))
+	test = "Check the adapter" if after else name_
 	report = ""
-	says.text = TESTS[name_][3]
-	pid = OS.create_process(OS.get_executable_path(), ["--headless", "--log-file", log_, "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/" + TESTS[name_][0], "--", "import=no"] + TESTS[name_][1] + options)
+	says.text = TESTS[test][3]
+	pid = OS.create_process(OS.get_executable_path(), ["--headless", "--log-file", log_, "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/" + TESTS[test][0], "--", "import=no"] + TESTS[test][1] + options)
 	state = "running" if pid > 0 else "failed"
 	since = Time.get_ticks_msec()
 	bar.value = 0
@@ -100,6 +106,7 @@ func stop() -> void:
 		return
 	for p: int in family(pid):
 		OS.kill(p)
+	after = []
 	state = "stopping"
 	since = Time.get_ticks_msec()
 	line.text = "stops..."
@@ -152,6 +159,12 @@ func _process(_delta: float) -> void:
 			report = path
 		state = "done" if OS.get_process_exit_code(pid) == 0 else "failed"
 		line.text = "done after %d s" % ((Time.get_ticks_msec() - since) / 1000) if state == "done" else "found problems, or did not get to the end"
+		if state == "done" and after:
+			var next := after
+			start(next[0], next[1], true)
+			return
+		if after:
+			line.text = "The adapter has to be repaired first"
 	says.text = _short(text)
 	if report.ends_with("report.html"):
 		var summary := FileAccess.get_file_as_string(report.get_base_dir().path_join("summary.md"))
@@ -159,8 +172,8 @@ func _process(_delta: float) -> void:
 	pid = -1
 	_show()
 
-## The games write one line for each finished round. How many there will be nobody knows, since a round can be lost and tried again;
-## run.gd says how many players have to play, and the bar counts those who are through.
+## How many rounds there will be nobody knows, since a level can be lost and tried again. So the bar counts how many of
+## "this player on this level" are through.
 func _progress() -> void:
 	var seconds := (Time.get_ticks_msec() - since) / 1000
 	if TESTS[test][0] != "run.gd" or state == "stopping":
@@ -173,7 +186,7 @@ func _progress() -> void:
 	bar.indeterminate = part.size() != 2 or int(part[1]) == 0
 	if not bar.indeterminate:
 		bar.value = 100.0 * int(part[0]) / int(part[1])
-		line.text = "%s of %s players, %d s" % [part[0], part[1], seconds]
+		line.text = "%d s" % seconds
 
 func _short(text: String) -> String:
 	var lines: Array = Array(text.replace("\r", "").split("\n")).filter(func(l: String) -> bool: return l != "" and not l.begins_with("Godot Engine") and not l.begins_with("   at:"))
