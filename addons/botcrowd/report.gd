@@ -1,5 +1,7 @@
 extends RefCounted
-## Turns worker_*.jsonl into report.html (for people) and summary.md (short, for Claude).
+## Turns worker_*.jsonl into report.html (for people), summary.md (short, for Claude) and findings.json (for scripts).
+## A finding is {"kind", "level" (the first is 1, 0 means the whole game), "text"}. Kinds: nobody_finishes, one_spot, left,
+## pay_wall, nobody_buys, change, stuck, script_error, incomplete, issue (from the adapter), why.
 
 const BINS := 20
 
@@ -51,7 +53,8 @@ static func write(dir: String, run: Dictionary) -> String:
 			if not r.issues.is_empty():
 				bad = str(r.issues[0])
 		if bad:
-			_add(problems, "%s: %s" % [_title(t), bad])
+			var one: Dictionary = problems.get_or_add("%s: %s" % [_title(t), bad], {"kind": "stuck" if "stuck" in bad or "frozen" in bad else "script_error" if "script error" in bad else "issue", "level": l + 1, "times": 0})
+			one.times += 1
 	var old := _read(run.before) if run.get("before", "") != "" else []
 	personas.sort_custom(func(a: String, b: String) -> bool: return _rank(a) < _rank(b))
 	var list: Array = levels.values()
@@ -61,39 +64,46 @@ static func write(dir: String, run: Dictionary) -> String:
 			t.share += float(t.passed[p]) / t.players[p].size() / t.players.size()
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.level < b.level if a.share == b.share and a.lost == b.lost else (a.lost > b.lost if a.share == b.share else a.share < b.share))
 
-	var facts: Array[String] = []
+	var facts: Array[Dictionary] = []
 	for t: Dictionary in list:
 		if t.share == 0.0 and run.get("mode", "") != "journey":
-			facts.append("Nobody finished %s. Play it yourself: the level may be broken, or the bots may be." % _title(t))
+			facts.append(_finding("nobody_finishes", t.level + 1, "Nobody finished %s. Play it yourself: the level may be broken, or the bots may be." % _title(t)))
 	if run.get("mode", "") == "journey":
 		var left := {}
+		var left_at := {}
 		for r: Dictionary in rows:
 			if str(r.get("quit", "")) != "":
 				_add(left, "%s on %s" % [r.persona, _title(levels[int(r.level)])])
+				left_at["%s on %s" % [r.persona, _title(levels[int(r.level)])]] = int(r.level) + 1
 		var order: Array = left.keys()
 		order.sort_custom(func(x: String, y: String) -> bool: return left[x] > left[y])
 		for k: String in order.slice(0, 5):
-			facts.append("Left the game: %d %s." % [left[k], k])
+			facts.append(_finding("left", left_at[k], "Left the game: %d %s." % [left[k], k]))
 	if realtime:
 		for t: Dictionary in list:
 			var top: int = t.bins.max()
 			if t.lost >= 8 and top >= t.lost * 0.4:
 				var i: int = t.bins.find(top)
-				facts.append("%s: %d of %d losses happen between %d%% and %d%% of the way." % [_title(t), top, t.lost, i * 100 / BINS, (i + 1) * 100 / BINS])
+				facts.append(_finding("one_spot", t.level + 1, "%s: %d of %d losses happen between %d%% and %d%% of the way." % [_title(t), top, t.lost, i * 100 / BINS, (i + 1) * 100 / BINS]))
 	var diary: Dictionary = preload("diary.gd").write(rows, realtime, run.get("mode", "") == "journey", list.map(func(t: Dictionary) -> int: return t.level), func(l: int) -> String: return _title(levels[l]), old)
 	facts = _changes(levels, rows, old, realtime) + facts
 	var money := _money(rows, realtime)
-	facts = money.facts + diary.facts + facts.slice(0, 10)
-	var trouble: Array[String] = []
+	var why: Array = diary.facts.map(func(x: String) -> Dictionary:
+		var about := list.filter(func(t: Dictionary) -> bool: return x.begins_with(_title(t) + ":"))
+		return _finding("why", about[0].level + 1 if about else 0, x))
+	var everything: Array = money.facts + why + facts
+	facts.assign(money.facts + why + facts.slice(0, 10))
+	var trouble: Array[Dictionary] = []
 	for k: String in problems:
-		trouble.append("%s (%d times)" % [k, problems[k]])
+		trouble.append(_finding(problems[k].kind, problems[k].level, "%s (%d times)" % [k, problems[k].times]))
 	if run.get("unfinished", 0) > 0:
-		trouble.append("%d of %d workers %s, so results are incomplete." % [run.unfinished, run.workers, "ran out of time" if run.late else "stopped early (see worker_*.log)"])
+		trouble.append(_finding("incomplete", 0, "%d of %d workers %s, so results are incomplete." % [run.unfinished, run.workers, "ran out of time" if run.late else "stopped early (see worker_*.log)"]))
+	_save(dir.path_join("findings.json"), JSON.stringify(everything + trouble, "\t"))
 	var head := "%d attempts, %.1f hours of play, done in %.1f minutes with %d games at once" % [attempts, played / 3600.0, run.minutes, run.workers]
 
 	var md := "# Botcrowd summary\n%s\n\nSimulated players, not real ones. Compare levels with each other; do not read the numbers as real player percentages.\n\n" % head
-	md += "## Worth a look\n" + ("- " + "\n- ".join(facts) if facts else "Nothing stands out.") + "\n\n"
-	md += "## Problems\n" + ("- " + "\n- ".join(trouble.slice(0, 10)) if trouble else "No stuck games or script errors seen.") + "\n\n"
+	md += "## Worth a look\n" + ("- " + "\n- ".join(facts.map(_text)) if facts else "Nothing stands out.") + "\n\n"
+	md += "## Problems\n" + ("- " + "\n- ".join(trouble.slice(0, 10).map(_text)) if trouble else "No stuck games or script errors seen.") + "\n\n"
 	md += "## Hardest levels (players who finished)\n| level | %s | losses | main reason |\n|%s\n" % [" | ".join(personas), "---|".repeat(personas.size() + 3)]
 	for t: Dictionary in list.slice(0, 12):
 		md += "| %s | %s | %d | %s |\n" % [_title(t), " | ".join(personas.map(func(p: String) -> String: return _passed(t, p))), t.lost, _main(t.reasons)]
@@ -116,12 +126,18 @@ static func write(dir: String, run: Dictionary) -> String:
 		for p: String in personas:
 			html += "<td class=n>%s</td>" % _passed(t, p)
 		html += "<td class=n>%d</td></tr>" % t.lost
-	var li := func(a: Array[String], none: String) -> String:
-		return "<ul>%s</ul>" % "".join(a.map(func(x: String) -> String: return "<li>%s</li>" % x.xml_escape())) if a else "<p>%s</p>" % none
+	var li := func(a: Array[Dictionary], none: String) -> String:
+		return "<ul>%s</ul>" % "".join(a.map(func(x: Dictionary) -> String: return "<li>%s</li>" % x.text.xml_escape())) if a else "<p>%s</p>" % none
 	_save(dir.path_join("report.html"), PAGE % [head, li.call(facts, "Nothing stands out."), li.call(trouble, "No stuck games or script errors seen.") + diary.crowd,
 		"Each row is a level, from start on the left to finish on the right. Redder means more losses there. " if realtime else "", "Where players lose" if realtime else "Main reason for losing",
 		"".join(personas.map(func(p: String) -> String: return "<th class=n>%s</th>" % p.capitalize())), html, diary.html + money.html])
 	return "BOTCROWD %s\nREPORT %s\nSUMMARY %s" % [head, dir.path_join("report.html"), dir.path_join("summary.md")]
+
+static func _finding(kind: String, level: int, text: String) -> Dictionary:
+	return {"kind": kind, "level": level, "text": text}
+
+static func _text(f: Dictionary) -> String:
+	return f.text
 
 static func _read(dir: String) -> Array:
 	var rows: Array = []
@@ -135,7 +151,7 @@ static func _read(dir: String) -> Array:
 
 ## What became easier or harder for whom since an earlier run, the largest change first. Counted for each player,
 ## so that runs with more or fewer players can be compared. What two crowds of the same kind could differ by anyway is left out.
-static func _changes(levels: Dictionary, rows: Array, old: Array, realtime: bool) -> Array[String]:
+static func _changes(levels: Dictionary, rows: Array, old: Array, realtime: bool) -> Array[Dictionary]:
 	var now := _each(rows, realtime)
 	var was := _each(old, realtime)
 	var list: Array = []
@@ -158,9 +174,9 @@ static func _changes(levels: Dictionary, rows: Array, old: Array, realtime: bool
 				most = maxf(most, absf(change) + absf(finished))
 				parts.append("%s for %s players (%.1f losses each before, %.1f now; finished by %d of %d before, %d of %d now)" % ["harder" if change > 0.0 or change == 0.0 and finished < 0.0 else "easier", p, float(a[0]) / players_a, float(b[0]) / players_b, a[1], players_a, b[1], players_b])
 		if not parts.is_empty():
-			list.append([most, "%s became %s." % [_title(levels[l]), ", ".join(parts)]])
+			list.append([most, _finding("change", l + 1, "%s became %s." % [_title(levels[l]), ", ".join(parts)])])
 	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	var out: Array[String] = []
+	var out: Array[Dictionary] = []
 	for c: Array in list.slice(0, 4):
 		out.append(c[1])
 	return out
@@ -180,7 +196,7 @@ static func _spread(values: Array) -> float:
 
 ## What each spending type went through, and what the shop sold. Empty when the game sells nothing.
 static func _money(rows: Array, realtime: bool) -> Dictionary:
-	var out := {"facts": [] as Array[String], "md": "", "html": ""}
+	var out := {"facts": [] as Array[Dictionary], "md": "", "html": ""}
 	var types := {}     # spender -> player -> totals
 	var sold := {}      # offer -> {"coins", "ad", "money"}
 	var gate := {}      # level -> spender -> [passed, came]
@@ -234,13 +250,13 @@ static func _money(rows: Array, realtime: bool) -> Dictionary:
 		if free[1] >= 16 and pays[1] >= 16:   # fewer players than this is mostly luck
 			var gap: float = float(pays[0]) / pays[1] - float(free[0]) / free[1]
 			if gap >= 0.25:
-				walls.append([gap, "Level %d: %d of %d paying players finish it, but only %d of %d who do not pay." % [l + 1, pays[0], pays[1], free[0], free[1]]])
+				walls.append([gap, _finding("pay_wall", l + 1, "Level %d: %d of %d paying players finish it, but only %d of %d who do not pay." % [l + 1, pays[0], pays[1], free[0], free[1]])])
 	walls.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	for w: Array in walls.slice(0, 3):
 		out.facts.append(w[1])
 	var never: Array = sold.keys().filter(func(id: String) -> bool: return sold[id] == 0)
 	if never:
-		out.facts.append("Nobody bought: %s%s." % [", ".join(never.slice(0, 6)), " and %d more" % (never.size() - 6) if never.size() > 6 else ""])
+		out.facts.append(_finding("nobody_buys", 0, "Nobody bought: %s%s." % [", ".join(never.slice(0, 6)), " and %d more" % (never.size() - 6) if never.size() > 6 else ""]))
 
 	var heads := ["Player", "Levels finished", "Attempts per level", "Hours waited", "Ads watched", "Money spent", "Players who paid", "Coins left"]
 	var md := "\n## Paying and not paying (middle player of each type)\n| %s |\n|%s\n" % [" | ".join(heads), "---|".repeat(heads.size())]
