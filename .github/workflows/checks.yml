@@ -109,7 +109,9 @@ jobs:
       - name: What is missing for an APK is named, and on Linux one is built
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         # GitHub's Linux machines have Java 17 and the Android SDK.
-        run: '"$GODOT" --headless --path . --script res://example/apk_check.gd -- real=${{ runner.os == 'Linux' && 'yes' || 'no' }}'
+        env:
+          REAL: ${{ runner.os == 'Linux' && 'yes' || 'no' }}
+        run: '"$GODOT" --headless --path . --script res://example/apk_check.gd -- real=$REAL'
 
       - name: Test tools find the mistakes made on purpose
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
