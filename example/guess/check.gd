@@ -107,6 +107,11 @@ func _counting() -> void:
 	var where: Dictionary = Advice.doubtful(people + few)
 	_is("more climbers go to the level that stands out and those beside it: %s" % [where], where.keys() == ["hands"] and where.hands.has(3) and where.hands.has(2) and where.hands.has(4) and not where.hands.has(0) and not where.hands.has(6))
 	_is("they start between the level and those beside it", where.get("hands", {}).get(3, 0.0) > 3.0 and where.get("hands", {}).get(3, 9.0) < 4.0)
+	_is("levels that are compared start at the same place", where.get("hands", {}).values().all(func(x: float) -> bool: return x == where.hands[3]))
+	# The first ones saw a jump on level 2, and those who looked again did not: then there is none. And the other way round.
+	var again := func(levels: Array) -> Array: return climbers.call(levels).map(func(r: Dictionary) -> Dictionary: return r.merged({"again": true}))
+	var told := func(first: Array, second: Array) -> Array: return Advice.clear(Advice.climbs(Advice.demands(climbers.call(first) + again.call(second)), 1))
+	_is("only those who look again decide", told.call([4.0, 2.0, 4.0], [4.0, 4.0, 4.0]).is_empty() and told.call([4.0, 3.9, 4.0], [4.0, 3.0, 4.0]).size() == 1)
 	_is("nobody is sent into a game without a doubt", Advice.doubtful(people + climbers.call([4.0, 4.0, 4.0, 4.0])).is_empty())
 	_tools()
 
@@ -114,14 +119,23 @@ func _counting() -> void:
 func _tools() -> void:
 	var out: String = Alone.folder("res://botcrowd_out/guess")
 	var seen := []
+	var pids := []
 	for workers in [1, 3]:
-		var to := out.path_join("workers_%d" % workers)
-		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--", "adapter=%sorchard/adapter.gd" % HERE, "import=no", "n=2", "to=2", "personas=hands,timing,reaction", "workers=%d" % workers, "out=" + to])
-		var rows: Array = load("res://addons/botcrowd/report.gd")._read(to).map(func(r: Dictionary) -> String: return JSON.stringify(r))
+		pids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--", "adapter=%sorchard/adapter.gd" % HERE, "import=no", "n=8", "fault=yes", "workers=%d" % workers, "out=" + out.path_join("workers_%d" % workers)]))
+	while pids.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
+		OS.delay_msec(50)
+	for workers in [1, 3]:
+		var rows: Array = load("res://addons/botcrowd/report.gd")._read(out.path_join("workers_%d" % workers)).map(func(r: Dictionary) -> String:
+			if int(r.get("scares", 0)) == 0:      # whether a zero is written depends on what the worker saw before
+				r.erase("scares")
+			return JSON.stringify(r))
 		rows.sort()
 		seen.append(rows)
-	_is("one worker and three measure the same", seen[0].size() == 12 and seen[0] == seen[1])
+	_is("one worker and three measure the same, also in the second round", seen[0].size() > 100 and seen[0] == seen[1] and seen[0].any(func(r: String) -> bool: return "\"again\":true" in r))
+	_is("and say the same", FileAccess.get_file_as_string(out.path_join("workers_1/findings.json")) == FileAccess.get_file_as_string(out.path_join("workers_3/findings.json")))
 	var tried_ := out.path_join("try")
+	if FileAccess.file_exists(tried_.path_join("try.json")):
+		DirAccess.remove_absolute(tried_.path_join("try.json"))
 	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/try.gd", "--", "adapter=res://example/exam/adapter.gd", "import=no", "n=8", "knob=gap", "exam=1000", "fault=jump", "severity=1", "place=1", "level=2", "margin=25", "out=" + tried_])
 	var r: Variant = JSON.parse_string(FileAccess.get_file_as_string(tried_.path_join("try.json"))) if FileAccess.file_exists(tried_.path_join("try.json")) else {}
 	_is("try.gd finds a repair also when the usual players hardly lose: %s" % [r], r.get("by", "") != "" and r.get("tries", []).size() > 0 and r.get("helped", false))

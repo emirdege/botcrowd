@@ -36,6 +36,9 @@ func _run() -> int:
 		return 1
 	var out: String = Alone.folder(o.out)
 	var realtime := Alone.realtime(o.adapter)
+	for old: String in ["choice.md", "choice.json"]:      # nothing old may pass for a new answer
+		if FileAccess.file_exists(out.path_join(old)):
+			DirAccess.remove_absolute(out.path_join(old))
 	if _play(out.path_join("ask"), "", true).is_empty():      # a very short run, only to hear what the adapter names
 		printerr("BOTCROWD the game does not run, see ", out.path_join("ask/worker_0.log"))
 		return 1
@@ -52,7 +55,7 @@ func _run() -> int:
 		for option: String in options:
 			runs[option] = _play(out.path_join(("%s_%s" % [c.id, option]).validate_filename()), "%s:%s" % [c.id, option], false)
 		var found := {"kind": "not_measured", "text": "One of the options hangs, has script errors or did not end."} if runs.values().any(func(r: Array) -> bool: return r.is_empty()) else verdict(runs, realtime)
-		all.append({"id": c.id, "what": c.get("what", c.id), "options": options, "kind": found.kind, "text": found.text, "pairs": found.get("pairs", [])})
+		all.append({"id": c.id, "what": c.get("what", c.id), "options": options, "kind": found.kind, "best": found.get("best", ""), "text": found.text, "pairs": found.get("pairs", [])})
 	var text := "# Do the choices matter?\n\nThe same simulated players took each option. A difference counts in losses, or in how unsteady, slow or late a player may be (1 = half as much).\n"
 	for c: Dictionary in all:
 		text += "\n## %s: %s\n\n%s%s\n" % [str(c.what).left(1).to_upper() + str(c.what).substr(1), ", ".join(c.options), "" if c.kind in ["matters", "unclear", "not_measured"] else "**False choice.** ", c.text]
@@ -108,6 +111,7 @@ static func compare(a: String, rows_a: Array, b: String, rows_b: Array, realtime
 	var y := _hurt(rows_b, realtime)
 	var strongest := 0.0
 	var quiet := true
+	var enough := false
 	for kind: String in x:
 		var levels := {}
 		var each := []
@@ -118,6 +122,7 @@ static func compare(a: String, rows_a: Array, b: String, rows_b: Array, realtime
 				each.append(d)
 		if each.size() < 5:
 			continue
+		enough = true
 		var whole := _sure(each)
 		quiet = quiet and absf(whole[0]) + 2.0 * whole[2] <= SAME
 		if absf(whole[1]) >= SURE and absf(whole[0]) > absf(strongest):
@@ -133,15 +138,15 @@ static func compare(a: String, rows_a: Array, b: String, rows_b: Array, realtime
 	out.better.sort()
 	out.worse.sort()
 	out.over = strongest
-	out.same = out.twins or quiet
+	out.same = out.twins or quiet and enough
 	var pay_a := _reward(rows_a)
 	var pay_b := _reward(rows_b)
+	var more := pay_a.keys().filter(func(who: Array) -> bool: return pay_b.has(who)).map(func(who: Array) -> float: return pay_a[who] - pay_b[who])
 	var paid := 0.0
-	if pay_a.size() >= 5 and pay_b.size() >= 5:
-		var m := Advice._mean(pay_a)
-		var n := Advice._mean(pay_b)
-		if absf(m[0] - n[0]) / sqrt(maxf(m[1] + n[1], 0.0000001)) >= SURE:
-			paid = m[0] - n[0]
+	if more.size() >= 5:
+		var m: Array = Advice._mean(more)
+		if absf(m[0]) / sqrt(maxf(m[1], 0.0000001)) >= SURE:
+			paid = m[0]
 			out.reward = paid
 			out.same = false
 	if strongest >= CLEAR and out.worse.is_empty() and paid >= 0.0:
@@ -166,8 +171,15 @@ static func _prints(rows: Array) -> Array:
 	out.sort()
 	return out
 
-static func _reward(rows: Array) -> Array:
-	return rows.filter(func(r: Dictionary) -> bool: return r.has("reward")).map(func(r: Dictionary) -> float: return float(r.reward))
+## [level, player] -> what the level paid them, on average for each attempt that says so.
+static func _reward(rows: Array) -> Dictionary:
+	var all := {}
+	for r: Dictionary in rows:
+		if r.has("reward"):
+			all.get_or_add([int(r.level), "%s/%s" % [r.persona, r.player]], []).append(float(r.reward))
+	for who: Array in all:
+		all[who] = Advice._mean(all[who])[0]
+	return all
 
 ## [middle, how sure, standard error]
 static func _sure(v: Array) -> Array:
@@ -190,7 +202,7 @@ func _play(dir: String, choose: String, short: bool) -> Array:
 		DirAccess.remove_absolute(dir.path_join("choices.json"))
 	var ended := OS.execute(OS.get_executable_path(), args)
 	var rows: Array = Report._read(dir)
-	if ended != 0 or rows.any(func(r: Dictionary) -> bool: return r.has("errors") or r.has("frozen") or r.has("attempt") and not r.result in ["won", "lost"]):
+	if ended != 0 or rows.any(func(r: Dictionary) -> bool: return r.has("errors") or r.has("frozen") or str(r.get("quit", "")) == "no_end" or r.has("attempt") and not r.result in ["won", "lost"]):
 		return []
 	return rows
 

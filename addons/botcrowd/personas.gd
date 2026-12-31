@@ -49,10 +49,10 @@ const CLIMBERS := {
 }
 const CARES := [1.0, 5.0, 0.2, 25.0]
 const CLIMBS := 10      # rounds of each climber on each level
-## run.gd saves time: a first round of few climbers with fewer rounds, then more of them where those saw a difference. They start
-## near what was measured, with a smaller step.
+## run.gd saves time: a first round of few climbers with fewer rounds, then others where those saw a difference. They start near what
+## was measured, with a smaller step, and they alone decide.
 const FIRST_CLIMBS := 7
-const MORE_CLIMBS := 6
+const MORE_CLIMBS := 8
 
 static func climber(kind: String, octave: float, care: float) -> Dictionary:
 	var p := {"reaction": 0.1, "foresight": 1.0, "lookahead": 0.0, "think_every": 0.05, "error": 0.0, "learn_floor": 1.0, "boldness": 0.2, "care": care}

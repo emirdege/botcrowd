@@ -36,10 +36,18 @@ static func measured(r: Dictionary) -> bool:
 static func _sound(climbers: Array) -> Array:
 	return climbers.filter(func(r: Dictionary) -> bool: return not r.has("errors") and not r.has("frozen"))
 
+## Where more climbers were sent to look again, only what they found counts. The first ones chose the place because it looked odd by
+## chance or not, so counting them once more would let the same chance confirm itself.
 ## What the climbers found: {"hands": {level: [one number for each climber]}, "timing": ...}. More means that the level forgives less.
 static func demands(climbers: Array) -> Dictionary:
 	var out := {}
+	var again := {}
+	for r: Dictionary in climbers:
+		if r.get("again", false):
+			again["%s %d" % [r.persona, r.level]] = true
 	for r: Dictionary in _sound(climbers):
+		if again.has("%s %d" % [r.persona, r.level]) and not r.get("again", false):
+			continue
 		out.get_or_add(r.persona, {}).get_or_add(int(r.level), []).append(Personas.CLIMBERS[r.persona].octaves - float(r.octave))
 	return out
 
@@ -53,8 +61,8 @@ static func clear(steps: Array) -> Array:
 
 ## Which levels are worth measuring by more climbers, after the first FEW of each kind? {kind: [levels]}. A level that stands out at
 ## all, up or down, or where the usual players lose more, with all levels it is compared with. Only the kind that shows it best.
-## {kind: {level: octave to start at}}. That is the middle of the level and those beside it, so that whoever measures more closely does not
-## begin with the difference that made the level doubtful.
+## {kind: {level: octave to start at}}. Levels that are compared with each other start at the same octave, the middle of them all: whoever
+## measures more closely must not begin with the difference that made a level doubtful.
 static func doubtful(rows: Array, doubt := DOUBT) -> Dictionary:
 	var out := {}
 	var asked := demands(rows.filter(measured))
@@ -68,8 +76,18 @@ static func doubtful(rows: Array, doubt := DOUBT) -> Dictionary:
 			var mine: Dictionary = asked[steps[0].kind]
 			for n in range(l - 2, l + 3):
 				if mine.has(n) and (absi(n - l) < 2 or stands_in(mine, l, signi(n - l))):
-					var around := [n - 1, n, n + 1].filter(func(m: int) -> bool: return mine.has(m)).map(func(m: int) -> float: return _mean(mine[m])[0])
-					out.get_or_add(steps[0].kind, {})[n] = snappedf(Personas.CLIMBERS[steps[0].kind].octaves - _mean(around)[0], 0.01)
+					out.get_or_add(steps[0].kind, {})[n] = 0.0
+	for kind: String in out:
+		var levels: Array = out[kind].keys()
+		levels.sort()
+		var group := []
+		for l: int in levels:
+			group.append(l)
+			if not l + 1 in levels:
+				var middle: float = _mean(group.map(func(n: int) -> float: return _mean(asked[kind][n])[0]))[0]
+				for n: int in group:
+					out[kind][n] = snappedf(Personas.CLIMBERS[kind].octaves - middle, 0.01)
+				group = []
 	return out
 
 ## Is the neighbour on this side of a level so far out of line that the one behind it is a better measure?
@@ -102,7 +120,7 @@ static func climbs(asked: Dictionary, l: int, way := 1) -> Array:
 			if all.has(n):
 				alone = minf(alone, way * (_mean(all[l])[0] - _mean(all[n])[0]))
 		out.append({"kind": kind, "d": d, "alone": alone, "people": [l - 1, l, l + 1].filter(func(n: int) -> bool: return all.has(n)).map(func(n: int) -> int: return all[n].size()).min(), "blind": around.max() < 0.25 or around.min() > most - 0.25})
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.d[0] > b.d[0])
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.d[0] > b.d[0] if a.d[0] != b.d[0] else a.kind < b.kind)
 	return out
 
 ## [middle, square of the standard error]
@@ -178,7 +196,7 @@ static func findings(rows: Array, shaky: Array, climbers: Array, realtime: bool,
 			out.append(_say("unconfirmed", l, title.call(l) + ": the usual players lose more here, but it does not clearly forgive less than each level beside it. Difficulty may rise here and stay, or it comes from how the adapter plays.", _who(rows, realtime, l), "%.1f losses and close calls for each player, %.1f on the levels beside it, %d players" % [d[0] + d[2], d[2], all[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
 		elif d and d[0] >= JUMP and d[1] >= SURE:
 			out.append(_say("jump", l, title.call(l) + ": a sudden jump in difficulty.", _who(rows, realtime, l), "%.1f losses and close calls for each player, %.1f on the levels beside it, %d players" % [d[0] + d[2], d[2], all[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
-		if l in broken or not realtime or not all.has(l - 1):
+		if l in broken or sudden or not realtime or not all.has(l - 1):      # it may ask for steady hands and leave a lot of time. Two opposite repairs help nobody
 			continue
 		var gentle := clear(climbs(asked, l, -1))
 		if gentle:
