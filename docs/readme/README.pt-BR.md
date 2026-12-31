@@ -48,7 +48,7 @@ godot --headless --path . --script res://addons/botcrowd/terms.gd -- lang=pt fin
 
 ## Bom saber
 
-- Os jogadores simulados são suposições. Eles comparam fases entre si, mas não dizem quantas pessoas reais vão ficar nem medem a diversão. Se você tem números de jogadores reais por fase, `calibrate.gd` compara os dois.
+- Os jogadores simulados são suposições. Eles comparam fases entre si, mas não dizem quantas pessoas reais vão ficar nem medem a diversão. Se você tem números de jogadores reais por fase, `calibrate.gd` compara os dois. Se uma fase chama a atenção, `try.gd` testa outros valores e mostra qual ajuda, sem mudar o seu jogo.
 - Um computador não é um celular. Teste em um aparelho real antes de publicar.
 - As ferramentas escrevem em inglês; o Claude fala a sua língua.
 - Esta tradução foi escrita pelo Claude. Se alguma frase soar errada, sua correção ajuda.

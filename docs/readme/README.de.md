@@ -48,7 +48,7 @@ godot --headless --path . --script res://addons/botcrowd/terms.gd -- lang=de fin
 
 ## Gut zu wissen
 
-- Die simulierten Spieler sind Schätzungen. Sie vergleichen Level miteinander, sagen aber nicht, wie viele echte Menschen bleiben, und können Spaß nicht messen. Hast du Zahlen echter Spieler für jedes Level, vergleicht `calibrate.gd` beide.
+- Die simulierten Spieler sind Schätzungen. Sie vergleichen Level miteinander, sagen aber nicht, wie viele echte Menschen bleiben, und können Spaß nicht messen. Hast du Zahlen echter Spieler für jedes Level, vergleicht `calibrate.gd` beide. Für ein auffälliges Level probiert `try.gd` andere Werte aus und zeigt, welcher hilft, ohne dein Spiel zu ändern.
 - Ein Computer ist kein Handy. Probiere das Spiel vor der Veröffentlichung auf einem echten Gerät aus.
 - Die Werkzeuge schreiben auf Englisch, Claude spricht deine Sprache.
 - Diese Übersetzung stammt von Claude. Wenn ein Satz falsch klingt, hilft uns deine Korrektur.
