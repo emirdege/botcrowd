@@ -23,6 +23,9 @@ godot --headless --path . --script res://addons/botcrowd/check_adapter.gd
 - `sense()` returns the player's node. The bot then sees the present and not what it saw 0.2 seconds ago. Return new numbers.
 - `judge()` makes the move on the real board. Try it on a copy.
 - Something is random on its own (`randomize()`, the clock). Then no result can be repeated. Take random numbers from the generator that the adapter gets.
+- `decide()` passes danger too closely. The bots' hands shake, so they lose where people would not. This one number can change the losses many times over. Try a smaller and a larger distance, and believe only what stays.
+- The levels are a `const`. Godot does not let `turn()` change those. Load them into a `var` with `duplicate(true)`, or leave `knobs()` out.
+- A game for the finger: start from `platform/`, and in `act()` use `press()` and `drag()` in place of `hold()`. The comments in `realtime_adapter.gd` say how.
 - The bot presses a key whose action has another name in your project.
 
 The tea garden in `idle/` has a wall made on purpose: after the first week nothing new comes. Run `idle.gd` on it to see how the report shows that. Leave the folder out of your finished game; `.gdignore` keeps Godot from importing it.
