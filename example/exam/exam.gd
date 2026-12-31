@@ -328,6 +328,11 @@ func _advice() -> void:
 	for r: Dictionary in rows:
 		r.result = "won"
 	_is("no pay wall where everybody passes", Advice.walls(rows, true).is_empty())
+	var example: Object = load("res://example/botcrowd_adapter.gd").new()
+	var game: Node = example.start_game()
+	example.turn(1, "gap", 200.0)
+	_is("the example game can be changed for a run", absf(example.knobs(1)[0].value - 200.0) < 0.1)
+	game.free()
 	# The tool that tries repairs, on a sudden jump. Once with an adapter that ignores what it is told.
 	for adapter: String in ["adapter", "deaf_adapter"]:
 		var out: String = Alone.folder(OUT + "/try_" + adapter)
