@@ -151,11 +151,13 @@ func _knobs() -> void:
 		if not k.has_all(["id", "value"]):
 			_problem("knobs()", "every entry needs at least id and value: %s" % k)
 			return
-		var step := maxf(float(k.get("step", 0.0)), absf(float(k.value)) * 0.1)
+		var small := float(k.get("step", 0.0))
+		var step := absf(float(k.value)) * 0.1
+		step = maxf(small, snappedf(step, small)) if small > 0.0 else maxf(step, 0.001)
 		var to := float(k.value) + step if float(k.value) + step <= float(k.get("max", INF)) else float(k.value) - step
 		a.turn(level, k.id, to)
 		var now: Array = a.knobs(level).filter(func(x: Dictionary) -> bool: return x.id == k.id)
-		if not _is(now.size() == 1 and absf(float(now[0].value) - to) <= maxf(float(k.get("step", 0.0)), absf(to) * 0.02), "turn() changes %s" % k.id, "turn()", "set %s to %s, but knobs() then says %s" % [k.id, to, now[0].value if now else "nothing"]):
+		if not _is(now.size() == 1 and absf(float(now[0].value) - to) <= absf(to - float(k.value)) * 0.25, "turn() changes %s" % k.id, "turn()", "set %s to %s, but knobs() then says %s" % [k.id, to, now[0].value if now else "nothing"]):
 			return
 		a.turn(level, k.id, float(k.value))
 
@@ -481,6 +483,9 @@ func _to_the_end(p: Dictionary) -> void:
 		a.release()
 		if a.state() == "playing":
 			continue
+		if not a.state() in ["won", "lost"]:
+			_problem("state()", "went from \"playing\" to \"%s\". A round has to end with \"won\" or \"lost\"; pauses in the middle still count as \"playing\"" % a.state())
+			return
 		ended[a.state()] = true
 		var facts: Variant = a.outcome()
 		if not facts is Dictionary:

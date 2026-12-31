@@ -61,11 +61,13 @@ func play_level(level: int, max_losses: int) -> Dictionary:
 			out["seconds"] += r["seconds"]
 			a.pass_time(r["seconds"])
 			failed.clear()
+			locked = []      # the hint was about the position before
 			plan = []
 			made += 1
 			if made < 2000:
 				continue
 			out["issues"].append("no end after 2000 moves")
+			out["quit"] = "no_end"
 			return out
 		if out["tries"].size() < 40:
 			out["tries"].append({"sure": snappedf(clampf(sure, 0.0, 1.0), 0.01), "won": r["won"], "reason": r["reason"], "hint": out["hints"]})
@@ -82,6 +84,8 @@ func play_level(level: int, max_losses: int) -> Dictionary:
 		else:
 			plan = []      # another round, another position: the old move means nothing there
 			failed.clear()
+			locked = []
+			made = 0
 		out["reasons"][r["reason"]] = out["reasons"].get(r["reason"], 0) + 1
 		if out["losses"] >= limit:
 			out["quit"] = "too_many_losses"

@@ -12,12 +12,29 @@ const PURSES := {"never pays": {"ads": 0.0, "money": 0.0}, "watches ads": {"ads"
 const DAYS := [1, 2, 3, 7, 14, 21, 30]
 var o := {"adapter": "res://botcrowd_adapter.gd", "days": "30", "n": "10", "seed": "1", "quiet": "3", "out": "res://botcrowd_out/idle"}
 
+## The game runs in a second process with a save folder of its own, so that nothing in it can reach the player's save.
+func _initialize() -> void:
+	if "worker=yes" in OS.get_cmdline_user_args():
+		return
+	var home := ProjectSettings.globalize_path("res://botcrowd_out/idle_userdata")
+	DirAccess.make_dir_recursive_absolute(home)
+	var hide := FileAccess.open(home.get_base_dir().path_join(".gdignore"), FileAccess.WRITE)
+	hide.close()
+	OS.set_environment("BOTCROWD", "1")
+	for key: String in ["XDG_DATA_HOME", "APPDATA"] + (["HOME"] if OS.get_name() == "macOS" else []):
+		OS.set_environment(key, home)
+	var said := []
+	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/idle.gd", "--", "worker=yes"] + Array(OS.get_cmdline_user_args()), said, true)
+	print(str(said[0]).strip_edges())
+	quit(code)
+
 func _process(_delta: float) -> bool:      # on the first frame, when the game's autoloads are ready
+	if not "worker=yes" in OS.get_cmdline_user_args():
+		return true
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.split("=", true, 1)
 		if kv.size() == 2:
 			o[kv[0]] = kv[1]
-	OS.set_environment("BOTCROWD", "1")
 	var script: GDScript = load(o.adapter) if FileAccess.file_exists(o.adapter) else null
 	var a: Variant = script.new() if script and script.can_instantiate() else null
 	if a == null or not a.has_method("reached"):
@@ -83,8 +100,10 @@ static func _visit(a: Object, purse: Dictionary, seconds: float, luck: RandomNum
 			var best := {}
 			var worth := 0.0
 			for x: Dictionary in a.offers():
-				if x.pay == "ad" and (boosts.get(x.id, -INF) > clock + t or luck.randf() > purse.ads):
-					boosts[x.id] = maxf(boosts.get(x.id, 0.0), clock + t + 60.0)      # asked once a minute, not in every look
+				if x.pay == "ad" and boosts.get(x.id, -INF) > clock + t:
+					continue
+				if x.pay == "ad" and luck.randf() > purse.ads:
+					boosts[x.id] = clock + t + 60.0      # asked again in a minute, not in every look
 					continue
 				if x.pay == "money" and out.spent + x.price > purse.money or x.pay == "coins" and x.price > a.coins():
 					continue
@@ -120,17 +139,18 @@ static func findings(lives: Array, days: int, quiet: int) -> Array:
 		var free := lives.filter(func(l: Dictionary) -> bool: return l.who == who and l.purse == "never pays")
 		if free.is_empty():
 			continue
-		# The longest time in which at least half of these players found nothing new.
-		var from := -1
-		var worst := [0, 0]
-		for day in range(1, days):
-			var still := free.filter(func(l: Dictionary) -> bool: return l.count[day] == l.count[day - 1]).size()
-			if still * 2 >= free.size():
-				from = day if from < 0 else from
-				if day - from + 1 > worst[0]:
-					worst = [day - from + 1, from]
-			else:
-				from = -1
+		# The longest time without anything new, for each player on their own. Then the middle one of them.
+		var waits := free.map(func(l: Dictionary) -> Array:
+			var most_ := [0, 0]
+			var from := 1
+			for day in range(1, days):
+				if l.count[day] != l.count[day - 1]:
+					from = day + 1
+				elif day - from + 1 > most_[0]:
+					most_ = [day - from + 1, from]
+			return most_)
+		waits.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+		var worst: Array = waits[(waits.size() - 1) / 2]
 		var gap: int = quiet if Journey.PLAYERS[who].days >= 7 else 7 + quiet      # who comes once a week finds something new once a week at best
 		if worst[0] >= gap:
 			var end: bool = worst[1] + worst[0] >= days

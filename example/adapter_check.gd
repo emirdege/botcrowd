@@ -1,7 +1,7 @@
 extends SceneTree
 ## Does check_adapter.gd find what is wrong with an adapter, and leave good ones alone?
 ## godot --headless --path . --script res://example/adapter_check.gd
-## Makes twelve broken adapters out of the three templates, one mistake in each, and checks them beside all good ones.
+## Makes fourteen broken adapters out of the three templates, one mistake in each, and checks them beside all good ones.
 
 const Alone := preload("res://addons/botcrowd/alone.gd")
 const Idle := preload("res://addons/botcrowd/idle.gd")
@@ -18,6 +18,8 @@ const BROKEN := {
 	"live object": ["platform", "sense()", "var eyes := {}\nfunc sense() -> Variant:\n\teyes.at = game.player.position\n\teyes.speed = game.player.velocity\n\teyes.floor = game.player.is_on_floor()\n\treturn eyes"],
 	"random steering game": ["platform", "begin_level()", "func begin_level(level: int, rng: RandomNumberGenerator) -> void:\n\tsuper(level, rng)\n\tgame.player.position.x += Time.get_ticks_usec() % 97"],
 	"steering never ends": ["platform", "state()", "func state() -> String:\n\treturn \"playing\""],
+	"ends in waiting": ["platform", "state()", "func state() -> String:\n\treturn \"wait\" if super() == \"won\" or super() == \"lost\" else super()"],
+	"turn does nothing": ["match3", "turn()", "func turn(_level: int, _id: String, _value: float) -> void: pass"],
 	"never starts": ["platform", "launch()", "func state() -> String:\n\treturn \"ready\""],
 	"nothing is bought": ["idle", "buy()", "func buy(_id: String) -> bool:\n\treturn true"],
 	"time stands still": ["idle", "pass_time() or tap()", "func pass_time(_seconds: float, _watching: bool) -> void: pass\nfunc tap() -> void: pass"],
@@ -84,9 +86,35 @@ func _thirty_days() -> bool:
 		return list[0].days if list else 0
 	var was: int = quiet.call(one)
 	var then: int = quiet.call(play.call(0.02))
+	good = good and _sums()
 	good = good and was >= 20 and then < was and one[8].count[29] >= one[0].count[29] and one[0].spent == 0.0 and one[0].ads == 0 and one[4].ads > 0 and one[8].spent > 0.0
 	print("idle    the wall lasts %d days, %d when the last three buildings cost a fiftieth" % [was, then])
 	return good
+
+## Small cases with a known answer: breaks of single players do not add up to a wall, and a bot that plays move by move.
+func _sums() -> bool:
+	var lives := []
+	for count: Array in [[1, 1, 2, 2], [1, 2, 2, 3]]:
+		lives.append({"who": "a bit every day", "purse": "never pays", "count": count, "strange": "", "waits": 0, "visits": 4})
+	var ok := Idle.findings(lives, 4, 3).is_empty()
+	var steps := Steps.new()
+	var bot := BotcrowdBot.new(steps, BotcrowdPersonas.ALL.novice, 1)
+	var r := bot.play_level(0, 8)
+	ok = ok and r.losses == 8 and r.issues.is_empty() and r.quit == "too_many_losses"
+	print("sums    %s" % ("right" if ok else "WRONG: %s" % r))
+	return ok
+
+## A round of 401 moves that is always lost, with one legal move and a hint for it.
+class Steps extends BotcrowdAdapter:
+	var n := 0
+	func level_count() -> int: return 1
+	func moves() -> Array[Dictionary]: return [{}]
+	func judge(plan: Array[int]) -> float: return 0.5 if plan == [0] else 0.0
+	func hint(_plan: Array[int]) -> Variant: return [0] as Array[int]
+	func commit(plan: Array[int]) -> Dictionary:
+		if plan == [0]:
+			n += 1
+		return {"won": false, "reason": "moves", "seconds": 0.0, "going": n % 401 != 0 or plan != [0]}
 
 ## The same adapter, with other prices for the last three buildings.
 class Cheaper extends BotcrowdIdleAdapter:

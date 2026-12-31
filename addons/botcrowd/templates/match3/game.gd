@@ -9,6 +9,8 @@ var rules := Rules.new()
 var chosen := -1
 
 func _ready() -> void:
+	var view := get_viewport_rect().size      # drawn for 720 x 1280, made to fit any window
+	scale = Vector2.ONE * minf(view.x / 720.0, view.y / 1280.0)
 	RenderingServer.set_default_clear_color(Color("f4ecd8"))
 	rules.start(0, randi())
 
@@ -18,7 +20,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if rules.result != "":
 		rules.start((rules.level + int(rules.result == "won")) % rules.levels.size(), randi())
 	else:
-		var at := Vector2i(((get_canvas_transform().affine_inverse() * e.position - ORIGIN) / CELL).floor())
+		var at := Vector2i(((make_input_local(e).position - ORIGIN) / CELL).floor())
 		if Rect2i(0, 0, Rules.W, Rules.H).has_point(at):
 			var cell := at.y * Rules.W + at.x
 			chosen = -1 if chosen >= 0 and rules.swap(chosen, cell) else cell

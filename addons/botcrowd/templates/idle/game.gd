@@ -5,6 +5,8 @@ const Rules := preload("rules.gd")
 var rules := Rules.new()
 
 func _ready() -> void:
+	var view := get_viewport_rect().size      # drawn for 720 x 1280, made to fit any window
+	scale = Vector2.ONE * minf(view.x / 720.0, view.y / 1280.0)
 	RenderingServer.set_default_clear_color(Color("23403a"))
 
 func _process(delta: float) -> void:
@@ -13,7 +15,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		var at: Vector2 = get_canvas_transform().affine_inverse() * e.position
+		var at: Vector2 = make_input_local(e).position
 		if at.distance_to(Vector2(360, 330)) < 130:
 			rules.pick()
 		var line := int((at.y - 490) / 86)
