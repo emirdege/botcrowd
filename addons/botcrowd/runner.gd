@@ -4,6 +4,8 @@ extends SceneTree
 ## journey: n new players per persona start at level 1 and play until they leave.
 ##          If the game sells something, there are n players for every pair of personality and spending type.
 
+const Alone := preload("alone.gd")
+
 ## Runs on the first frame, when the game's autoloads are ready.
 func _process(_delta: float) -> bool:
 	var o := {"adapter": "", "mode": "sweep", "n": "3", "losses": "15", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "spenders": "free,ads,small,big", "set": "", "scale": "", "turn": ""}
@@ -30,6 +32,9 @@ func _process(_delta: float) -> bool:
 	if last <= int(o["from"]):
 		printerr("BOTCROWD no levels to play: level_count() is %d, from=%s to=%s" % [a.level_count(), o["from"], o["to"]])
 	var job := 0
+	var mine := 0
+	var kinds_ := o["spenders"].count(",") + 1 if o["mode"] == "journey" and a.economy() else 1
+	var all: int = (o["personas"].count(",") + 1) * int(o["n"]) * (kinds_ if o["mode"] == "journey" else last - int(o["from"])) / int(o["workers"])
 	var t0 := Time.get_ticks_msec()
 	var plays := 0
 	for persona: String in o["personas"].split(","):
@@ -41,6 +46,8 @@ func _process(_delta: float) -> bool:
 					job += 1
 					if job % int(o["workers"]) != int(o["worker"]):
 						continue
+					Alone.progress(o["out"], mini(mine, all), all)
+					mine += 1
 					# Same luck for every spending type, so that money is the only difference between them.
 					var bot := BotcrowdBot.new(a, BotcrowdPersonas.tuned(BotcrowdPersonas.ALL, persona, o["set"], o["scale"]), hash("%s/%s/%d" % [o["seed"], persona, i]))
 					a.new_player(bot.rng)
@@ -65,6 +72,8 @@ func _process(_delta: float) -> bool:
 					job += 1
 					if job % int(o["workers"]) != int(o["worker"]):
 						continue
+					Alone.progress(o["out"], mini(mine, all), all)
+					mine += 1
 					var bot := BotcrowdBot.new(a, BotcrowdPersonas.tuned(BotcrowdPersonas.ALL, persona, o["set"], o["scale"]), hash("%s/%s/%d/%d" % [o["seed"], persona, i, level]))
 					a.new_player(bot.rng)
 					var r := bot.play_level(level, int(o["losses"]))
