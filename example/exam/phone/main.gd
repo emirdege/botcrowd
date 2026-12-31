@@ -5,9 +5,9 @@ const FAULT := ""
 const SEVERITY := 0
 const PLACE := 0
 const SEED := 1
-const SAVE := "user://count.json"
+const SAVES := ["user://count.json", "user://album.json", "user://daily.json"]
 const NAMES := ["Shop", "Album", "Daily"]
-var data := {"count": 0, "best": 0}
+var data: Array[Dictionary] = [{"count": 0}, {"best": 0}, {"days": 1}]
 var number := Label.new()
 
 func _ready() -> void:
@@ -39,22 +39,24 @@ func _button(text_: String, at: Vector2, size_: Vector2) -> Button:
 	return b
 
 func _pick() -> void:
-	data.count += 1
-	data.best = maxi(data.best, data.count)
+	data[0].count += 1
+	data[1].best = maxi(data[1].best, data[0].count)
 	_show()
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
-	f.store_string(JSON.stringify(data))
+	for i in 3:
+		var f := FileAccess.open(SAVES[i], FileAccess.WRITE)
+		f.store_string(JSON.stringify(data[i]))
 
 func _show() -> void:
-	number.text = "%d flowers" % data.count
+	number.text = "%d flowers" % data[0].count
 
 func _read() -> void:
-	if not FileAccess.file_exists(SAVE):
-		return
-	var text := FileAccess.get_file_as_string(SAVE)
-	if FAULT == "save" and (SEVERITY == 2 or SEVERITY == 1 and text != "" or SEVERITY == 0 and text == ""):
-		data = JSON.parse_string(text)       # severity 1: only an empty file breaks it, 2: only a file cut in half, 3: both
-		return
-	var json := JSON.new()
-	if json.parse(text) == OK and json.data is Dictionary:
-		data.merge(json.data, true)
+	for i in 3:
+		if not FileAccess.file_exists(SAVES[i]):
+			continue
+		var text := FileAccess.get_file_as_string(SAVES[i])
+		if FAULT == "save" and i == PLACE and (SEVERITY == 2 or SEVERITY == 1 and text != "" or SEVERITY == 0 and text == ""):
+			data[i] = JSON.parse_string(text)       # severity 1: only an empty file breaks it, 2: only a file cut in half, 3: both
+			continue
+		var json := JSON.new()
+		if json.parse(text) == OK and json.data is Dictionary:
+			data[i].merge(json.data, true)

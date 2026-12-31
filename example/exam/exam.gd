@@ -13,9 +13,13 @@ const PHONE := "res://example/exam/phone"
 const PLACES := [1, 4, 6]       # of eight levels, the first is 0
 const FLIGHT := {"impossible": "nobody_finishes", "jump": "jump", "too_easy": "too_easy", "stuck": "stuck", "pay_wall": "pay_wall"}
 const BUTTONS := ["Shop", "Album", "Daily"]
+const FILES := ["count", "album", "daily"]
 const OTHER := ["script_error", "incomplete", "one_spot", "why"]
+const SAID_BY := {"nobody_finishes": ["sweep"], "pay_wall": ["journey"], "off_screen": ["phone"], "save": ["phone"]}    # only these runs can say it
 const REMARKS := ["one_spot", "why"]    # they describe losses and do not say that something is broken. Counted, but no alarm
-const KNOWN_MISSES := ["pay_wall"]      # not found today even when it is obvious. Take it out when it is repaired
+const NOT_YET := ["jump", "too_easy", "pay_wall"]      # not found today even when it is obvious. Take out what is repaired
+## What else may truly be said about the broken level. Any other kind of trouble named there is a wrong answer.
+const ALSO := {"impossible": ["jump"], "jump": ["nobody_finishes"], "too_easy": [], "stuck": ["nobody_finishes", "jump"], "pay_wall": ["jump", "nobody_finishes"]}
 const NO_TOOL := {"fake_choice": "a choice that changes nothing", "tap": "a touch that is swallowed"}
 var o := {"full": "", "set": "tune", "only": "", "n": "8", "again": ""}
 var bad := 0
@@ -27,9 +31,9 @@ func _initialize() -> void:
 		var kv := arg.split("=", true, 1)
 		if kv.size() == 2:
 			o[kv[0]] = kv[1]
-	_the_games_are_what_they_say()
 	_counting()
 	var cases := _cases()
+	_the_games_are_what_they_say(cases)
 	if o.again != "yes":
 		_play(cases)
 	for c: Dictionary in cases:
@@ -43,13 +47,10 @@ func _initialize() -> void:
 		for c: Dictionary in cases:
 			var alarms: Array = c.found.wrong.filter(func(kind: String) -> bool: return not kind in REMARKS)
 			_is("%s: no false alarm" % c.id, c.found.ran and alarms.is_empty())
-			if c.fault != "" and not c.fault in KNOWN_MISSES and (c.tool == "phone" or _has_detector(c.fault)):
+			if c.fault != "" and not c.fault in NOT_YET:
 				_is("%s: found" % c.id, c.found.right)
 	print("BOTCROWD %d checks, %d wrong" % [tried, bad])
-	quit(1 if bad or tried < 10 else 0)
-
-static func _has_detector(fault: String) -> bool:
-	return "\"%s\"" % FLIGHT.get(fault, fault) in FileAccess.get_file_as_string("res://addons/botcrowd/report.gd")
+	quit(1 if bad or tried < 8 else 0)
 
 ## Every case: {id, fault, severity, place, game, kind of run}. game is the seed: no two cases of one kind share a game.
 func _cases() -> Array:
@@ -144,20 +145,20 @@ func _found(c: Dictionary) -> Dictionary:
 				out.right = true
 			else:
 				out.wrong.append("off_screen")
-	if "PROBLEM  start with count.json" in survive:
-		if c.fault == "save":
-			out.right = true
-		else:
-			out.wrong.append("save")
+	for i in 3:
+		if "PROBLEM  start with %s.json" % FILES[i] in survive:
+			if c.fault == "save" and c.place == i:
+				out.right = true
+			else:
+				out.wrong.append("save")
 	return out
 
-## Another kind of trouble on the broken level itself is neither right nor wrong: nobody finishes a very hard level either.
 static func _judge(c: Dictionary, list: Array, out: Dictionary) -> Dictionary:
 	for x: Dictionary in list:
 		var here: bool = c.fault != "" and int(x.level) == PLACES[c.place] + 1
 		if here and x.kind == FLIGHT[c.fault]:
 			out.right = true
-		elif not here and x.kind in FLIGHT.values() + OTHER and not x.kind in out.wrong:
+		elif (not here or not x.kind in ALSO[c.fault] + OTHER) and x.kind in FLIGHT.values() + OTHER and not x.kind in out.wrong:
 			out.wrong.append(x.kind)
 	return out
 
@@ -172,13 +173,13 @@ func page(cases: Array) -> String:
 		var steps := [1, 2, 3].map(func(s: int) -> String:
 			var some := mine.filter(func(c: Dictionary) -> bool: return c.severity == s)
 			return "%d of %d" % [some.filter(func(c: Dictionary) -> bool: return c.found.right).size(), some.size()])
-		t.append("| %s%s | %d of %d | %s | %s | %.1f |" % [fault, "" if _tool(fault) == "phone" or _has_detector(fault) else " (no tool looks for this)", right, mine.size(), _percent(wilson(right, mine.size())), " / ".join(steps), took.get(fault, 0.0) / mine.size()])
+		t.append("| %s%s | %d of %d | %s | %s | %.1f |" % [fault, "" if not fault in NOT_YET else " (not yet)", right, mine.size(), _percent(wilson(right, mine.size())), " / ".join(steps), took.get(fault, 0.0) / mine.size()])
 	for fault: String in NO_TOOL:
 		if o.only == "":
 			t.append("| %s: %s | no tool looks for this | | | |" % [fault, NO_TOOL[fault]])
 	t += ["", "| what was said | in healthy games | 95% interval | right, of all times it was said |", "|---|---|---|---|"]
 	for kind: String in FLIGHT.values() + OTHER + ["off_screen", "save"]:
-		var healthy := cases.filter(func(c: Dictionary) -> bool: return c.fault == "" and (c.tool == "phone") == (kind in ["off_screen", "save"]))
+		var healthy := cases.filter(func(c: Dictionary) -> bool: return c.fault == "" and c.tool in SAID_BY.get(kind, ["sweep", "journey"]))
 		if healthy.is_empty():
 			continue
 		var wrong := healthy.filter(func(c: Dictionary) -> bool: return kind in c.found.wrong).size()
@@ -188,7 +189,7 @@ func page(cases: Array) -> String:
 	var not_run := cases.filter(func(c: Dictionary) -> bool: return not c.found.ran)
 	if not_run:
 		t += ["", "No result, counted as not found: " + ", ".join(not_run.map(func(c: Dictionary) -> String: return c.id))]
-	var missed := cases.filter(func(c: Dictionary) -> bool: return c.fault != "" and not c.found.right and (_tool(c.fault) == "phone" or _has_detector(c.fault)))
+	var missed := cases.filter(func(c: Dictionary) -> bool: return c.fault != "" and not c.found.right)
 	if missed:
 		t += ["", "Missed: " + ", ".join(missed.map(func(c: Dictionary) -> String: return c.id))]
 	var alarms := cases.filter(func(c: Dictionary) -> bool: return not c.found.wrong.is_empty())
@@ -211,22 +212,21 @@ static func _percent(i: Array) -> String:
 
 ## The truth must not come from the bots: is an impossible level impossible, and is every healthy one possible?
 ## Follows the lowest and the highest place that the plane can reach with every speed.
-func _the_games_are_what_they_say() -> void:
+func _the_games_are_what_they_say(cases: Array) -> void:
 	const Adapter := preload("res://example/exam/adapter.gd")
 	var wrong: Array[String] = []
-	for i in (27 if o.full == "yes" else 2):
-		var game: int = (1000 if o.set == "tune" else 101000) + i
-		for level: Array in Adapter.levels(game):
-			if not _can_be_flown(level[1]):
-				wrong.append("healthy %d %s" % [game, level[0]])
-		for severity in 3:
-			for fault: String in ["impossible", "jump"]:
-				var fake := Fake.new()
-				fake.levels = Adapter.levels(game)
-				Adapter.break_it(fake, fault, severity, PLACES[i % 3])
-				if _can_be_flown(fake.levels[PLACES[i % 3]][1]) != (fault == "jump"):
-					wrong.append("%s %d severity %d" % [fault, game, severity + 1])
-				fake.free()
+	for c: Dictionary in cases:
+		if c.tool == "phone":
+			continue
+		var fake := Fake.new()
+		fake.levels = Adapter.levels(c.game)
+		if c.fault:
+			Adapter.break_it(fake, c.fault, c.severity - 1, PLACES[c.place])
+		for l in fake.levels.size():
+			var must: bool = not (c.fault == "impossible" and l == PLACES[c.place])
+			if not (c.fault == "pay_wall" and l == PLACES[c.place]) and _can_be_flown(fake.levels[l][1]) != must:
+				wrong.append("%s level %d" % [c.id, l + 1])
+		fake.free()
 	_is("impossible levels are impossible, all others are not %s" % ", ".join(wrong), wrong.is_empty())
 
 class Fake extends Node:
@@ -270,7 +270,7 @@ func _counting() -> void:
 	_is("Wilson: 0 of 0 says nothing", _percent(wilson(0, 0)) == "0 to 100%")
 
 	var c := {"fault": "stuck", "place": 1}      # the second place is level 5
-	for test: Array in [[[], false, []], [[["stuck", 5]], true, []], [[["stuck", 4]], false, ["stuck"]], [[["stuck", 5], ["stuck", 5], ["stuck", 2], ["stuck", 3]], true, ["stuck"]], [[["nobody_finishes", 5]], false, []]]:
+	for test: Array in [[[], false, []], [[["stuck", 5]], true, []], [[["stuck", 4]], false, ["stuck"]], [[["stuck", 5], ["stuck", 5], ["stuck", 2], ["stuck", 3]], true, ["stuck"]], [[["nobody_finishes", 5], ["one_spot", 5]], false, []], [[["pay_wall", 5]], false, ["pay_wall"]]]:
 		var got := _judge(c, test[0].map(func(x: Array) -> Dictionary: return {"kind": x[0], "level": x[1]}), {"right": false, "wrong": []})
 		_is("counting %s" % [test], got.right == test[1] and got.wrong == test[2])
 

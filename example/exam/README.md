@@ -34,3 +34,18 @@ A mistake counts as **found** only if the tool names it by itself, with the righ
 ## What it does not say
 
 These are two tiny games of our own with mistakes that we thought of. The shares hold for them and say little about yours. With 27 games a result of 0 false alarms still allows up to 12%.
+
+## Results
+
+Tuning set, 8 players of each kind on each level, Godot 4.7.2:
+
+| Mistake | Found | 95% interval | False alarms in healthy games |
+|---|---|---|---|
+| Impossible level | 27 of 27 | 88 to 100% | 0 of 27 |
+| Stuck | 27 of 27 | 88 to 100% | 0 of 54 |
+| Broken save | 27 of 27 | 88 to 100% | 0 of 27 |
+| Button off a small screen | 27 of 27 | 88 to 100% | 0 of 27 |
+| Pay wall | 9 of 27 | 19 to 52% | 0 of 27 |
+| Sudden jump, far too easy level | 0 of 27 each, no tool looks for them | 0 to 12% | |
+
+The report also explains losses ("the player saw it when it was already too late. Show it earlier"). It did so in 54 of 54 healthy games, about levels with nothing wrong. That is counted as a remark, not as an alarm, but it reads like one.

@@ -86,6 +86,10 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/calibration_check.gd'
 
+      - name: Short exam, one game for each kind of mistake and healthy twins
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/exam/exam.gd'
+
       - name: Test tools find the mistakes made on purpose
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://showcase/check.gd'

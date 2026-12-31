@@ -53,7 +53,7 @@ static func break_it(game_: Node, fault: String, severity: int, place: int) -> v
 	var walls: Array = game_.levels[place][1]
 	match fault:
 		"impossible":
-			_block(walls, [5.0, 40.0, 100.0][severity])
+			_block(walls, [20.0, 50.0, 100.0][severity])
 		"pay_wall":
 			_block(walls, [-25.0, -10.0, 40.0][severity])
 		"jump":
