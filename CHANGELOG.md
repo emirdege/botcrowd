@@ -10,6 +10,9 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 - A normal level beside one that is far too easy is not called a jump.
 - Real-time runs take about 3 to 4 times as long because of these extra players. `climb=no` leaves these players out.
 - **A panel in the Godot editor**: start a test, watch it, stop it, open its report. No terminal needed.
+- **`touch.gd`** touches what a game draws itself with a real finger, on five screen sizes, and finds touches that are swallowed, count twice, go to the neighbour or count although they should not. It needs a small file that says where things lie.
+- **`walk.gd`** goes through any game with taps and drags and takes pictures: for another game only the steps change.
+- Buttons for testing in `parts/shell.gd` have a screen of their own, and a released game has no way to it. `release.gd` warns of such buttons in other games.
 - **Templates** for match-3, platform and idle games, and `check_adapter.gd`, which says what is wrong with an adapter before any bot plays.
 - **`idle.gd`**: 30 days of an idle game, with people who pay, watch ads or do neither.
 - **The report says what to look at**: sudden jumps in difficulty, levels that are far too easy, places that paying players pass more often, and which values of a level are out of line. `try.gd` tries other values with other players.
