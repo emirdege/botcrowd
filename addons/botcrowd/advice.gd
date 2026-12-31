@@ -2,8 +2,10 @@ extends RefCounted
 ## Finds levels that stand out from their neighbours, and says which value of the game to change, by how much and why.
 ## Everything here compares levels with each other. Whether a level SHOULD be harder than its neighbours only its maker knows.
 
+const Personas := preload("personas.gd")
 const SURE := 3.0          # so many standard errors apart. Many levels are looked at, so 2 would find something in every game
 const JUMP := 1.0          # losses for each player more than the levels around it
+const OCTAVE := 0.4        # a level that forgives this much less than those beside it: only three quarters. 1 would be only half
 const PEOPLE := 12         # with fewer players on a level nothing is said about it
 const GAP := 0.05          # the pay wall: the real difference is at least this large, with 95% certainty
 
@@ -21,6 +23,53 @@ static func trouble(rows: Array, realtime: bool) -> Dictionary:
 	var out := {}
 	for l: int in by:
 		out[l] = by[l].values()
+	return out
+
+## Is this what a climber measured, and not an attempt of a player? An adapter may use any name in outcome(), so both must fit.
+static func measured(r: Dictionary) -> bool:
+	return str(r.get("result", "")) == "measured" and Personas.CLIMBERS.has(r.persona)
+
+## Nothing can be learned from a climber whose game hung or had a script error. The report names those as problems.
+static func _sound(climbers: Array) -> Array:
+	return climbers.filter(func(r: Dictionary) -> bool: return not r.has("errors") and not r.has("frozen"))
+
+## What the climbers found: {"hands": {level: [one number for each climber]}, "timing": ...}. More means that the level forgives less.
+static func demands(climbers: Array) -> Dictionary:
+	var out := {}
+	for r: Dictionary in _sound(climbers):
+		out.get_or_add(r.persona, {}).get_or_add(int(r.level), []).append(Personas.CLIMBERS[r.persona].octaves - float(r.octave))
+	return out
+
+## Did any climber finish the level at all?
+static func passable(climbers: Array, l: int) -> bool:
+	return _sound(climbers).any(func(r: Dictionary) -> bool: return int(r.level) == l and r.won)
+
+## Those of climbs() that are large and sure enough to call the level a jump.
+static func clear(steps: Array) -> Array:
+	return steps.filter(func(c: Dictionary) -> bool: return c.d[0] >= OCTAVE and c.d[1] >= SURE and c.alone >= OCTAVE / 2.0)
+
+## How a level stands out for the climbers: {"kind", "d": [difference in octaves, how sure, ...], "alone": the smaller difference to one
+## neighbour}, the clearest kind first. Where difficulty rises fast and then stays, the middle of the rise is above the mean of its
+## neighbours too. That is no jump, so "alone" counts as well. And beside a level that is far too easy every other level looks hard:
+## such a neighbour is replaced by the one behind it.
+static func climbs(asked: Dictionary, l: int) -> Array:
+	var out := []
+	for kind: String in asked:
+		var all: Dictionary = asked[kind].duplicate()
+		for side: int in [-1, 1]:
+			if all.has(l + side) and all.has(l + 2 * side) and _mean(all[l + 2 * side])[0] - _mean(all[l + side])[0] >= OCTAVE:
+				all[l + side] = all[l + 2 * side]
+		var d := against(all, l, 5)
+		if d.is_empty():
+			continue
+		var most: float = Personas.CLIMBERS[kind].octaves
+		var around: Array = [l - 1, l, l + 1].filter(func(n: int) -> bool: return all.has(n)).map(func(n: int) -> float: return _mean(all[n])[0])
+		var alone := INF
+		for n: int in [l - 1, l + 1]:
+			if all.has(n):
+				alone = minf(alone, _mean(all[l])[0] - _mean(all[n])[0])
+		out.append({"kind": kind, "d": d, "alone": alone, "blind": around.max() < 0.25 or around.min() > most - 0.25})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.d[0] > b.d[0])
 	return out
 
 ## [middle, square of the standard error]
@@ -71,19 +120,32 @@ static func suspects(knobs: Dictionary, l: int, easier: bool) -> Array:
 
 ## Everything the report says about levels that are out of line. t: {level: {"title"}}, runs: the option adapter=.
 ## Every finding: kind, level, text, who, sure, evidence, change (or why there is none), expect.
-static func findings(rows: Array, shaky: Array, realtime: bool, journey: bool, knobs: Dictionary, title: Callable, broken: Array, adapter: String) -> Array[Dictionary]:
+static func findings(rows: Array, shaky: Array, climbers: Array, realtime: bool, journey: bool, knobs: Dictionary, title: Callable, broken: Array, adapter: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if journey:      # late levels are only seen by those who are left, so levels cannot be compared
 		return out
 	var all := trouble(rows, realtime)
 	var probe := trouble(shaky, realtime)
+	var asked := demands(climbers)
+	var blind := []
 	for l: int in all:
-		if not all.has(l + 1) or l in broken:      # the last level is often meant to be the hardest
+		if not all.has(l + 1):      # the last level is often meant to be the hardest
 			continue
 		var d := against(all, l)
-		if d and d[0] >= JUMP and d[1] >= SURE:
+		var steps := climbs(asked, l)
+		if l in broken and not passable(climbers, l):
+			continue
+		var sudden := clear(steps)
+		if steps and steps.all(func(c: Dictionary) -> bool: return c.blind):
+			blind.append(str(l + 1))
+		if sudden:
+			var c: Dictionary = sudden[0]
+			out.append(_say("jump", l, title.call(l) + ": a sudden jump in difficulty.", _who(rows, realtime, l), "a player can afford only %d%% of the %s that the levels beside it forgive%s" % [roundi(100.0 * pow(2.0, -c.d[0])), {"hands": "unsteadiness", "timing": "time between two decisions", "reaction": "delay in seeing what happens"}[c.kind], ", and that with the best of several distances from danger" if climbers.any(func(r: Dictionary) -> bool: return r.care) else ""], knobs, true, adapter, "about as hard as the levels beside it"))
+		elif d and d[0] >= JUMP and d[1] >= SURE and steps.any(func(c: Dictionary) -> bool: return not c.blind):
+			out.append(_say("unconfirmed", l, title.call(l) + ": the usual players lose more here, but it does not clearly forgive less than each level beside it. Difficulty may rise here and stay, or it comes from how the adapter plays.", _who(rows, realtime, l), "%.1f losses and close calls for each player, %.1f on the levels beside it, %d players" % [d[0] + d[2], d[2], all[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
+		elif d and d[0] >= JUMP and d[1] >= SURE:
 			out.append(_say("jump", l, title.call(l) + ": a sudden jump in difficulty.", _who(rows, realtime, l), "%.1f losses and close calls for each player, %.1f on the levels beside it, %d players" % [d[0] + d[2], d[2], all[l].size()], knobs, true, adapter, "about as hard as the levels beside it"))
-		if not realtime or not all.has(l - 1) or not probe.has(l):
+		if l in broken or not realtime or not all.has(l - 1) or not probe.has(l):
 			continue
 		d = against(probe, l, 8)      # one kind of player only
 		# Beside a level that is far too hard every level looks easy. So it also has to be easier than each of the two alone.
@@ -91,6 +153,8 @@ static func findings(rows: Array, shaky: Array, realtime: bool, journey: bool, k
 		var beside := each.all(func(x: Array) -> bool: return x and x[0] <= -JUMP and x[1] <= -2.0)
 		if d and d[0] <= -JUMP and d[1] <= -SURE and all[l].max() == 0.0 and beside:
 			out.append(_say("too_easy", l, title.call(l) + ": far easier than the levels beside it.", "everybody", "nobody came close to losing, and even very unsteady hands lost %.1f times each, %.1f on the levels beside it" % [d[0] + d[2], d[2]], knobs, false, adapter, "a few close calls, as on the levels beside it"))
+	if blind:
+		out.append({"kind": "not_measured", "level": 0, "text": "Could not measure how much level %s forgive%s: neither unsteady hands nor late ones make a difference there, or even the best ones lose. That nothing is said about a jump there means nothing." % [", ".join(blind), "s" if blind.size() == 1 else ""]})
 	return out
 
 ## Who has more trouble here than beside it, the worst first.

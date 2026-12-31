@@ -11,6 +11,8 @@ extends SceneTree
 ##   spenders=free,ads,small,big   spending types for mode=journey
 ##   personas=novice,impatient,expert   seed=1
 ##   shaky=no    leave out the players with very unsteady hands who find levels that are far too easy (real-time games)
+##   climb=no    leave out those who measure how unsteady or late a player may be on each level (real-time games). Faster, but a
+##               sudden jump then stays hidden if the adapter keeps a wide distance from danger
 ##   turn=gap:4:120   a value from the adapter's knobs() for this run only: name:level:value, the first level is 0. See try.gd
 ##   set=reaction:0.2,error:0.1    these values for every personality
 ##   scale=error:1.4               every personality's own value times this
@@ -27,7 +29,7 @@ func _initialize() -> void:
 func _own(o: Dictionary) -> String:
 	var out := ""
 	for k: String in o:
-		if not k in ["adapter", "n", "losses", "out", "minutes", "workers", "from", "to", "mode", "spenders", "personas", "seed", "set", "scale", "stuck", "before", "import", "shaky", "turn"] and o[k] != "":
+		if not k in ["adapter", "n", "losses", "out", "minutes", "workers", "from", "to", "mode", "spenders", "personas", "seed", "set", "scale", "stuck", "before", "import", "shaky", "climb", "turn"] and o[k] != "":
 			out += " %s=%s" % [k, o[k]]
 	return out
 
@@ -55,6 +57,8 @@ func _run() -> int:
 	var realtime := preload("alone.gd").realtime(o.adapter)
 	if realtime and o.get("mode", "sweep") == "sweep" and not o.has("personas") and o.get("shaky", "") != "no":
 		o.personas = "novice,impatient,expert,shaky"
+		if o.get("climb", "") != "no":      # not with shaky=no: then only people play
+			o.personas += "," + ",".join(Personas.CLIMBERS.keys())
 	var home := out.path_join("userdata")
 	var personas: Dictionary = Personas.REALTIME if realtime else Personas.ALL
 	var wrong := Personas.wrong_option(personas, o.get("set", ""))
@@ -82,7 +86,7 @@ func _run() -> int:
 			args += ["--fixed-fps", "60"]
 		args += ["--path", project, "--script", "res://addons/botcrowd/%s.gd" % ("realtime" if realtime else "runner"), "--"]
 		for k: String in o:
-			if not k in ["out", "workers", "minutes", "before", "import", "shaky"]:
+			if not k in ["out", "workers", "minutes", "before", "import", "shaky", "climb"]:
 				args.append("%s=%s" % [k, o[k]])
 		args += ["worker=%d" % w, "workers=%d" % count, "out=" + out.path_join("worker_%d.jsonl" % w)]
 		if OS.get_name() in ["Linux", "macOS"]:   # stay out of the way of other programs

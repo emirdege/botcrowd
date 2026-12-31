@@ -25,7 +25,7 @@ func sense() -> Variant:
 	return {"at": game.player.position, "speed": game.player.velocity, "floor": game.player.is_on_floor()}      # YOURS
 
 ## What a perfect player would do: x to run, y below 0 to jump.
-func decide(seen: Variant, _p: Dictionary) -> Vector2:
+func decide(seen: Variant, p: Dictionary) -> Vector2:
 	var danger := INF
 	for g: Array in game.levels[game.level].ground:      # YOURS: the next edge or obstacle in front of the figure
 		if g[1] > seen.at.x and g[1] < game.levels[game.level].flag:
@@ -33,7 +33,7 @@ func decide(seen: Variant, _p: Dictionary) -> Vector2:
 	for x: float in game.levels[game.level].spikes:
 		if x + 20 > seen.at.x:
 			danger = minf(danger, x - 30)
-	return Vector2(1.0, -1.0 if danger - seen.at.x < 45.0 else 0.0)
+	return Vector2(1.0, -1.0 if danger - seen.at.x < 45.0 * p.care else 0.0)      # p.care: other distances are tried too
 
 ## Turns the wish into keys. The bot's hand shakes, so do not react to small values.
 func act(control: Vector2) -> void:

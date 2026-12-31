@@ -4,7 +4,7 @@ extends "res://example/botcrowd_adapter.gd"
 ## The same exam= without fault= gives the healthy twin: everything else is the same.
 
 const Game := preload("res://example/exam/game.gd")
-var o := {"exam": "1", "fault": "", "severity": "1", "place": "0", "shop": ""}
+var o := {"exam": "1", "fault": "", "severity": "1", "place": "0", "shop": "", "margin": ""}
 
 func start_game() -> Node:
 	for arg in OS.get_cmdline_user_args():
@@ -32,6 +32,18 @@ static func levels(seed_: int) -> Array:
 			walls.append([480.0 + w * 310.0, middle, 185.0 - l * 13.0 + rng.randf_range(-8.0, 8.0)])
 		out.append(["Level %d" % (l + 1), walls])
 	return out
+
+## margin=10: how far from the edge of a gap the author of this adapter wants to stay, in pixels. A guess, as in every
+## adapter. Without it the plane aims for the middle.
+func decide(seen: Variant, p: Dictionary) -> Vector2:
+	if o.margin == "":
+		return super(seen, p)
+	for w: Array in walls():
+		if w[0] + Flight.WALL > seen.x:
+			var room := maxf(0.0, w[2] * 0.5 - Flight.RADIUS - float(o.margin) * p.care)
+			var target := clampf(seen.y, w[1] - room, w[1] + room)
+			return Vector2(0, clampf((seen.y + seen.vy * 0.15 - target) / 30.0, -1.0, 1.0))
+	return super(seen, p)
 
 func economy() -> BotcrowdEconomy:
 	var e := MoneyShop.new()

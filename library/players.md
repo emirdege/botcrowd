@@ -20,6 +20,7 @@ No value here is a direct measurement of people playing phone games.
 | `error` | 0.28 / 0.2 / 0.07 | Guess | It is a share of the whole stick. Studies give pixels or degrees. `calibrate.gd` can fit it to your players. |
 | `learn_floor` | 0.6 / 0.8 / 0.4 | Guess | |
 | `boldness` | 0.2 / 0.9 / 0.7 | Guess | |
+| `care` | 1.0 / 1.0 / 1.0 | Guess | Multiplies the distance from danger that your adapter keeps. 1 is your own guess. |
 
 ## Puzzles and turns
 

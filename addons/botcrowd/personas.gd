@@ -24,16 +24,36 @@ const ALL := {
 ##   error        how far the hand strays from what was intended (1 = full stick)
 ##   learn_floor  share of that error left after many tries on the same level
 ##   boldness     0 safe route and gentle, 1 always the risky, fast choice
+##   care         how many times the distance from danger that the author of the adapter chose. 1 for everybody but the climbers below
 const REALTIME := {
-	"novice": {"reaction": 0.30, "foresight": 0.95, "lookahead": 0.5, "think_every": 0.15, "error": 0.28, "learn_floor": 0.6, "boldness": 0.2},
-	"impatient": {"reaction": 0.22, "foresight": 0.95, "lookahead": 0.5, "think_every": 0.12, "error": 0.20, "learn_floor": 0.8, "boldness": 0.9},
-	"expert": {"reaction": 0.16, "foresight": 1.0, "lookahead": 1.2, "think_every": 0.04, "error": 0.07, "learn_floor": 0.4, "boldness": 0.7},
+	"novice": {"reaction": 0.30, "foresight": 0.95, "lookahead": 0.5, "think_every": 0.15, "error": 0.28, "learn_floor": 0.6, "boldness": 0.2, "care": 1.0},
+	"impatient": {"reaction": 0.22, "foresight": 0.95, "lookahead": 0.5, "think_every": 0.12, "error": 0.20, "learn_floor": 0.8, "boldness": 0.9, "care": 1.0},
+	"expert": {"reaction": 0.16, "foresight": 1.0, "lookahead": 1.2, "think_every": 0.04, "error": 0.07, "learn_floor": 0.4, "boldness": 0.7, "care": 1.0},
 	## Not a person: no delay, no mistakes. If even this loses, the level itself may be broken.
-	"machine": {"reaction": 0.0, "foresight": 1.0, "lookahead": 1.2, "think_every": 0.03, "error": 0.0, "learn_floor": 1.0, "boldness": 0.0},
+	"machine": {"reaction": 0.0, "foresight": 1.0, "lookahead": 1.2, "think_every": 0.03, "error": 0.0, "learn_floor": 1.0, "boldness": 0.0, "care": 1.0},
 	## Not a person either: a novice whose hand strays three times as far. On easy levels nobody else ever loses, and then
 	## nothing tells an easy level from a far too easy one. The report uses these players for that and shows them nowhere.
-	"shaky": {"reaction": 0.30, "foresight": 0.95, "lookahead": 0.5, "think_every": 0.15, "error": 0.84, "learn_floor": 0.6, "boldness": 0.2},
+	"shaky": {"reaction": 0.30, "foresight": 0.95, "lookahead": 0.5, "think_every": 0.15, "error": 0.84, "learn_floor": 0.6, "boldness": 0.2, "care": 1.0},
 }
+
+## Climbers. They are not people but a measuring tool (an adaptive staircase, as used for eyesight and hearing): after every win
+## their hands get worse, after every loss better, until they lose about half of the time. How bad the hands may be is how
+## forgiving the level is. The distance from danger in an adapter is a guess of its author, and it can hide a hard level. So a climber
+## that loses tries the same load again with other distances, and one that works is enough. A distance that lost twice where another one
+## won is left out, to save time. The rest of the report never mentions them.
+##   from   the value of "what" at the start of the ladder. Each octave doubles it
+const CLIMBERS := {
+	"hands": {"what": "error", "from": 0.01, "octaves": 8.0},
+	"timing": {"what": "think_every", "from": 1.0 / 60.0, "octaves": 6.5},      # rarely decides anew
+	"reaction": {"what": "reaction", "from": 1.0 / 60.0, "octaves": 6.5, "people": 5},      # sees everything late: how long a warning lasts
+}
+const CARES := [1.0, 5.0, 0.2, 25.0]
+const CLIMBS := 10      # rounds of each climber on each level
+
+static func climber(kind: String, octave: float, care: float) -> Dictionary:
+	var p := {"reaction": 0.1, "foresight": 1.0, "lookahead": 0.0, "think_every": 0.05, "error": 0.0, "learn_floor": 1.0, "boldness": 0.2, "care": care}
+	p[CLIMBERS[kind].what] = CLIMBERS[kind].from * pow(2.0, octave)
+	return p
 
 ## The numbers of one personality after the options set=error:0.1 (this value) and scale=error:1.4 (its own value times this).
 static func tuned(all: Dictionary, name_: String, set_: String, scale: String) -> Dictionary:

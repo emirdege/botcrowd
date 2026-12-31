@@ -6,6 +6,9 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 
 **New**
 
+- **Sudden jumps no longer depend on how careful your adapter is.** Extra players measure how much each level forgives, and try other distances from danger than yours. Multiply your distance in `decide()` with `p.care`. In the last of [four blind tests](example/guess/README.md) this found 20 of 25 jumps, before 6 of 25. One of five games was missed at every distance, so the goal we had set was not reached.
+- A normal level beside one that is far too easy is not called a jump.
+- Real-time runs take about 3 to 4 times as long because of these extra players. `climb=no` leaves these players out.
 - **A panel in the Godot editor**: start a test, watch it, stop it, open its report. No terminal needed.
 - **Templates** for match-3, platform and idle games, and `check_adapter.gd`, which says what is wrong with an adapter before any bot plays.
 - **`idle.gd`**: 30 days of an idle game, with people who pay, watch ads or do neither.
@@ -23,8 +26,8 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 **Known limits**
 
 - The players are still guesses. They have not been compared with real people.
-- In the exam the bots missed 7 of 27 sudden jumps, 8 of 27 levels that were too easy and 5 of 27 places that paying players pass more often.
-- How far your adapter stays away from danger is a guess, and it can change the losses many times over. Try two distances.
+- In the exam the bots missed 7 of 27 levels that were too easy and 2 of 27 places that paying players pass more often.
+- The losses of the usual players still depend on how far your adapter stays away from danger. Only the search for sudden jumps does not. In turn-based games `judge()` is a guess too, and nothing tests it.
 
 ## 0.2.0
 

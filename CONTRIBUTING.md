@@ -21,6 +21,7 @@ godot --headless --path . --script res://example/calibration_check.gd  # calibra
 godot --headless --path . --script res://example/adapter_check.gd  # check_adapter.gd finds broken adapters, and the templates work
 godot --headless --path . --script res://example/plugin_check.gd  # the panel in the editor starts tests and stops them all
 python release/check.py  # the package for the Asset Store works in an empty project (set GODOT to your Godot)
+godot --headless --path . --script res://example/guess/check.gd  # a jump in difficulty is found whatever distance from danger the adapter keeps
 godot --headless --path . --script res://example/exam/exam.gd  # short exam: games with one mistake each, and healthy ones
 godot --headless --path . --script res://showcase/check.gd   # the test tools still find the mistakes made on purpose
 godot --headless --path . --script res://parts/check.gd      # saves, interruptions, safe area, pretend store

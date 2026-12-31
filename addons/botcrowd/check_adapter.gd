@@ -11,6 +11,7 @@ var o := {"adapter": "res://botcrowd_adapter.gd", "level": "0", "seconds": "120"
 var a: Variant
 var problems := 0
 var unknown := 0
+var cares := false      # decide() listens to p.care
 var begun := false
 var level := 0
 
@@ -403,6 +404,11 @@ func _realtime() -> void:
 func _plan(p: Dictionary) -> Vector2:
 	var now: Variant = a.sense()
 	var plan: Vector2 = a.decide(now, p)
+	if not cares:
+		for care: float in Personas.CARES:
+			var other := p.duplicate()
+			other.care = care
+			cares = cares or not a.decide(now, other).is_equal_approx(plan)
 	if a.imagine(now, plan, 0.0, p.lookahead, p) >= 1.0:
 		return plan
 	var best := plan
@@ -503,5 +509,9 @@ func _to_the_end(p: Dictionary) -> void:
 	_is(not ended.is_empty(), "a round ends: %s" % ", ".join(ended.keys()), "state()", "after %s seconds, played well and not played at all, nobody had won or lost. state() has to say \"won\" or \"lost\" at the end" % o.seconds)
 	_is(out_of_range == "", "progress() stays between 0 and 1", "progress()", "said %s. It is the share of the level, 0 to 1" % out_of_range)
 	_is(most > 0.01, "progress() grows", "progress()", "never grew. The bots then think that everybody is stuck")
+	if cares:
+		_ok("decide() keeps other distances from danger when p.care changes")
+	else:
+		_unknown("the distance from danger: decide() does the same with every p.care. If a number in it says how far to stay away, multiply it with p.care. Otherwise that guess can hide a hard level")
 	if not ended.has("won"):
 		_unknown("winning: a careful player did not win level %d. It may be hard, or decide() may be wrong. Look at the experts in the report" % (level + 1))

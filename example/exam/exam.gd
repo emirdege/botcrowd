@@ -3,7 +3,7 @@ extends SceneTree
 ## each and a healthy twin of every one, runs the tools and counts. The rules are in README.md beside this file.
 ## godot --headless --path . --script res://example/exam/exam.gd                 the short exam, for every change
 ##   full=yes      27 games for each mistake: 3 severities x 3 places x 3 seeds. Some minutes
-##   set=test      the games that are kept for the end. Default: tune, the ones to work with
+##   set=test      the games that are kept for the end. Default: tune, the ones to work with. test was opened for 0.3.0, second after it
 ##   only=jump     one kind of mistake   n=8   players of each kind on each level
 ##   repair=yes    instead: do the repairs help that try.gd finds for the 9 sudden jumps of severity 3?
 ##   again=yes     only count again, from the results that are there
@@ -22,6 +22,8 @@ const NOT_YET := []      # mistakes that are not found today even when they are 
 ## What else may truly be said about the broken level. Any other kind of trouble named there is a wrong answer.
 const ALSO := {"impossible": ["jump"], "jump": ["nobody_finishes"], "too_easy": [], "stuck": ["nobody_finishes", "jump"], "pay_wall": ["jump", "nobody_finishes"]}
 const NO_TOOL := {"fake_choice": "a choice that changes nothing", "tap": "a touch that is swallowed"}
+const FIRST := {"tune": 1000, "test": 101000, "second": 201000}      # the first seed of each set
+
 var o := {"full": "", "set": "tune", "only": "", "n": "8", "again": "", "repair": ""}
 var bad := 0
 var tried := 0
@@ -61,7 +63,7 @@ func _initialize() -> void:
 ## Every case: {id, fault, severity, place, game, kind of run}. game is the seed: no two cases of one kind share a game.
 func _cases() -> Array:
 	var out := []
-	var first := 1000 if o.set == "tune" else 101000
+	var first: int = FIRST[o.set]
 	var faults := (FLIGHT.keys() + ["off_screen", "save"]).filter(func(f: String) -> bool: return o.only in ["", f])
 	for i in 27:
 		if o.full != "yes" and i != 14:    # severity 3, a place in the middle
@@ -84,7 +86,7 @@ func _cases() -> Array:
 func _repairs() -> void:
 	var out: String = Alone.folder(OUT + "/repair")
 	var running := []
-	var games := range(18, 27).map(func(i: int) -> Array: return [(1000 if o.set == "tune" else 101000) + i, PLACES[i / 3 % 3]])
+	var games := range(18, 27).map(func(i: int) -> Array: return [FIRST[o.set] + i, PLACES[i / 3 % 3]])
 	for g: Array in games:
 		while running.size() >= 3:
 			running = _wait(running)
@@ -194,7 +196,7 @@ static func _judge(c: Dictionary, list: Array, out: Dictionary) -> Dictionary:
 	return out
 
 func page(cases: Array) -> String:
-	var t: Array[String] = ["# Exam: %s games, %s players of each kind on each level" % ["short set of" if o.full != "yes" else ("test" if o.set == "test" else "tuning"), o.n], "",
+	var t: Array[String] = ["# Exam: %s games, %s players of each kind on each level" % ["short set of" if o.full != "yes" else {"tune": "tuning", "test": "test", "second": "second test"}[o.set], o.n], "",
 		"| mistake | found | 95% interval | severity 1 / 2 / 3 | seconds for one game |", "|---|---|---|---|---|"]
 	for fault: String in FLIGHT.keys() + ["off_screen", "save"]:
 		var mine := cases.filter(func(c: Dictionary) -> bool: return c.fault == fault)

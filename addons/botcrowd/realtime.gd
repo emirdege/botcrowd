@@ -50,6 +50,7 @@ var wallet: BotcrowdSpender
 var t0 := 0
 var all_jobs := 0
 var told := -1000
+var care_matters := false     # in this attempt another distance from danger would have changed what decide() does
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -93,7 +94,7 @@ func _list_jobs() -> void:
 	else:
 		for level in range(int(o.from), last):
 			for persona: String in o.personas.split(","):
-				for i in int(o.n):
+				for i in (mini(BotcrowdPersonas.CLIMBERS[persona].get("people", 8), int(o.n)) if BotcrowdPersonas.CLIMBERS.has(persona) else int(o.n)):      # so few climbers are enough, because each plays many rounds
 					if k % int(o.workers) == int(o.worker):
 						jobs.append({"level": level, "persona": persona, "player": i})
 					k += 1
@@ -119,6 +120,9 @@ func _process(delta: float) -> bool:
 			told = Time.get_ticks_msec()
 			preload("alone.gd").progress(o.out, all_jobs - jobs.size(), all_jobs)
 		job = jobs.pop_front()
+		if BotcrowdPersonas.CLIMBERS.has(job.persona):
+			_climb_on()
+			return false
 		p = BotcrowdPersonas.tuned(BotcrowdPersonas.REALTIME, job.persona, o.set, o.scale)
 		rng.seed = hash("%s/%s/%d/%d" % [o.seed, job.persona, job.player, job.level])
 		seed(rng.randi())   # the game's own random numbers repeat too
@@ -143,6 +147,9 @@ func _process(delta: float) -> bool:
 		if last_state == "playing":
 			a.release()
 			played += in_state
+			if job.has("octave"):
+				_climbed(s == "won")
+				return false
 			_log(s)
 			if s == "won" or losses >= int(o.losses):
 				_next(s == "won")
@@ -172,9 +179,79 @@ func _process(delta: float) -> bool:
 		"lost": a.retry(in_state)
 	if s != "playing" and not job.is_empty() and in_state > 60.0:
 		a.release()
+		if job.has("octave"):
+			job.frozen += 1
+			if job.frozen >= 3:      # the game hangs. Enough seen
+				job.round = BotcrowdPersonas.CLIMBS
+				job.arm = job.arms.size() - 1
+			_climbed(false)
+			return false
 		_log("frozen in " + s)
 		job = {}
 	return false
+
+## Climbers: see personas.gd. The next attempt. All distances get the same luck.
+func _climb_on() -> void:
+	if not job.has("octave"):
+		job.merge({"octave": 4.0, "step": 2.0, "round": 0, "arms": BotcrowdPersonas.CARES.duplicate(), "arm": 0, "up": 0, "seen": [], "wins": {}, "fails": {}, "care": false, "frozen": 0})
+	p = BotcrowdPersonas.climber(job.persona, job.octave, job.arms[job.arm])
+	rng.seed = hash("%s/%s/%d/%d/%d" % [o.seed, job.persona, job.player, job.level, job.round])
+	seed(rng.randi())
+	boldness = p.boldness
+	losses = 0
+	care_matters = false
+	a.begin_level(job.level, rng)
+	last_state = ""
+
+func _climbed(won: bool) -> void:
+	attempts += 1
+	job.care = job.care or care_matters
+	if not won:
+		job.fails.get_or_add(job.arms[job.arm], []).append(job.octave)
+	# If no other distance would have changed anything, the others would play the same game again.
+	if not won and (care_matters or job.arm > 0) and job.arm + 1 < job.arms.size():
+		job.arm += 1
+		_climb_on()
+		return
+	if won:      # try first next time what worked
+		var arm: float = job.arms.pop_at(job.arm)
+		job.arms.push_front(arm)
+		job.wins[arm] = maxf(job.wins.get(arm, 0.0), job.octave)
+	job.arm = 0
+	if not job.wins.is_empty():      # leave out distances that lost twice where another one won. What works with steady hands may not be what works with bad ones
+		var top: float = job.wins.values().max()
+		job.arms = job.arms.filter(func(x: float) -> bool: return job.wins.get(x, -1.0) >= top or job.fails.get(x, []).filter(func(y: float) -> bool: return y <= top).size() < 2)
+	job.round += 1
+	var most: float = BotcrowdPersonas.CLIMBERS[job.persona].octaves
+	var way := 1 if won else -1
+	if job.up != 0 and way != job.up:
+		job.step = maxf(0.5, job.step / 2.0)
+	job.up = way
+	if job.step <= 0.5:
+		job.seen.append(job.octave)
+	var next: float = clampf(job.octave + way * job.step, 0.0, most)
+	if next == job.octave and job.step > 0.5:      # at an end of the ladder
+		job.step = 0.5
+	job.octave = next
+	# Three wins in a row at the top, counted once the steps are small: the level does not ask for this at all.
+	job.top = job.get("top", 0) + 1 if won and job.seen and job.seen[-1] == most else 0
+	if job.round < BotcrowdPersonas.CLIMBS and job.top < 3:
+		_climb_on()
+		return
+	var mean: float = job.octave
+	if job.seen:
+		mean = job.seen.reduce(func(x: float, y: float) -> float: return x + y, 0.0) / job.seen.size()
+	var r := {"persona": job.persona, "player": job.player, "level": job.level, "name": a.level_name(job.level), "result": "measured", "octave": snappedf(mean, 0.001), "care": job.care, "won": not job.wins.is_empty()}
+	if job.frozen > 0:
+		r["frozen"] = job.frozen
+	if errors.count > 0:
+		r["errors"] = errors.count
+		r["first_error"] = errors.first
+		errors.count = 0
+		errors.first = ""
+	f.store_line(JSON.stringify(r))
+	f.flush()
+	job = {}
 
 ## The same player goes on to the next level, or the job is over.
 func _next(won: bool) -> void:
@@ -193,6 +270,8 @@ func _play(delta: float) -> void:
 	wobble += -wobble * pull + Vector2(rng.randfn(), rng.randfn()) * float(p.error) * steady * sqrt(2.0 * pull)
 	if in_state >= next_think:
 		next_think = in_state + float(p.think_every)
+		if job.has("octave"):      # never the same rhythm, or all climbers of a level would be one and the same
+			next_think = in_state + float(p.think_every) * rng.randf_range(0.5, 1.5)
 		while seen.size() > 2 and float(seen[3]) <= in_state - float(p.reaction):
 			seen = seen.slice(2)
 		if float(seen[1]) <= in_state - float(p.reaction) or float(p.reaction) == 0.0:
@@ -208,13 +287,22 @@ func _play(delta: float) -> void:
 		best = now
 		best_at = in_state
 	elif in_state - best_at > float(o.stuck):
+		a.release()
+		if job.has("octave"):      # too careful to go on: this distance does not work
+			played += in_state
+			_climbed(false)
+			return
 		_log("stuck")
 		job = {}
-		a.release()
 
 ## Follow the plan; if that looks like it ends badly soon, take the way out that lasts longest.
 func _choose(now: Variant) -> Vector2:
-	var plan := a.decide(now, p)
+	var plan := a.decide(now, p)      # climbers look no further: what counts is the level, not the way out
+	if job.has("octave") and not care_matters:
+		for care: float in BotcrowdPersonas.CARES:
+			var other := p.duplicate()
+			other.care = care
+			care_matters = care_matters or not a.decide(now, other).is_equal_approx(plan)
 	var see := float(p.lookahead)
 	if see <= 0.0:
 		return plan

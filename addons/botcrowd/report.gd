@@ -1,20 +1,27 @@
 extends RefCounted
 ## Turns worker_*.jsonl into report.html (for people), summary.md (short, for Claude) and findings.json (for scripts).
 ## A finding is {"kind", "level" (the first is 1, 0 means the whole game), "text"}. Kinds: nobody_finishes, one_spot, left,
-## pay_wall, jump, too_easy, nobody_buys, change, stuck, script_error, incomplete, issue (from the adapter), why.
+## pay_wall, jump, unconfirmed, not_measured, too_easy, nobody_buys, change, stuck, script_error, incomplete, issue (from the adapter), why.
 
 ## The findings about levels also have who, evidence, sure, change and expect. See advice.gd.
 
 const Advice := preload("advice.gd")
+const Personas := preload("personas.gd")
 const BINS := 20
 
 static func write(dir: String, run: Dictionary) -> String:
-	var everybody := _read(dir)
+	var climbers := _read(dir)
+	var everybody := climbers.filter(func(r: Dictionary) -> bool: return not Advice.measured(r))
+	climbers = climbers.filter(Advice.measured)
 	var is_shaky := func(r: Dictionary) -> bool: return r.persona == "shaky"
 	var shaky := everybody.filter(is_shaky)
 	var rows := everybody.filter(func(r: Dictionary) -> bool: return not is_shaky.call(r))
 	if rows.is_empty():
-		return ""
+		if climbers:      # an older report here is not about this run
+			for old_report: String in ["findings.json", "summary.md", "report.html"]:
+				if FileAccess.file_exists(dir.path_join(old_report)):
+					DirAccess.remove_absolute(dir.path_join(old_report))
+		return "BOTCROWD only climbers played, so there is no report. What they measured is in %s" % dir if climbers else ""
 	var realtime: bool = rows[0].has("attempt")
 	var personas: Array = []
 	var levels := {}
@@ -61,7 +68,12 @@ static func write(dir: String, run: Dictionary) -> String:
 		if bad:
 			var one: Dictionary = problems.get_or_add("%s: %s" % [_title(t), bad], {"kind": "stuck" if "stuck" in bad or "frozen" in bad else "script_error" if "script error" in bad else "issue", "level": l + 1, "times": 0})
 			one.times += 1
-	var old := _read(run.before) if run.get("before", "") != "" else []
+	for r: Dictionary in climbers:
+		var bad := "script error: " + str(r.first_error) if r.has("errors") else "frozen, seen by those who measure" if r.has("frozen") else ""
+		if bad:
+			var one: Dictionary = problems.get_or_add("Level %d: %s" % [int(r.level) + 1, bad], {"kind": "script_error" if r.has("errors") else "stuck", "level": int(r.level) + 1, "times": 0})
+			one.times += 1
+	var old := _read(run.before).filter(func(r: Dictionary) -> bool: return not Advice.measured(r)) if run.get("before", "") != "" else []
 	personas.sort_custom(func(a: String, b: String) -> bool: return _rank(a) < _rank(b))
 	var list: Array = levels.values()
 	for t: Dictionary in list:
@@ -78,9 +90,9 @@ static func write(dir: String, run: Dictionary) -> String:
 		if t.level in broken:
 			var people: int = t.players.values().reduce(func(a: int, b: Dictionary) -> int: return a + b.size(), 0)
 			var one := Advice._say("nobody_finishes", t.level, "Nobody finished %s." % _title(t), "everybody", "0 of %d players" % people, knobs, true, run.get("adapter", ""), "some players finish it")
-			one.text += " Play it yourself: the level may be broken, or the bots may be."
+			one.text += " Play it yourself: the level may be broken, or the bots may be." if not Advice.passable(climbers, t.level) else " It can be passed, but only with much steadier or quicker hands than those of the usual players. If this is so on many levels, look at decide() first."
 			facts.append(one)
-	facts.append_array(Advice.findings(rows, shaky, realtime, journey, knobs, func(l: int) -> String: return _title(levels[l]), broken, run.get("adapter", "")))
+	facts.append_array(Advice.findings(rows, shaky, climbers, realtime, journey, knobs, func(l: int) -> String: return _title(levels[l]), broken, run.get("adapter", "")))
 	# Losses are part of a game. Where and why they happen is only worth reading if there are many, by several people.
 	var hard: Array = facts.map(func(f: Dictionary) -> int: return f.level)
 	for t: Dictionary in list:
@@ -126,6 +138,8 @@ static func write(dir: String, run: Dictionary) -> String:
 	var head := "%d attempts, %.1f hours of play, done in %.1f minutes with %d games at once" % [attempts, played / 3600.0, run.minutes, run.workers]
 
 	var nothing := "Nothing stands out. That is not proof that all is well: levels are compared with their neighbours%s."
+	if realtime and climbers and not climbers.any(func(r: Dictionary) -> bool: return r.care):
+		nothing += " The adapter keeps one fixed distance from danger, and that can hide a hard level. Multiply it with p.care in decide(), then others are tried as well."
 	nothing = nothing % (", and a jump at the last level is never reported" if run.get("mode", "") != "journey" else "")
 	var md := "# Botcrowd summary\n%s\n\nSimulated players, not real ones. Compare levels with each other; do not read the numbers as real player percentages.\n\n" % head
 	md += "## Worth a look\n" + ("- " + "\n- ".join(facts.map(_text)) if facts else nothing) + "\n\n"
