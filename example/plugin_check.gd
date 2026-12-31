@@ -25,18 +25,32 @@ func _initialize() -> void:
 	_is("it starts", p.start("Simulated players", GAME + ["n=16", "workers=2"]) == "" and p.state == "running")
 	_is("not twice at once", p.start("Simulated players", GAME) != "")
 	var steps := {}
+	var last_step := Time.get_ticks_msec()
+	var longest := 0
 	while p.state == "running":
 		await process_frame
 		if p.bar.value > 0.0:
+			if not steps.has(p.bar.value):
+				longest = maxi(longest, Time.get_ticks_msec() - last_step if steps else 0)
+				last_step = Time.get_ticks_msec()
 			steps[p.bar.value] = true
 	_is("it ends and has a report: %s" % p.state, p.state == "done" and p.report.ends_with("report.html") and FileAccess.file_exists(p.report) and not p.open_.disabled)
-	_is("the bar moved, %d times" % steps.size(), steps.size() >= 2)
+	_is("the bar moved, %d times, %d ms between two at most" % [steps.size(), longest], steps.size() >= 2 and longest < 2000)
 	_is("the panel shows what the report says", "Worth a look" in p.says.text and "Glacier" in p.says.text)
+	p.start("Simulated players")
+	_is("a start that is refused takes the old report away", p.report == "" and p.open_.disabled)
 	# A run that fails must not open the report of the one before.
 	p.start("Simulated players", ["adapter=res://example/not_there.gd"])
 	while p.state == "running":
 		await process_frame
 	_is("a broken adapter stops it before any bot plays, no report: %s" % p.state, p.state == "failed" and p.test == "Check the adapter" and p.report == "" and p.open_.disabled)
+	var lame := FileAccess.open("res://botcrowd_out/lame_adapter.gd", FileAccess.WRITE)
+	lame.store_string("extends \"res://addons/botcrowd/templates/platform/adapter.gd\"\nfunc act(_control: Vector2) -> void: pass\n")
+	lame.close()
+	p.start("Simulated players", ["adapter=res://botcrowd_out/lame_adapter.gd"])
+	while p.state == "running":
+		await process_frame
+	_is("an adapter that presses nothing stops it too: %s" % p.line.text, p.state == "failed" and p.test == "Check the adapter" and "PROBLEM" in p.says.text)
 	# Stop, again and again, with nothing left behind.
 	var slowest := 0
 	var left := 0
@@ -48,7 +62,8 @@ func _initialize() -> void:
 		t = Time.get_ticks_msec()
 		while Time.get_ticks_msec() - t < 1500 + 250 * (i % 4):
 			await process_frame
-		var all: Array = Panel_.family(p.pid)
+		var first: int = p.pid
+		var all: Array = Panel_.family(first)
 		_is("it has games of its own to stop: %d processes" % all.size(), all.size() >= 3)
 		t = Time.get_ticks_msec()
 		p.stop()
@@ -60,6 +75,18 @@ func _initialize() -> void:
 			left += int(_lives(pid))
 		_is("stopped, no report", p.state == "stopped" and p.report == "")
 	_is("%d times stopped, %d processes left, %.1f s at most" % [times, left, slowest / 1000.0], left == 0 and slowest < 5000)
+	# Stop at the moment in which the games are being started.
+	for i in 3:
+		p.start("Simulated players", GAME + ["n=400", "workers=4"], true)
+		var begun_ := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - begun_ < 250 + 200 * i:
+			await process_frame
+		p.stop()
+		while p.state == "stopping":
+			await process_frame
+		var rows := _written()
+		OS.delay_msec(1200)
+		_is("stopped while games were starting, nobody plays on", _written() == rows)
 	# The plugin is turned off while bots play.
 	p.start("Simulated players", GAME + ["n=400", "workers=2"], true)
 	var begun := Time.get_ticks_msec()
@@ -72,6 +99,14 @@ func _initialize() -> void:
 	p.queue_free()
 	print("BOTCROWD %d checks, %d wrong" % [tried, bad])
 	quit(1 if bad or tried < 10 else 0)
+
+## How much the games have written so far. A game that was forgotten goes on writing.
+func _written() -> int:
+	var n := 0
+	for f in DirAccess.get_files_at("res://botcrowd_out"):
+		if f.begins_with("worker_"):
+			n += FileAccess.get_file_as_bytes("res://botcrowd_out/" + f).size()
+	return n
 
 ## Grandchildren are not known to Godot, so ask the system.
 func _lives(pid: int) -> bool:

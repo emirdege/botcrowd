@@ -34,7 +34,8 @@ func _process(_delta: float) -> bool:
 	var job := 0
 	var mine := 0
 	var kinds_ := o["spenders"].count(",") + 1 if o["mode"] == "journey" and a.economy() else 1
-	var all: int = (o["personas"].count(",") + 1) * int(o["n"]) * (kinds_ if o["mode"] == "journey" else last - int(o["from"])) / int(o["workers"])
+	var all: int = (o["personas"].count(",") + 1) * int(o["n"]) * (kinds_ if o["mode"] == "journey" else last - int(o["from"]))
+	all = (all - int(o["worker"]) + int(o["workers"])) / int(o["workers"]) - int(int(o["worker"]) == 0)      # those of this worker, counted like "job" below
 	var t0 := Time.get_ticks_msec()
 	var plays := 0
 	for persona: String in o["personas"].split(","):

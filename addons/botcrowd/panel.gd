@@ -70,6 +70,7 @@ func _show() -> void:
 func start(name_: String, options: Array = [], checked := false) -> String:
 	if state in ["running", "stopping"]:
 		return "a test is running"
+	report = ""      # also if it does not start: the old one is not the answer to this press
 	var needs: bool = TESTS[name_][0] in ["run.gd", "check_adapter.gd", "idle.gd"]
 	if needs and not FileAccess.file_exists(ADAPTER) and not options.any(func(x: String) -> bool: return x.begins_with("adapter=")):
 		says.text = "This test needs %s: a script that tells the bots how your game is played. Choose a template on the right, or ask Claude: \"Playtest my game with botcrowd\"." % ADAPTER
@@ -82,8 +83,10 @@ func start(name_: String, options: Array = [], checked := false) -> String:
 	log_ = dir.path_join("panel.txt")
 	# A report of an earlier run must not pass for the result of this one.
 	for old: String in [log_, dir.path_join("progress.txt"), dir.path_join(TESTS[name_][2]) if TESTS[name_][2] else ""]:
-		if old and FileAccess.file_exists(old):
-			DirAccess.remove_absolute(old)
+		if old and FileAccess.file_exists(old) and DirAccess.remove_absolute(old) != OK:
+			says.text = "%s is open in another program. Close it there, then start again." % old
+			_show()
+			return "an old file is in the way"
 	# Bots with a broken adapter give a report that looks real. So the adapter is tried first.
 	after = []
 	if TESTS[name_][0] in ["run.gd", "idle.gd"] and not checked:
@@ -104,37 +107,48 @@ func start(name_: String, options: Array = [], checked := false) -> String:
 func stop() -> void:
 	if state != "running":
 		return
-	for p: int in family(pid):
-		OS.kill(p)
 	after = []
+	end_all(pid)
 	state = "stopping"
 	since = Time.get_ticks_msec()
 	line.text = "stops..."
 	_show()
 
+## The first one goes first, so that it cannot start another game while the others are being ended.
+## Windows remembers who started a process after the starter is gone. Elsewhere that is lost, so there each one is halted, asked for its children, and ended last.
+static func end_all(first: int) -> void:
+	if OS.get_name() == "Windows":
+		OS.kill(first)
+		var gone := [first]
+		for again in 5:
+			var more := family(first).filter(func(p: int) -> bool: return not p in gone)
+			if more.is_empty():
+				return
+			for p: int in more:
+				OS.kill(p)
+			gone += more
+		return
+	for p: int in family(first, true):
+		OS.kill(p)
+
 ## This process and all that came from it, the youngest first.
-static func family(first: int) -> Array:
+static func family(first: int, halt := false) -> Array:
 	var out := [first]
+	var said := []
+	if OS.get_name() == "Windows":
+		OS.execute("powershell.exe", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId | ForEach-Object { [string]$_.ParentProcessId + ' ' + $_.ProcessId }"], said)
+	var pairs := str(said[0]).replace("\r", "").split("\n", false) if said else PackedStringArray()
 	var i := 0
 	while i < out.size():
-		var said := []
-		if OS.get_name() == "Windows":
-			if i > 0:
-				break
-			# One question for all of them: starting PowerShell for each would take seconds.
-			OS.execute("powershell.exe", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId | ForEach-Object { [string]$_.ParentProcessId + ' ' + $_.ProcessId }"], said)
-			var pairs := str(said[0]).replace("\r", "").split("\n", false)
-			var k := 0
-			while k < out.size():
-				for p in pairs:
-					if int(p.get_slice(" ", 0)) == out[k] and not int(p.get_slice(" ", 1)) in out:
-						out.append(int(p.get_slice(" ", 1)))
-				k += 1
-		else:
+		if OS.get_name() != "Windows":
+			if halt:
+				OS.execute("kill", ["-STOP", str(out[i])])
+			said = []
 			OS.execute("pgrep", ["-P", str(out[i])], said)
-			for p in str(said[0]).split("\n", false):
-				if int(p) > 0 and not int(p) in out:
-					out.append(int(p))
+			pairs = PackedStringArray(Array(str(said[0]).split("\n", false)).map(func(p: String) -> String: return "%d %s" % [out[i], p]))
+		for p in pairs:
+			if int(p.get_slice(" ", 0)) == out[i] and int(p.get_slice(" ", 1)) > 0 and not int(p.get_slice(" ", 1)) in out:
+				out.append(int(p.get_slice(" ", 1)))
 		i += 1
 	out.reverse()
 	return out
@@ -145,8 +159,7 @@ func _process(_delta: float) -> void:
 	looked = Time.get_ticks_msec()
 	if OS.is_process_running(pid):
 		if state == "stopping" and Time.get_ticks_msec() - since > 2000:
-			for p: int in family(pid):
-				OS.kill(p)
+			end_all(pid)
 		_progress()
 		return
 	var text := FileAccess.get_file_as_string(log_) if FileAccess.file_exists(log_) else ""
