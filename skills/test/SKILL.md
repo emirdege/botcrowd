@@ -174,13 +174,15 @@ The same players take each option. It says when the options play the same, or wh
 
 ## 5b. The money, and who looks for loopholes
 
-`goals.gd` lets players loose on the economy who want different things: some look for loopholes, some want to get far without effort, the others just play. What they want and how well they play are separate, and each plays alone. Write `botcrowd_goals.gd` in the game's root, `extends BotcrowdGoalsAdapter`. Read `addons/botcrowd/goals_adapter.gd` for the functions and `example/goals/adapter.gd` of botcrowd for a pattern. Then:
+`goals.gd` lets players loose on the economy who want different things: some look for loopholes, some want to get far without effort, the others just play. What they want and how well they play are separate, and each plays alone. It needs a file `botcrowd_goals.gd` in the game's root. Do not write it from nothing: the first command below reads the code and writes a draft, with every function that moves money and the lines that prove it. Answer the lines marked ASK, and play a level through the game's own round. The second command tries each action once and says in seconds what is still wrong, also the real prices. Then let the players in with the third:
 
 ```
+godot --headless --path GAME --script res://addons/botcrowd/goals_draft.gd
+godot --headless --path GAME --script res://addons/botcrowd/goals_draft.gd -- check=res://botcrowd_goals.gd
 godot --headless --path GAME --script res://addons/botcrowd/goals.gd -- adapter=res://botcrowd_goals.gd
 ```
 
-- First search the code for **every** place where money is added or taken, and name each one in `actions()`. What you leave out goes into `left_out()`, so that the report says it.
+- **Every** place where money is added or taken belongs into `actions()`. The draft lists in `left_out()` the places it found no action for. Look for more that it missed, for example money with an unusual name (`money=NAME`).
 - `once` and `limit` are what the game promises the player, from its texts and its design. If you copy them from the code, a reward that the code gives twice looks fine.
 - `act()` calls the game's own function for it, never your own version of the rule. A level is played by a simple chance only if the real round cannot be run, and then say so in `left_out()`.
 - Something that is exchanged for money is `"kind": "sell"`, also a second kind of money.

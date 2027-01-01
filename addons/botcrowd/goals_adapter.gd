@@ -1,6 +1,7 @@
 class_name BotcrowdGoalsAdapter
 extends RefCounted
 ## Connects a game that has money, rewards or things to unlock to goals.gd. Claude writes a subclass of this for each game.
+## goals_draft.gd writes the first version out of the game's code.
 ## Everything must go through the game's own rules. Never a real shop, ad network or save file.
 
 ## A new game with an empty save.
@@ -36,3 +37,37 @@ func knobs() -> Array: return []
 func turn(_id: String, _value: float) -> void: pass
 ## Parts of the economy that this adapter leaves out, in words. The report repeats them.
 func left_out() -> Array: return []
+
+# ---- help for subclasses ----
+
+## Everything an object of the game remembers, also in the objects it owns, without the names in `without`. Good for state().
+static func everything(thing: Variant, without: Array = [], deep := 0) -> Variant:
+	if deep > 8:
+		return null
+	if thing is Object:
+		if not is_instance_valid(thing) or thing.get_script() == null or thing is Script:
+			return null
+		var out := {}
+		for p: Dictionary in thing.get_property_list():
+			if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not p.name in without:
+				out[p.name] = everything(thing.get(p.name), without, deep + 1)
+		return out
+	if thing is Dictionary:
+		var out := {}
+		for k: Variant in thing:
+			if not k in without:
+				out[k] = everything(thing[k], without, deep + 1)
+		return out
+	if thing is Array:
+		return thing.map(func(x: Variant) -> Variant: return everything(x, without, deep + 1))
+	return thing if not thing is Callable and not thing is Signal else null
+
+## Empties the save folder, for games that save by themselves. Only ever the one that the tools made for the bots.
+static func forget_saves(folder := "user://") -> void:
+	if not "botcrowd_out" in OS.get_user_data_dir():
+		return
+	for f in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(f))
+	for d in DirAccess.get_directories_at(folder):
+		if d != "logs":
+			forget_saves(folder.path_join(d))
