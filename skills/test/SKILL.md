@@ -192,6 +192,7 @@ godot --headless --path GAME --script res://addons/botcrowd/goals.gd -- adapter=
 ```
 
 - **Every** place where money is added or taken belongs into `actions()`. The draft lists in `left_out()` the places it found no action for. Look for more that it missed, for example money with an unusual name (`money=NAME`).
+- If the check says that an action is slow, repair that first. The players do hundreds of actions each. `chance()` in `goals_adapter.gd` plays a slow round a dozen times and remembers how often it was won.
 - `once` and `limit` are what the game promises the player, from its texts and its design. If you copy them from the code, a reward that the code gives twice looks fine.
 - `act()` calls the game's own function for it, never your own version of the rule. A level is played by a simple chance only if the real round cannot be run, and then say so in `left_out()`.
 - Something that is exchanged for money is `"kind": "sell"`, also a second kind of money.
