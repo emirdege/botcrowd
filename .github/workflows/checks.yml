@@ -54,9 +54,9 @@ jobs:
 
       - name: Import the project
         id: import
-        # Godot itself crashes now and then while it imports several files at once.
+        # Godot itself crashes now and then while it imports several files at once. 4.5 on macOS once did so three times in a row.
         run: |
-          for try in 1 2 3; do
+          for try in 1 2 3 4 5 6 7 8; do
             "$GODOT" --headless --path . --import && exit 0
           done
           exit 1
