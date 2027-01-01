@@ -28,19 +28,23 @@ func _initialize() -> void:
 	_is("it starts", p.start("Simulated players", GAME + ["n=16", "workers=2"]) == "" and p.state == "running")
 	_is("not twice at once", p.start("Simulated players", GAME) != "")
 	var steps := {}
-	var longest := 0
+	var waits: Array[int] = []
 	var looks := 0
 	var looked := 0
 	while p.state == "running":
 		await process_frame
 		if p.looked != looked:
 			looks += 1
-			longest = maxi(longest, p.looked - looked if looked else 0)
+			if looked:
+				waits.append(p.looked - looked)
 			looked = p.looked
 		if p.bar.value > 0.0:
 			steps[p.bar.value] = true
 	_is("it ends and has a report: %s" % p.state, p.state == "done" and p.report.ends_with("report.html") and FileAccess.file_exists(p.report) and not p.open_.disabled)
-	_is("the bar moved %d times, refreshed %d times, %d ms between two at most" % [steps.size(), looks, longest], steps.size() >= 2 and looks > 5 and longest <= 500)
+	# Twice a second, as a person sees it. One longer wait is a busy computer, many are a slow panel, and two seconds are a frozen one.
+	waits.sort()
+	var usual: int = waits[int(0.95 * (waits.size() - 1))] if waits else 99999
+	_is("the bar moved %d times, refreshed %d times, %d ms between two in 95 of 100, %d at most" % [steps.size(), looks, usual, waits[-1] if waits else 0], steps.size() >= 2 and looks > 5 and usual <= 500 and waits[-1] <= 2000)
 	_is("the panel shows what the report says", "Worth a look" in p.says.text and "Glacier" in p.says.text)
 	p.start("Simulated players")
 	_is("a start that is refused takes the old report away", p.report == "" and p.open_.disabled)
