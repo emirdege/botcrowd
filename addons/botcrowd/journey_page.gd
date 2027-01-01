@@ -1,7 +1,7 @@
 extends RefCounted
 ## Writes the page of journey.gd: the first minutes, all screens with their ways, a week of play, and what was found.
 
-const Words := preload("brief_words.gd")
+const Words := preload("words.gd")
 const Look := preload("brief_page.gd")
 
 static var _words := {}
@@ -21,7 +21,7 @@ static func _e(value: Variant) -> String:
 
 static func html(j: Dictionary, found: Array, week: Dictionary, money: Array) -> String:
 	var lang := str(j.get("language", "en"))
-	_words = Words.ALL.get(lang, {}).duplicate()
+	_words = Words.of(lang).duplicate()
 	if j.get("words") is Dictionary:
 		_words.merge(j.words, true)
 	var body := "<h1>%s</h1><p class=soft>%s</p>" % [_e(j.get("game", "")), _e(j.get("genre", ""))]

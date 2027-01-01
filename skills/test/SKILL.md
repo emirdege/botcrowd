@@ -192,6 +192,8 @@ In your answer keep two things apart: **Measured** (what the report counted, wit
 
 ## 6. Report
 
+Write the page in their language: `lang=tr` for `run.gd`. For a language that is not in `addons/botcrowd/words/`, copy `tr.json` out of there, translate it and pass it as `lang=res://words.json`. `summary.md` stays English, it is for you.
+
 Give the person the path of `botcrowd_out/report.html` and at most three places worth a look, with numbers. Then tell them what the crowd went through, because that is what they will remember:
 
 - **Who reacted how.** Compare the kinds of players on the same level: "Novices give up at level 2, experts do not even notice it." The diaries in the summary give one player of each kind. Quote one line and say that it is filled with measured numbers.
