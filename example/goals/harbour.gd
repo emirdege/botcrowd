@@ -33,12 +33,9 @@ func _init(seed_: int, fault_: String, hard_: int) -> void:
 		"loop":       # sold for more than it costs: at once, only with two upgrades, or only after trip 8
 			v.fish_back = [1.05, 1.15, 1.3][hard - 1]
 		"piles":      # the rewards run away from the prices
-			v.reward *= [5.0, 9.0, 16.0][hard - 1]
-			v.reward_growth *= [5.0, 9.0, 16.0][hard - 1]
-			v.sail_growth = 1.04
-			v.hull_growth = 1.04
+			v.reward_growth *= [40.0, 60.0, 100.0][hard - 1]
 		"short":      # a licence that nobody can afford in time
-			v.licence_price *= [14.0, 22.0, 40.0][hard - 1]
+			v.licence_price *= [40.0, 60.0, 90.0][hard - 1]
 		"wall":       # the licence costs pearls, and those are only sold for money
 			v.pearl_price = [8.0, 15.0, 30.0][hard - 1]
 		"useless":    # help so small that it is rounded away

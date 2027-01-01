@@ -215,6 +215,13 @@ func pick(goal: String, slips: float, list: Array, mood: Dictionary, pays: bool,
 		var odd := can.filter(func(x: Dictionary) -> bool: return not x.kind in ["sell", "skip", "wait", "leave"])
 		if odd:
 			return any.call(odd)
+	# In front of a closed door people save for what opens it, and take what is free, ads too. They do not spend it on something else.
+	if goal != "hoarder" and not list.any(func(x: Dictionary) -> bool: return x.kind == "play" and x.get("new", false) and x.get("open", true)):
+		var doors := list.filter(func(x: Dictionary) -> bool: return x.kind == "buy" and x.get("needed", false))
+		if doors:
+			for some: Array in [can.filter(func(x: Dictionary) -> bool: return x in doors), can.filter(func(x: Dictionary) -> bool: return x.get("pay", "") == "money" and x.get("helps", true)), of.call("claim"), of.call("ad"), of.call("play"), of.call("wait")]:
+				if some:
+					return some[0]
 	if goal != "hoarder":
 		var buys: Array = of.call("buy").filter(func(x: Dictionary) -> bool: return x.get("helps", true))
 		if buys:
@@ -346,7 +353,10 @@ func look(n: int, goals: bool) -> Dictionary:
 		for t: Array in life.trace:
 			tried[t[0]] = true
 	start(1)
-	return {"findings": out, "flow": flow, "lives": lives.size(), "tried": tried.keys(), "far": lives.map(func(l: Dictionary) -> int: return l.marks.size()).max(), "order": a.order(), "left_out": a.left_out()}
+	var did := {}
+	for life: Dictionary in lives:
+		did.get_or_add(life.goal, []).append("%x" % hash(life.trace))
+	return {"findings": out, "did": did, "flow": flow, "lives": lives.size(), "tried": tried.keys(), "far": lives.map(func(l: Dictionary) -> int: return l.marks.size()).max(), "order": a.order(), "left_out": a.left_out()}
 
 ## The smallest circle inside a loop: which actions are really needed? {kind, where}
 func _loop_of(life: Dictionary, s: Dictionary) -> Dictionary:
@@ -455,11 +465,7 @@ func _money(lives: Array, n: int) -> Array:
 		if rich.size() >= MOST * people.size():
 			out.append({"kind": "piles", "where": c, "lives": rich, "by": {"player": rich.size()}, "of": people.size(), "since": str(order[int(first)])})
 	# A product that changes nothing: the same lives with it, for nothing, and without it.
-	var products := {}
-	for l: Dictionary in lives:
-		for t: Array in l.trace:
-			if t[1] == "buy":
-				products[t[0]] = true
+	var products := _known.keys().filter(func(id: String) -> bool: return _known[id].kind == "buy" and _known[id].get("pay", "") != "money")
 	for id: String in products:
 		if not _known.get(id, {}).get("helps", true):
 			continue
@@ -589,8 +595,13 @@ func repair(f: Dictionary, all: Array) -> void:
 	for x: Dictionary in all:
 		known[x.kind + "/" + x.where] = true
 	var tries := 0
+	changes = {}
+	if f.kind == "useless" or not f.shown or not look(3, f.kind in ["loop", "again", "skipped"]).findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind and x.where == f.where):
+		return      # so few players do not see it anyway, so its absence would prove nothing
+	start(1)
+	var knobs := _near(a.knobs(), f)      # once: later the game has the values of the last try
 	for factor: float in [1.1, 1.25, 1.5, 2.0, 3.0, 5.0, 10.0]:
-		for k: Dictionary in _near(a.knobs(), f):
+		for k: Dictionary in knobs:
 			for to: float in [k.value * factor, k.value / factor]:
 				if tries >= 120:
 					return
@@ -614,14 +625,21 @@ static func _near(knobs: Array, f: Dictionary) -> Array:
 # ---- telling ----
 
 func _replay() -> int:
-	var list: Array = JSON.parse_string(FileAccess.get_file_as_string(o.replay)).findings
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(o.replay))
+	var list: Array = all.findings
 	var bad := 0
 	for f: Dictionary in list:
 		f.who.seed = int(f.who.seed)
 		var steps: Array = f.steps.map(func(t: Array) -> Array: return [t[0], t[1], int(t[2])])
 		var ok: bool = f.shown and shows(f, f.who, steps)
+		# Without any one of the steps it must not show.
+		f.again = ok
+		f.least = ok and range(steps.size()).all(func(k: int) -> bool: return not shows(f, f.who, steps.slice(0, k) + steps.slice(k + 1)))
 		bad += int(not ok)
 		print("BOTCROWD played again in a new process: %s, %s: %s" % [KINDS[f.kind], f.where, "it shows again" if ok else "IT DOES NOT SHOW"])
+	var to := FileAccess.open(o.replay, FileAccess.WRITE)
+	to.store_string(JSON.stringify(all))
+	to.close()
 	return 1 if bad else 0
 
 func _write(found: Dictionary) -> void:
@@ -635,7 +653,7 @@ func _write(found: Dictionary) -> void:
 		if f.has("since"):
 			t.append("- From %s on they own more than %d times what the next thing costs." % [f.since, int(PILE)])
 		t.append("- **Shortest steps** (%s, seed %d): %s" % [f.who.skill, f.who.seed, _tell(f.steps)] if f.shown else "- No short steps show it: it needs many players.")
-		t.append("- **What would change it:** %s from %s to %s. Tried: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to)] if f.has("change") else "- No single value of the adapter repairs it. Look at the rule.")
+		t.append("- **What would change it:** %s from %s to %s. Tried: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to)] if f.has("change") else "- How much it should help is for you to decide." if f.kind == "useless" else "- No single value of the adapter repairs it. Look at the rule.")
 	t += ["", "## Where money comes from and goes to", "", "Mean for one player.", "", "| money | action | in | out |", "|---|---|---|---|"]
 	for c: String in found.flow:
 		for id: String in found.flow[c]:

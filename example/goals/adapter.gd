@@ -17,7 +17,7 @@ func actions() -> Array:
 		if not (what == "compass" and game.compass or what == "hat" and game.hat or what == "sail" and game.sail >= 14 or what == "hull" and game.hull >= 14):
 			list.append({"id": "buy:" + what, "kind": "buy", "pay": "coins", "price": game.price(what), "helps": not what in ["hat", "fish"]})
 	if gate:
-		list.append({"id": "buy:licence", "kind": "buy", "pay": "pearls" if game.v.pearl_price > 0.0 else "coins", "price": game.price("licence")})
+		list.append({"id": "buy:licence", "kind": "buy", "pay": "pearls" if game.v.pearl_price > 0.0 else "coins", "price": game.price("licence"), "needed": true})
 	if game.fish > 0:
 		list.append({"id": "sell:fish", "kind": "sell"})
 	list.append({"id": "gift", "kind": "claim", "limit": 1, "open": game.gift_day != game.today})

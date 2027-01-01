@@ -10,6 +10,7 @@ func new_player(_rng: RandomNumberGenerator) -> void: pass
 ##    "pay": "coins", "price": 50     what it costs. "money" is real money
 ##    "open": false                   shown, but not possible now
 ##    "new": true                     a level that is not passed yet (play)
+##    "needed": true                  nobody gets on without it: a licence, a key (buy)
 ##    "helps": false                  only for show, a hat for example (buy)
 ##    "once": true                    the game means to give this a single time
 ##    "limit": 3                      the game means to give this so many times a day, for example ads}
