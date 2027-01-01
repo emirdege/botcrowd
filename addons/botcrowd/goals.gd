@@ -22,6 +22,7 @@ const BURST := 14          # tries of an exploiter between two stretches of norm
 var o := {"adapter": "res://botcrowd_goals.gd", "n": "8", "seed": "1", "actions": "600", "goals": ",".join(GOALS), "out": "res://botcrowd_out/goals", "repairs": "yes", "replay": ""}
 var a: Object
 var changes := {}
+var _searching := false      # while repair() tries values
 var begun := false
 
 ## The game runs in a second process with a save folder of its own. Afterwards another new process plays the steps of every finding again.
@@ -603,6 +604,8 @@ func _money(lives: Array, n: int) -> Array:
 					break
 		if rich.size() >= MOST * people.size():
 			out.append({"kind": "piles", "where": c, "lives": rich, "by": {"player": rich.size()}, "of": people.size(), "since": str(order[int(first)])})
+	if _searching:
+		return out      # every product with and without it takes long, and only the last word on a value needs it
 	# A product that changes nothing: the same lives with it, for nothing, and without it.
 	var products := _products.keys().filter(func(id: String) -> bool: return _products[id].kind == "buy" and _products[id].get("pay", "") != "money")
 	for id: String in products:
@@ -777,6 +780,11 @@ func shorten(f: Dictionary) -> void:
 
 ## The smallest change of one value after which the finding is gone and nothing new appears, also for as many other players.
 func repair(f: Dictionary, all: Array) -> void:
+	_searching = true
+	_repair(f, all)
+	_searching = false
+
+func _repair(f: Dictionary, all: Array) -> void:
 	start(1)
 	var known := {}
 	for x: Dictionary in all:
@@ -787,6 +795,13 @@ func repair(f: Dictionary, all: Array) -> void:
 	var before := look(3, f.kind in ["loop", "again", "skipped"]) if f.kind != "useless" and f.shown else {}
 	if f.kind == "useless" or not f.shown or not before.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind and x.where == f.where):
 		return      # so few players do not see it anyway, so its absence would prove nothing
+	# One player is enough to leave out the values that have nothing to do with it, if one player sees the finding at all.
+	start(1)
+	var few := 1
+	var first := look(1, f.kind in ["loop", "again", "skipped"])
+	if not first.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind and x.where == f.where):
+		few = 3
+		first = before
 	start(1)
 	var knobs := _near(a.knobs(), f)      # once: later the game has the values of the last try
 	# First large and middling steps: which value has to do with it at all? Then the smallest step of that value that is enough.
@@ -799,7 +814,7 @@ func repair(f: Dictionary, all: Array) -> void:
 				if tries >= 150 or Time.get_ticks_msec() > until - 40000:
 					break
 				tries += 1
-				if _gone(f, k, factor if up else 1.0 / factor, before, {}):
+				if _gone(f, k, factor if up else 1.0 / factor, first, {}, few):
 					hopes.append({"k": k, "up": up, "at": factor})
 		hopes.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.at < y.at)
 		for h: Dictionary in hopes:
@@ -821,28 +836,35 @@ func repair(f: Dictionary, all: Array) -> void:
 	_connect()
 
 ## Is this finding gone with another value, for a few players? known: the findings there were before, if nothing new may appear.
-func _gone(f: Dictionary, k: Dictionary, times: float, before: Dictionary, known: Dictionary) -> bool:
+func _gone(f: Dictionary, k: Dictionary, times: float, before: Dictionary, known: Dictionary, players := 3) -> bool:
 	_connect()
 	changes = {k.id: k.value * times}
 	if f.kind in ["loop", "again", "skipped", "piles", "short", "wall"] and f.shown and shows(f, f.who, f.steps):
 		changes = {}
 		return false
-	var seen := look(3, f.kind in ["loop", "again", "skipped"])
+	var seen := look(players, f.kind in ["loop", "again", "skipped"])
 	changes = {}
 	if seen.far < before.far or f.kind in ["short", "wall"] and seen.far <= a.order().map(func(x: Variant) -> String: return str(x)).find(f.where):
 		return false      # it is only gone because nobody gets there
 	return not seen.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind and (x.where == f.where or known) or known and not known.has(x.kind + "/" + x.where))
 
-## A few players are not enough to promise it. As many others as in the whole test, with other luck, have to agree.
+## A few players are not enough to promise it. Two other groups, each as many as in the whole test, with other luck, have to agree.
 func _agree(f: Dictionary, k: Dictionary, times: float, known: Dictionary) -> bool:
 	var usual: String = o.seed
-	o.seed = str(int(usual) + 5000)
-	_connect()
-	changes = {k.id: k.value * times}
-	var others := look(int(o.n), f.kind in ["loop", "again", "skipped"])
+	_searching = false
+	var good := true
+	for other: int in [5000, 9000]:
+		o.seed = str(int(usual) + other)
+		_connect()
+		changes = {k.id: k.value * times}
+		var others := look(int(o.n), f.kind in ["loop", "again", "skipped"])
+		changes = {}
+		if others.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind or not known.has(x.kind + "/" + x.where)):
+			good = false
+			break
 	o.seed = usual
-	changes = {}
-	return not others.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind or not known.has(x.kind + "/" + x.where))
+	_searching = true
+	return good
 
 ## Values that carry the name of the place first.
 static func _near(knobs: Array, f: Dictionary) -> Array:
