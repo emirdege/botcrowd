@@ -33,12 +33,17 @@ func _initialize() -> void:
 	for spoil: Array in [["order", "PROBLEM order()"], ["price", "the adapter says it costs 10.0, the game took 9.0"], ["give", "PROBLEM give()"], ["refused", "always refused them: decorate:green."], ["leftover", "PROBLEM new_player()"]]:
 		said = _run(["check=res://example/goals/kiosk/adapter.gd", "spoil=" + spoil[0]])
 		_say("found in a broken adapter: %s" % spoil[0], spoil[1] in said and said.count("PROBLEM") == (2 if spoil[0] == "price" else 1), said)      # two products cost something
+	said = _run(["check=res://example/goals/kiosk/adapter.gd", "spoil=slow"])
+	_say("a slow adapter is named, with the slow function", "most of it in state()" in said and not "PROBLEM" in said, said)
+	var t0 := Time.get_ticks_msec()
+	said = _run(["adapter=res://example/goals/kiosk/adapter.gd", "spoil=slow", "minutes=0.2", "out=" + out.path_join("slow")], "res://addons/botcrowd/goals.gd")
+	_say("with a slow adapter fewer players play, and the report says so", "instead of 8 players of each kind played" in said and Time.get_ticks_msec() - t0 < 240000, said)
 	print("BOTCROWD %d of %d right" % [tried - bad, tried])
 	quit(1 if bad else 0)
 
-func _run(args: Array) -> String:
+func _run(args: Array, tool := TOOL) -> String:
 	var said := []
-	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", TOOL, "--"] + args, said, true)
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", tool, "--"] + args, said, true)
 	return str(said[0])
 
 func _say(what: String, right: bool, more: String) -> void:

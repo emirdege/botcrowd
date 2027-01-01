@@ -33,7 +33,10 @@ func act(id: String, skill: Dictionary, rng: RandomNumberGenerator) -> bool:
 	return false
 
 func purse() -> Dictionary: return {"sparks": float(game.data.sparks), "coins": float(game.coins)}
-func state() -> Variant: return everything(game, ["sparks", "coins", "counted"])
+func state() -> Variant:
+	if options.get("spoil", "") == "slow":
+		OS.delay_msec(20)      # as if the game saved to disk every time
+	return everything(game, ["sparks", "coins", "counted"])
 func order() -> Array: return [] if options.get("spoil", "") == "order" else range(Game.LAST_DAY).map(func(n: int) -> String: return "day %d" % (n + 1))
 func reached() -> Array: return range(game.data.cleared).map(func(n: int) -> String: return "day %d" % (n + 1))
 func give(currency: String, amount: float) -> void:
