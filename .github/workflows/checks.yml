@@ -107,6 +107,10 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/goals/check.gd'
 
+      - name: After a change one command says what it broke
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/again/check.gd'
+
       - name: A draft for the economy comes out of the code, and broken adapters are found
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/goals/draft_check.gd'

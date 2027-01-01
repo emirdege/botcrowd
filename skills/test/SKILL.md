@@ -214,6 +214,26 @@ Give the person the path of `botcrowd_out/report.html` and at most three places 
 
 The moods follow rules that we made up, written in the report. Do not present them as feelings of real people. "Why they lost" needs `imagine()` in the adapter; without it that part is missing.
 
+## 7. Leave one command behind
+
+Connecting the game was the expensive part. Use it again: after every change one local command, without you, says what the change broke. Do this whenever the person goes on working on the game, and always when they ask for it. It plays on their computer and costs no tokens.
+
+1. Name the tests that should be played each time. The economy and the levels both, if the game has both: a change in a price can make a level too hard.
+2. Write one test of your own for what the bots do not see, `res://botcrowd_own.gd`, `extends SceneTree`. It uses the game's real rules, prints what is wrong and ends with `quit(1)`, or `quit(0)` when all is well. Worth it in nearly every game:
+   - **A restart.** Play some levels, save, load into a new object, and compare everything a player owns. Do it again early, in the middle and late in the game.
+   - **The whole way.** Every level, day and quest up to the last can be reached and finished, and each reward is given once.
+   - Rules that bots with a simple adapter leave out. Look at `left_out()`.
+   It runs beside the player's save: give it a file of its own, or keep the real one and put it back.
+3. Play the good state once. Problems that are already there are kept as known:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/again.gd -- "tests=goals.gd adapter=res://botcrowd_goals.gd; run.gd adapter=res://botcrowd_adapter.gd n=6; survive.gd; res://botcrowd_own.gd"
+```
+
+4. Try it before you hand it over: in a copy of the project change one price a lot, and see whether the command says so. Then give the person the short command with the full paths, `... --script res://addons/botcrowd/again.gd`, and these three sentences in their language: **WORSE** is a problem that was not there before. **CHANGED** is different, and only they know whether they wanted it. If they did, `-- accept=yes` makes it the new good state.
+
+When a change gives a function another name, the adapter has to follow, and the command then says **NOT PLAYED**. That is the moment to call you again.
+
 Always say that these are simulated players whose settings are guesses. Compare levels with each other. Never say "40% of your players will quit here", and never turn the spending numbers into expected income or a share of players who will pay. Do not suggest making the game harder to sell more. The bots cannot judge fun, art, sound, or whether a new player understands what to do.
 
 Do not commit `botcrowd_out/`.

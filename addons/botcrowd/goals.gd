@@ -511,7 +511,21 @@ func look(n: int, goals: bool) -> Dictionary:
 	var did := {}
 	for life: Dictionary in lives:
 		did.get_or_add(life.goal, []).append("%x" % hash(life.trace))
-	return {"findings": out, "did": did, "flow": flow, "lives": lives.size(), "tried": tried.keys(), "far": lives.map(func(l: Dictionary) -> int: return l.marks.size()).max(), "order": a.order(), "left_out": a.left_out()}
+	# How the players without a goal get on, for again.gd: who gets through each level, after how many rounds, with how much money.
+	var usual: Array = lives.filter(func(l: Dictionary) -> bool: return l.goal == "player")
+	var pace := []
+	for k in a.order().size():
+		var there := usual.filter(func(l: Dictionary) -> bool: return l.marks.size() > k)
+		if there.is_empty():
+			break
+		var half := func(list: Array) -> float:
+			list.sort()
+			return float(list[list.size() / 2])
+		var purse := {}
+		for c: String in there[0].marks[k].purse:
+			purse[c] = half.call(there.map(func(l: Dictionary) -> float: return float(l.marks[k].purse.get(c, 0.0))))
+		pace.append({"level": str(a.order()[k]), "share": float(there.size()) / usual.size(), "effort": half.call(there.map(func(l: Dictionary) -> float: return float(l.marks[k].effort))), "purse": purse})
+	return {"findings": out, "pace": pace, "did": did, "flow": flow, "lives": lives.size(), "tried": tried.keys(), "far": lives.map(func(l: Dictionary) -> int: return l.marks.size()).max(), "order": a.order(), "left_out": a.left_out()}
 
 ## The smallest circle inside a loop: which actions are really needed? {kind, where}
 func _loop_of(life: Dictionary, s: Dictionary) -> Dictionary:

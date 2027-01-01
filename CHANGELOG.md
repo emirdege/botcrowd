@@ -6,6 +6,9 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 
 **New**
 
+- **`again.gd`: one command after every change.** It plays the tests of your game again, without AI, and says what got worse, what is only different, and what could not be played. `accept=yes` keeps the new state as the good one.
+- Money that is short for one door is also found when players get on in the end, but have to repeat old rounds for it, even if only weak players do.
+- `minutes=` of the economy test now also covers the slow test of every product. What was not tried stands under "Not tested".
 - **A suggested value has to hold with other players.** When the economy test says which value to change, two other groups of simulated players have tried it. In [a blind test](example/goals/README.md) with three economies it had never seen, 27 of 27 suggestions held. Before, only 13 of 27 mistakes got a value that held.
 - **Sudden jumps no longer depend on how careful your adapter is.** Extra players measure how much each level forgives, and try other distances from danger than yours. Multiply your distance in `decide()` with `p.care`. In the last of [four blind tests](example/guess/README.md) this found 20 of 25 jumps, before 6 of 25. One of five games was missed at every distance, so the goal we had set was not reached.
 - A normal level beside one that is far too easy is not called a jump.

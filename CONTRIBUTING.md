@@ -26,6 +26,7 @@ godot --headless --path . --script res://example/words_check.gd  # the pages for
 godot --headless --path . --script res://example/guess/check.gd  # a jump in difficulty is found whatever distance from danger the adapter keeps
 godot --headless --path . --script res://example/goals/check.gd  # players with goals find money from nothing and other mistakes in an economy
 godot --headless --path . --script res://example/goals/draft_check.gd  # a draft of the adapter comes out of a game's code, and broken adapters are found
+godot --headless --path . --script res://example/again/check.gd  # again.gd says what a change broke, and keeps quiet when nothing did
 godot --headless --path . --script res://example/exam/exam.gd  # short exam: games with one mistake each, and healthy ones
 godot --headless --path . --script res://example/answers_check.gd  # plan, grow, find, release and night give the answers that can be worked out by hand
 godot --headless --path . --script res://example/tidy_check.gd  # tidy.gd takes botcrowd out of a game and nothing else

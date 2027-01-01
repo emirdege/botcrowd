@@ -193,7 +193,7 @@ static func _read(dir: String) -> Array:
 
 ## What became easier or harder for whom since an earlier run, the largest change first. Counted for each player,
 ## so that runs with more or fewer players can be compared. What two crowds of the same kind could differ by anyway is left out.
-static func _changes(levels: Dictionary, rows: Array, old: Array, realtime: bool) -> Array[Dictionary]:
+static func _changes(levels: Dictionary, rows: Array, old: Array, realtime: bool, most_ := 4) -> Array[Dictionary]:
 	var now := _each(rows, realtime)
 	var was := _each(old, realtime)
 	var list: Array = []
@@ -219,8 +219,21 @@ static func _changes(levels: Dictionary, rows: Array, old: Array, realtime: bool
 			list.append([most, _finding("change", l + 1, "%s became %s." % [_title(levels[l]), ", ".join(parts)])])
 	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var out: Array[Dictionary] = []
-	for c: Array in list.slice(0, 4):
+	for c: Array in list.slice(0, most_):
 		out.append(c[1])
+	return out
+
+## For again.gd: {level, the first is 1: what became easier or harder there}, from the folders of two runs.
+static func changed(now: String, good: String) -> Dictionary:
+	var usual := func(r: Dictionary) -> bool: return not Advice.measured(r) and r.persona != "shaky"
+	var rows := _read(now).filter(usual)
+	var levels := {}
+	for r: Dictionary in rows:
+		levels[int(r.level)] = {"level": int(r.level), "name": str(r.get("name", ""))}
+	var out := {}
+	if rows:
+		for f: Dictionary in _changes(levels, rows, _read(good).filter(usual), rows[0].has("attempt"), levels.size()):
+			out[int(f.level)] = f.text
 	return out
 
 static func _each(rows: Array, realtime: bool) -> Dictionary:
