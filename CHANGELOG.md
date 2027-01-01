@@ -9,12 +9,18 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 - **Sudden jumps no longer depend on how careful your adapter is.** Extra players measure how much each level forgives, and try other distances from danger than yours. Multiply your distance in `decide()` with `p.care`. In the last of [four blind tests](example/guess/README.md) this found 20 of 25 jumps, before 6 of 25. One of five games was missed at every distance, so the goal we had set was not reached.
 - A normal level beside one that is far too easy is not called a jump.
 - Real-time runs take about 3 to 4 times as long because of these extra players. `climb=no` leaves these players out.
+- **`tidy.gd`** takes botcrowd out of a game again, so that only the files of the game remain. It says first what it would do, and leaves alone what somebody changed.
+- Five tools that were only started in the checks (`plan.gd`, `grow.gd`, `find.gd`, `release.gd`, `night.gd`) now have to give answers that can be worked out by hand.
 - **A panel in the Godot editor**: start a test, watch it, stop it, open its report. No terminal needed.
+- **`touch.gd`** touches what a game draws itself with a real finger, on five screen sizes, and finds touches that are swallowed, count twice, go to the neighbour or count although they should not. It needs a small file that says where things lie.
+- **`walk.gd`** goes through any game with taps and drags and takes pictures: for another game only the steps change.
+- Buttons for testing in `parts/shell.gd` have a screen of their own, and a released game has no way to it. `release.gd` warns of such buttons in other games.
 - **Templates** for match-3, platform and idle games, and `check_adapter.gd`, which says what is wrong with an adapter before any bot plays.
 - **`idle.gd`**: 30 days of an idle game, with people who pay, watch ads or do neither.
 - **The report says what to look at**: sudden jumps in difficulty, levels that are far too easy, places that paying players pass more often, and which values of a level are out of line. `try.gd` tries other values with other players.
 - **`calibrate.gd`** compares the bots with numbers of real players, if you have some, and tests its own result on levels it has not seen.
 - **An exam** for the bots: [small games with one mistake each](example/exam/README.md), with everything they missed.
+- **`apk.gd`** makes an APK to try the game on an Android phone, signed with a key only for trying. If Java, the Android SDK or Godot's part is missing, it names it and the official page. It installs nothing and leaves Godot's settings alone.
 - [Where the numbers of the simulated players come from](library/players.md), and which are guesses.
 - Four more commands search the list of terms with your own words, and the search understands more of them.
 

@@ -102,6 +102,7 @@ We hid three mistakes in a small puzzle and did not tell botcrowd. A separate Cl
 - **Levels chosen by simple players.** `rounds.gd` tries many seeds and keeps those that can be won, get harder, and are not won by one habit.
 - **Your words into terms.** `terms.gd` finds the professional term and a prompt for "the boss should look powerful" among 426 terms, in English, Turkish, German, Spanish, Portuguese and Hindi. Most of the prompts have not been tried yet, and the answer says which.
 - **One file to show.** `one_file.gd` turns the game into one HTML file that opens with a double click.
+- **A file for an Android phone.** `apk.gd` makes an APK to try the game on, or says in plain words what is missing for it.
 
 Does it help? We gave the same requests to Claude with and without it, and three other Claudes judged each pair without knowing which was which. The first version of the command lost both requests, 0 to 6 votes. After repairs it won three of four: a strategy game 3 to 0, a card game 2 to 1 and a village bakery 3 to 0, and lost a radio repair shop 0 to 3. The strategy and card games had been used to repair it, the bakery and the radios were new. Most wins were narrow. People have not judged it yet.
 
