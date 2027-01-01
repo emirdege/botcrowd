@@ -124,6 +124,7 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 			_products[x.id] = x
 		rng.seed = hash("%s/%d/%d" % [one, life.effort, small])
 		var x: Dictionary = {}
+		var using := false
 		if way.has("product"):
 			if way.buys and life.marks.size() >= way.get("from", 0) and mood.get("tried", -1) < life.effort:      # every time it is sold, once in a round
 				for y: Dictionary in list:
@@ -135,6 +136,12 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 					mood.lent = life.effort
 					a.give(k[2], k[3])
 			list = list.filter(func(y: Dictionary) -> bool: return y.id != way.product and not (way.alone and y.kind == "buy" and y.get("helps", true)))
+		while x.is_empty() and mood.get("use", []):      # what they just got wants to be used
+			var id: String = mood.use.pop_front()
+			for y: Dictionary in list:
+				if y.id == id and y.get("open", true):
+					x = y
+					using = true
 		if x.is_empty():
 			x = pick(goal, SKILLS[skill].slips, list, mood, way.get("pays", false), rng)
 		if x.is_empty():      # nothing left to do
@@ -145,6 +152,8 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 		var luck := rng.randi() if not x.kind in ["play", "wait"] else hash("%s/round/%d" % [one, life.effort])
 		var purse := _purse()
 		var did := _do(x, skill, luck)
+		if did and (using or x.kind == "buy"):
+			mood.get_or_add("use", []).append_array(_opened(list, ["choose", "sell"] if way.has("product") and using else ["choose"]))
 		if x.id == way.get("product", ""):
 			if not did:
 				_back(x, purse, life, small)
@@ -153,7 +162,7 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 				life.bought = life.effort
 				life.bought_at = life.trace.size()
 		life.trace.append([x.id, x.kind, luck])
-		small += int(x.id != way.get("product", ""))      # what was given to them must not move the luck of what follows
+		small += int(x.id != way.get("product", "") and not using)      # what was given to them must not move the luck of what follows
 		var now := _purse()
 		for c: String in now:
 			var d: float = now[c] - purse.get(c, 0.0)
@@ -164,7 +173,7 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 		for c: String in now:
 			if x.get("pay", "") != "money" and now[c] > purse.get(c, 0.0):
 				life.free[c] = life.free.get(c, 0.0) + now[c] - purse.get(c, 0.0)
-		for f: Dictionary in eye.look(x, life.trace.size()):
+		for f: Dictionary in eye.look(x, life.trace.size(), did):
 			f.step = life.trace.size()
 			life.shown.append(f)
 		if x.kind in ["play", "wait"]:
@@ -175,7 +184,7 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 		for m in a.reached():
 			done += int(m in order)
 		while life.marks.size() < done:
-			life.marks.append({"effort": life.effort, "since": life.since, "purse": now.duplicate(), "next": _next_price(a.actions()), "at": life.trace.size()})
+			life.marks.append({"effort": life.effort, "since": life.since, "purse": now.duplicate(), "next": _next_price(a.actions(), _purse()), "at": life.trace.size()})
 			life.since = 0
 			life.free = {}
 		if done >= order.size():
@@ -185,6 +194,11 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 			life.door = _key()
 			break
 	return life
+
+## What can be done now and could not be done before.
+func _opened(before: Array, kinds: Array) -> Array:
+	var was := before.filter(func(y: Dictionary) -> bool: return y.get("open", true)).map(func(y: Dictionary) -> String: return y.id)
+	return a.actions().filter(func(y: Dictionary) -> bool: return y.kind in kinds and y.get("open", true) and not y.id in was).map(func(y: Dictionary) -> String: return y.id)
 
 ## Money for one thing, if the game sells it now. Otherwise the money goes back.
 func _lend(y: Dictionary, life: Dictionary, small: int) -> Dictionary:
@@ -239,20 +253,34 @@ func _do(x: Dictionary, skill: String, luck: int) -> bool:
 	seed(luck)
 	return a.act(x.id, Personas.ALL[skill].merged(SKILLS[skill]), rng)
 
-## Who saves plays the round that brings most: the first or the last one they can play.
+## Who saves tries the rounds they can play, and then stays with the one that brings most.
 static func _best(rounds: Array, mood: Dictionary, currency: String) -> Array:
 	if rounds.size() < 2:
 		return rounds
-	var two := [rounds[-1], rounds[0]]
-	var brought := func(x: Dictionary) -> float:
+	var some := [rounds[-1]]
+	for k in 5:
+		var x: Dictionary = rounds[k * (rounds.size() - 1) / 4]
+		if not x in some:
+			some.append(x)
+	var best := -INF
+	var out := []
+	for x: Dictionary in some:
 		var got: Dictionary = mood.get("gains", {}).get(x.id, {"n": 0})
-		return INF if got.n == 0 else got.get(currency, 0.0) / got.n
-	return [two[0] if brought.call(two[0]) >= brought.call(two[1]) else two[1]]
+		if got.n == 0:
+			return [x]
+		if got.get(currency, 0.0) / got.n > best:
+			best = got.get(currency, 0.0) / got.n
+			out = [x]
+	return out
 
 ## For each currency the price of the cheapest useful thing that is on offer. People who save for a key are not rich.
-static func _next_price(list: Array) -> Dictionary:
+static func _next_price(list: Array, purse: Dictionary) -> Dictionary:
 	var out := {}
 	var door := _door(list.filter(func(x: Dictionary) -> bool: return x.get("open", true)))
+	if door.is_empty() and not list.any(func(x: Dictionary) -> bool: return x.kind == "play" and x.get("new", false) and x.get("open", true)):
+		for x: Dictionary in list:      # a key that is closed because it is too expensive
+			if x.kind == "buy" and x.get("needed", false) and x.get("pay", "") != "money" and float(x.get("price", 0.0)) > purse.get(x.get("pay", ""), 0.0) and (door.is_empty() or float(x.price) < float(door.price)):
+				door = x
 	for x: Dictionary in list:
 		if x.kind == "buy" and x.get("helps", true) and float(x.get("price", 0.0)) > 0.0:
 			out[x.pay] = minf(out.get(x.pay, INF), float(x.price))
@@ -288,7 +316,10 @@ func pick(goal: String, slips: float, list: Array, mood: Dictionary, pays: bool,
 			mood.calm = 0
 			mood.burst = BURST
 	elif goal == "lazy":
-		var free := can.filter(func(x: Dictionary) -> bool: return x.kind in ["claim", "ad", "skip"])
+		var skips: Array = of.call("skip")
+		if skips and rng.randf() < 0.8:
+			return any.call(skips)
+		var free := can.filter(func(x: Dictionary) -> bool: return x.kind in ["claim", "ad"])
 		if free and rng.randf() < 0.8:
 			return any.call(free)
 		var old: Array = of.call("play").filter(func(x: Dictionary) -> bool: return not x.get("new", false))
@@ -306,6 +337,8 @@ func pick(goal: String, slips: float, list: Array, mood: Dictionary, pays: bool,
 				if some:
 					return some[0]
 	var buys: Array = of.call("buy").filter(func(x: Dictionary) -> bool: return x.get("helps", true))
+	if goal == "lazy" and list.any(func(x: Dictionary) -> bool: return x.kind == "skip"):      # saves for it
+		buys = buys.filter(func(x: Dictionary) -> bool: return x.get("needed", false))
 	if buys:
 		buys.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.get("price", 0.0)) < float(y.get("price", 0.0)))
 		return buys[0]
@@ -335,12 +368,12 @@ class Eye:
 		before = hash(a.state())
 		places = {before: [[purse, step]]}
 
-	func look(x: Dictionary, step: int) -> Array:
+	func look(x: Dictionary, step: int, did := true) -> Array:
 		var out := []
 		var now: Dictionary = a.purse().duplicate()
 		var key := hash(a.state())
 		var better := richer(now, purse)
-		if better or key != before:
+		if did and (better or key != before):
 			# It is given again only if the game gave something. Money alone, or money paid back, is a case for the loop below.
 			var name_ := "%s/%d" % [x.id, a.day()] if x.has("limit") else str(x.id)
 			if x.kind in ["claim", "ad"] and (x.get("once", false) or x.has("limit")):
@@ -388,6 +421,9 @@ class Eye:
 			if d < -0.000001:
 				return false
 			more = more or d > 0.000001
+		for c: String in old:
+			if not now.has(c) and old[c] > 0.000001:
+				return false
 		return more
 
 # ---- many players ----
@@ -473,8 +509,8 @@ func _shown_at(life: Dictionary, s: Dictionary) -> int:
 	for k in life.trace.size():
 		var t: Array = life.trace[k]
 		var x := _find(t)
-		_do(x, life.skill, t[2])
-		for f: Dictionary in eye.look(x, k + 1):
+		var did := _do(x, life.skill, t[2])
+		for f: Dictionary in eye.look(x, k + 1, did):
 			if f.kind == s.kind and f.from == s.from:
 				return k + 1
 	return life.trace.size()
@@ -533,6 +569,9 @@ func _money(lives: Array, n: int) -> Array:
 			var other := there.map(func(l: Dictionary) -> Dictionary: return live("player", l.skill, l.player, way))
 			return float(other.filter(func(l: Dictionary) -> bool: return l.marks.size() > k and l.marks[k].since <= 2 * a.patience()).size()) / other.size()
 		var paid: bool = passes.call({"pays": true}) >= MOST
+		# A shop for tests may refuse every real payment. Then it is enough that only real money is asked for.
+		if stuck[m].filter(func(l: Dictionary) -> bool: return l.door.get("pay", "") == "money").size() >= MOST * stuck[m].size():
+			paid = true
 		if not paid and passes.call({"gift": true}) < MOST:
 			continue      # not the money: the level itself is too hard, see run.gd
 		# Who would have it some day without paying is short of money. Who never would stands in front of a wall.
@@ -601,9 +640,9 @@ func shows(f: Dictionary, life: Dictionary, steps: Array) -> bool:
 		var been := {hash(a.state()): [[_purse(), 0]]}
 		for t: Array in steps:
 			var x := _find(t)
-			_do(x, life.skill, t[2])
+			var did := _do(x, life.skill, t[2])
 			done.append(t)
-			for s: Dictionary in eye.look(x, done.size()):
+			for s: Dictionary in eye.look(x, done.size(), did):
 				if f.kind != "loop" and s.kind == f.kind and s.where == f.where and (f.kind == "again" or f.what.has(s.what)):
 					_shown_after = done.size()
 					return true
@@ -632,7 +671,7 @@ func shows(f: Dictionary, life: Dictionary, steps: Array) -> bool:
 			_do({"id": t[0]}, life.skill, t[2])
 			if a.reached().size() > passed:
 				passed = a.reached().size()
-				price = _next_price(a.actions()).get(f.where, price)
+				price = _next_price(a.actions(), _purse()).get(f.where, price)
 				row = row + 1 if price > 0.0 and a.purse().get(f.where, 0.0) > PILE * price else 0
 				if row >= PILE_MARKS:
 					return true
@@ -652,10 +691,17 @@ func shows(f: Dictionary, life: Dictionary, steps: Array) -> bool:
 				for x: Dictionary in a.actions():
 					if buys and x.id == f.where and x.get("open", true):
 						var had := _purse()
+						var list: Array = a.actions()
 						if _do(x, life.skill, 1):
 							bought += 1
 							for c: String in had:
 								spent[c] = spent.get(c, 0.0) + had[c] - a.purse().get(c, 0.0)
+							for k in 5:
+								var next := _opened(list, ["choose", "sell"] if k else ["choose"])      # what was bought is not sold at once
+								list = a.actions()
+								if next.is_empty():
+									break
+								_do({"id": next[0]}, life.skill, 1)
 						break
 				for k in 20:
 					var rng := RandomNumberGenerator.new()
