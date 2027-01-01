@@ -74,6 +74,20 @@ func _general() -> void:
 		_say("look", "the game never asks where the camera cut-out is: DisplayServer.get_display_safe_area()")
 	if "http://" in code:
 		_say("look", "the code has an http:// address. Phones block these, use https://")
+	# Buttons that only the maker needs. Fine if the function asks for a debug build before it makes them.
+	var cheats := RegEx.create_from_string("(?i)\\btext\\s*=\\s*(tr\\()?\"[^\"]*\\b(cheat|debug|for testing|skip level|unlock all|reset save|add \\d+ coins|days? away)\\b[^\"]*\"")
+	for file: String in Alone.code():
+		var lines: PackedStringArray = Alone.code()[file].split("\n")
+		var asked := false
+		for line in lines:
+			line = line.get_slice("#", 0) if not "\"" in line.get_slice("#", 0) or line.strip_edges().begins_with("#") else line
+			if line.begins_with("func ") or line.begins_with("static func "):
+				asked = false
+			asked = asked or "is_debug_build" in line or "has_feature(\"debug\")" in line
+			var one := cheats.search(line)
+			if one and not asked:
+				_say("look", "%s has a button for testing that players would see too: %s. Show it only if OS.is_debug_build()" % [file, one.get_string().strip_edges()])
+				break
 	var secrets := RegEx.create_from_string("(?i)(api[_-]?key|secret|password|token)\\s*:?=\\s*\"[A-Za-z0-9_\\-]{16,}\"")
 	for file: String in Alone.code():
 		if secrets.search(Alone.code()[file]):

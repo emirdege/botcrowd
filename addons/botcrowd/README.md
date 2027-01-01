@@ -20,6 +20,8 @@ godot --headless --path . --script res://addons/botcrowd/run.gd      # idle game
 - `survive.gd` plays at random, starts the game again and again, and damages its save.
 - `apk.gd` makes an APK to try the game on an Android phone, or says what is missing for it.
 - `screens.gd` measures buttons and text on five screen sizes.
+- `touch.gd` touches what the game draws itself and finds touches that are swallowed, count twice or go to the neighbour. It needs a small file, see `touch_areas.gd`.
+- `walk.gd` goes through any game with taps and drags and takes pictures.
 - `speed.gd` says which script takes how long.
 
 The first lines of each script explain its options.
