@@ -778,7 +778,7 @@ func repair(f: Dictionary, all: Array) -> void:
 	for x: Dictionary in all:
 		known[x.kind + "/" + x.where] = true
 	var tries := 0
-	var until := Time.get_ticks_msec() + 20000
+	var until := Time.get_ticks_msec() + 90000
 	changes = {}
 	var before := look(3, f.kind in ["loop", "again", "skipped"]) if f.kind != "useless" and f.shown else {}
 	if f.kind == "useless" or not f.shown or not before.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind and x.where == f.where):
