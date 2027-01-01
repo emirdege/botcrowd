@@ -91,6 +91,7 @@ jobs:
         run: '"$GODOT" --headless --path . --script res://example/adapter_check.gd'
 
       - name: The panel in the editor starts and stops tests
+        timeout-minutes: 10
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/plugin_check.gd -- times=10'
 

@@ -21,6 +21,7 @@ var bar := ProgressBar.new()
 var line := Label.new()
 var says := RichTextLabel.new()
 var pid := -1
+var born := 0.0           # when pid was started, in seconds since 1970
 var test := ""             # what runs now, or ran last
 var state := "idle"        # "idle", "running", "stopping", "done", "failed" or "stopped"
 var report := ""           # of this run, never of an older one
@@ -102,6 +103,7 @@ func start(name_: String, options: Array = [], checked := false) -> String:
 	test = "Check the adapter" if after else name_
 	report = ""
 	says.text = TESTS[test][3]
+	born = Time.get_unix_time_from_system()
 	pid = OS.create_process(OS.get_executable_path(), ["--headless", "--log-file", log_, "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/" + TESTS[test][0], "--", "import=no"] + TESTS[test][1] + options)
 	state = "running" if pid > 0 else "failed"
 	since = Time.get_ticks_msec()
@@ -115,7 +117,7 @@ func stop() -> void:
 	if state != "running":
 		return
 	after = []
-	end_all(pid)
+	end_all(pid, born)
 	state = "stopping"
 	since = Time.get_ticks_msec()
 	line.text = "stops..."
@@ -123,28 +125,30 @@ func stop() -> void:
 
 ## The first one goes first, so that it cannot start another game while the others are being ended.
 ## Windows remembers who started a process after the starter is gone. Elsewhere that is lost, so there each one is halted, asked for its children, and ended last.
-static func end_all(first: int) -> void:
+static func end_all(first: int, born_: float) -> void:
 	if OS.get_name() == "Windows":
 		OS.kill(first)
 		var gone := [first]
 		for again in 5:
-			var more := family(first).filter(func(p: int) -> bool: return not p in gone)
+			var more := family(first, born_).filter(func(p: int) -> bool: return not p in gone)
 			if more.is_empty():
 				return
 			for p: int in more:
 				OS.kill(p)
 			gone += more
 		return
-	for p: int in family(first, true):
+	for p: int in family(first, born_, true):
 		OS.kill(p)
 
-## This process and all that came from it, the youngest first.
-static func family(first: int, halt := false) -> Array:
+## This process and all that came from it, the youngest first. born_: when it was started.
+## Windows gives the number of a process that has ended to a new one. The desktop itself (explorer.exe) was started by a process that is long
+## gone: if our game got its number, the desktop would look like a child of ours and would be ended. So nothing older than born_ is ours.
+static func family(first: int, born_: float, halt := false) -> Array:
 	var out := [first]
 	var said := []
 	if OS.get_name() == "Windows":
-		OS.execute("powershell.exe", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId | ForEach-Object { [string]$_.ParentProcessId + ' ' + $_.ProcessId }"], said)
-	var pairs := str(said[0]).replace("\r", "").split("\n", false) if said else PackedStringArray()
+		OS.execute("powershell.exe", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -OperationTimeoutSec 5 -Property ProcessId,ParentProcessId,CreationDate | Where-Object { $_.CreationDate } | ForEach-Object { [string]$_.ParentProcessId + ' ' + $_.ProcessId + ' ' + [long](($_.CreationDate.ToUniversalTime().Ticks - 621355968000000000) / 10000) }"], said)
+	var pairs := younger(str(said[0]), born_) if said else PackedStringArray()
 	var i := 0
 	while i < out.size():
 		if OS.get_name() != "Windows":
@@ -160,13 +164,17 @@ static func family(first: int, halt := false) -> Array:
 	out.reverse()
 	return out
 
+## Of lines with "parent child milliseconds since 1970", those that were started after born_.
+static func younger(text: String, born_: float) -> PackedStringArray:
+	return PackedStringArray(Array(text.replace("\r", "").split("\n", false)).filter(func(l: String) -> bool: return l.get_slice_count(" ") == 3 and float(l.get_slice(" ", 2)) >= born_ * 1000.0 - 50.0))
+
 func _process(_delta: float) -> void:
 	if not state in ["running", "stopping"] or Time.get_ticks_msec() - looked < 300:
 		return
 	looked = Time.get_ticks_msec()
 	if OS.is_process_running(pid):
 		if state == "stopping" and Time.get_ticks_msec() - since > 2000:
-			end_all(pid)
+			end_all(pid, born)
 		_progress()
 		return
 	var text := FileAccess.get_file_as_string(log_) if FileAccess.file_exists(log_) else ""

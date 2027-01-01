@@ -34,7 +34,11 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
     zipfile.ZipFile(one).extractall(game)
     (game / "project.godot").write_text('config_version=5\n\n[application]\n\nconfig/name="Botcrowd package check"\n\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/botcrowd/plugin.cfg")\n', "utf8")
     for when in ["first", "second"]:
-        code, said = godot(game, "--editor", "--quit-after", "200", "--path", ".")
+        for again in range(3):  # Godot 4.5 itself now and then crashes on macOS while its editor closes. Only that is tried again
+            code, said = godot(game, "--editor", "--quit-after", "200", "--path", ".")
+            if code == 0 or "Pure virtual function called" not in said or BAD.search(said):
+                break
+            print(f"note   Godot crashed by itself (try {again + 1})")
         check(f"the {when} start of the editor with the plugin", code == 0 and not BAD.search(said), said[-1500:])
     for name in ["match3", "platform", "idle"]:
         code, said = godot(game, "--path", ".", "--script", "res://addons/botcrowd/check_adapter.gd", "--", f"adapter=res://addons/botcrowd/templates/{name}/adapter.gd")
