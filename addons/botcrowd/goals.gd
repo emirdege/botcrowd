@@ -36,7 +36,7 @@ func _initialize() -> void:
 	var code := _again([])
 	var dir := ProjectSettings.globalize_path(o.out)
 	if code == 0 and o.replay == "" and FileAccess.file_exists(dir.path_join("goals.json")):
-		_again(["replay=" + dir.path_join("goals.json")])
+		code = _again(["replay=" + dir.path_join("goals.json"), "final=yes"])
 	quit(code)
 
 func _again(more: Array) -> int:
@@ -77,7 +77,15 @@ func _process(_delta: float) -> bool:      # on the first frame, when the game's
 		if o.repairs == "yes":
 			repair(f, found.findings)
 	found.seconds = (Time.get_ticks_msec() - t0) / 1000.0
-	_write(found)
+	var dir := ProjectSettings.globalize_path(o.out)
+	DirAccess.make_dir_recursive_absolute(dir)
+	if FileAccess.file_exists(dir.path_join("goals.md")):
+		DirAccess.remove_absolute(dir.path_join("goals.md"))      # of an earlier run
+	for f: Dictionary in found.findings:
+		f.erase("lives")
+	var to := FileAccess.open(dir.path_join("goals.json"), FileAccess.WRITE)
+	to.store_string(JSON.stringify(found))
+	to.close()
 	quit()
 	return true
 
@@ -326,6 +334,7 @@ func look(n: int, goals: bool) -> Dictionary:
 					continue
 				where = small.where
 				s.kind = small.kind
+				life.get_or_add("circles", {})[where] = small.steps
 			var f: Dictionary = at_once.get_or_add(s.kind + "/" + where, {"kind": s.kind, "where": where, "by": {}, "lives": [], "what": {}})
 			if s.what:
 				f.what[s.what] = true
@@ -378,7 +387,7 @@ func _loop_of(life: Dictionary, s: Dictionary) -> Dictionary:
 		if not t[0] in ids:
 			ids.append(t[0])
 	ids.sort()
-	return {"kind": "again" if circle.all(func(t: Array) -> bool: return t[1] in ["claim", "skip", "leave"]) else "loop", "where": " + ".join(ids)}
+	return {"kind": "again" if circle.all(func(t: Array) -> bool: return t[1] in ["claim", "skip", "leave"]) else "loop", "where": " + ".join(ids), "steps": prefix + circle}
 
 func _shown_at(life: Dictionary, s: Dictionary) -> int:
 	start(life.seed)
@@ -498,6 +507,7 @@ func shows(f: Dictionary, life: Dictionary, steps: Array) -> bool:
 		start(life.seed)
 		var eye := Eye.new(a)
 		var done := []
+		var been := {hash(a.state()): [[a.purse(), 0]]}
 		for t: Array in steps:
 			var x := _find(t)
 			_do(x, life.skill, t[2])
@@ -505,14 +515,20 @@ func shows(f: Dictionary, life: Dictionary, steps: Array) -> bool:
 			for s: Dictionary in eye.look(x, done.size()):
 				if s.kind == f.kind and s.where == f.where:
 					return true
-				if s.kind == "loop" and f.kind in ["loop", "again"]:
+			# The circle itself: the game looks as it did, there is more money, and exactly these actions lie between.
+			if x.kind in ["play", "wait", "ad"]:
+				been.clear()
+			var key := hash(a.state())
+			for old: Array in been.get(key, []):
+				if Eye.richer(a.purse(), old[0]):
 					var ids := {}
-					for u: Array in done.slice(s.from):
+					for u: Array in done.slice(old[1]):
 						ids[u[0]] = true
 					var names := ids.keys()
 					names.sort()
 					if " + ".join(names) == f.where:
 						return true
+			been.get_or_add(key, []).append([a.purse(), done.size()])
 		return false
 	if f.kind == "piles":
 		start(life.seed)
@@ -569,7 +585,7 @@ func shorten(f: Dictionary) -> void:
 	var who := {}
 	f.lives.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.trace.size() < y.trace.size())
 	for l: Dictionary in f.lives.slice(0, 3):
-		var steps: Array = l.trace
+		var steps: Array = l.get("circles", {}).get(f.where, l.trace)
 		if f.kind in ["short", "wall"]:
 			steps = steps.slice(0, l.marks[-1].at if l.marks else 0)
 		if not shows(f, l, steps):
@@ -637,10 +653,13 @@ func _replay() -> int:
 		f.least = ok and range(steps.size()).all(func(k: int) -> bool: return not shows(f, f.who, steps.slice(0, k) + steps.slice(k + 1)))
 		bad += int(not ok)
 		print("BOTCROWD played again in a new process: %s, %s: %s" % [KINDS[f.kind], f.where, "it shows again" if ok else "IT DOES NOT SHOW"])
-	var to := FileAccess.open(o.replay, FileAccess.WRITE)
-	to.store_string(JSON.stringify(all))
-	to.close()
-	return 1 if bad else 0
+	if o.get("final", "") != "yes":
+		return 1 if bad else 0
+	# What cannot be shown again is not told.
+	all.dropped = list.filter(func(f: Dictionary) -> bool: return not f.again).map(func(f: Dictionary) -> String: return f.kind + " " + f.where)
+	all.findings = list.filter(func(f: Dictionary) -> bool: return f.again)
+	_write(all)
+	return 0
 
 func _write(found: Dictionary) -> void:
 	var t: Array[String] = ["# The money of this game", "", "%d players, each alone with its own seed: %s, each as novice, impatient and expert, and people without a special goal. %.0f seconds." % [found.lives, o.goals.replace(",", ", "), found.seconds], "", "Everything here was counted. What it means for the game is not."]
@@ -652,7 +671,7 @@ func _write(found: Dictionary) -> void:
 			t.append("- What was left out: %s." % ", ".join(f.what.keys().slice(0, 6)))
 		if f.has("since"):
 			t.append("- From %s on they own more than %d times what the next thing costs." % [f.since, int(PILE)])
-		t.append("- **Shortest steps** (%s, seed %d): %s" % [f.who.skill, f.who.seed, _tell(f.steps)] if f.shown else "- No short steps show it: it needs many players.")
+		t.append("- **Shortest steps** (%s, seed %d): %s. Played again in a new process, it showed again." % [f.who.skill, f.who.seed, _tell(f.steps)])
 		t.append("- **What would change it:** %s from %s to %s. Tried: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to)] if f.has("change") else "- How much it should help is for you to decide." if f.kind == "useless" else "- No single value of the adapter repairs it. Look at the rule.")
 	t += ["", "## Where money comes from and goes to", "", "Mean for one player.", "", "| money | action | in | out |", "|---|---|---|---|"]
 	for c: String in found.flow:
@@ -666,8 +685,6 @@ func _write(found: Dictionary) -> void:
 	t += ["- Whether real people enjoy it, pay or stay.", "- How hard the levels are to play: that is `run.gd`.", "- The story, pictures and sound."]
 	var dir := ProjectSettings.globalize_path(o.out)
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f: Dictionary in found.findings:
-		f.erase("lives")
 	for file: Array in [["goals.md", "\n".join(t) + "\n"], ["goals.json", JSON.stringify(found)]]:
 		var to := FileAccess.open(dir.path_join(file[0]), FileAccess.WRITE)
 		to.store_string(file[1])
