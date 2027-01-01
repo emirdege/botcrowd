@@ -102,6 +102,7 @@ We hid three mistakes in a small puzzle and did not tell botcrowd. A separate Cl
 - **Levels chosen by simple players.** `rounds.gd` tries many seeds and keeps those that can be won, get harder, and are not won by one habit.
 - **Your words into terms.** `terms.gd` finds the professional term and a prompt for "the boss should look powerful" among 426 terms, in English, Turkish, German, Spanish, Portuguese and Hindi. Most of the prompts have not been tried yet, and the answer says which.
 - **One file to show.** `one_file.gd` turns the game into one HTML file that opens with a double click.
+- **A file for an Android phone.** `apk.gd` makes an APK to try the game on, or says in plain words what is missing for it.
 
 Does it help? We gave the same requests to Claude with and without it, and three other Claudes judged each pair without knowing which was which. The first version of the command lost both requests, 0 to 6 votes. After repairs it won three of four: a strategy game 3 to 0, a card game 2 to 1 and a village bakery 3 to 0, and lost a radio repair shop 0 to 3. The strategy and card games had been used to repair it, the bakery and the radios were new. Most wins were narrow. People have not judged it yet.
 
@@ -142,7 +143,7 @@ godot --headless --path . --script res://addons/botcrowd/try.gd -- adapter=res:/
 
 It never changes your files, and it cannot tell whether the level is still fun.
 
-**How often is it right?** [We built an exam](example/exam/README.md): small games with exactly one mistake each, and healthy twins. On 27 unseen games for each mistake, the bots found every impossible level, every sudden jump, 20 of 27 levels that were far too easy and 25 of 27 pay walls. Most of what they missed was mild. None of the 27 healthy games was called broken. For the 9 strongest jumps, `try.gd` found a value that worked each time. They are two tiny games of our own, so the shares say little about yours. In [five other small games](example/guess/README.md) that the bots had never seen, they found the jump in four and missed it in the fifth.
+**How often is it right?** [We built an exam](example/exam/README.md): small games with exactly one mistake each, and healthy twins. On 27 unseen games for each mistake, the bots found every impossible level, every level that was far too easy, 25 of 27 sudden jumps, 25 of 27 choices that do not matter and 24 of 27 pay walls. Nearly all they missed was mild. None of the 27 healthy games was called broken. For the 9 strongest jumps, `try.gd` found a value that worked each time. They are two tiny games of our own, so the shares say little about yours. In [five other small games](example/guess/README.md) that the bots had never seen, they found the jump in four and missed it in the fifth.
 
 ### How it works
 

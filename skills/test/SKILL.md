@@ -135,7 +135,7 @@ For the shop, answer these from the summary:
 
 These need many players. With fewer than about 8 for each pair (`n=8`), differences are mostly luck.
 
-**How a jump is found.** Besides the usual players, climbers play every level of a real-time game. After each win their hands get less steady, or they decide more rarely, or they see everything later; after each loss it gets better, until they lose about half of the time. The report compares how much each level forgives: "only 49% of the unsteadiness" means that a hand may shake half as much there as on the levels beside it. The losses of the usual players still depend on your distance from danger, so do not compare those between two adapters. "Could not measure" means that nothing is known about that level, not that it is fine. Climbers take two thirds to three quarters of the time of a run; `climb=no` leaves them out.
+**How a jump is found.** Besides the usual players, climbers play every level of a real-time game. After each win their hands get less steady, or they decide more rarely, or they see everything later; after each loss it gets better, until they lose about half of the time. The report compares how much each level forgives: "only 49% of the unsteadiness" means that a hand may shake half as much there as on the levels beside it. The losses of the usual players still depend on your distance from danger, so do not compare those between two adapters. "Could not measure" means that nothing is known about that level, not that it is fine. With climbers a run takes about twice as long, and much longer in a game whose levels differ a lot; `climb=no` leaves them out.
 
 **When the report names a level** (a sudden jump, far too easy, nobody finishes it, only paying players get past), do not guess the repair. Add `knobs()` and `turn()` to the adapter, with the three or four values that shape a level and which direction is easier. If the levels are a `const`, `turn()` cannot change them: ask before you make them a `var`. Values listed as "out of line" are only suspects. Then:
 
@@ -170,3 +170,11 @@ The moods follow rules that we made up, written in the report. Do not present th
 Always say that these are simulated players whose settings are guesses. Compare levels with each other. Never say "40% of your players will quit here", and never turn the spending numbers into expected income or a share of players who will pay. Do not suggest making the game harder to sell more. The bots cannot judge fun, art, sound, or whether a new player understands what to do.
 
 Do not commit `botcrowd_out/`.
+
+**Leave a tidy game.** If you copied `addons/botcrowd/` into it and nobody wants to go on testing there, take it out again. The first call only says what would go, `do=yes` does it, and `keep=` moves the adapter to a folder outside for the next time:
+
+```
+godot --headless --path BOTCROWD --script res://addons/botcrowd/tidy.gd -- game=GAME keep=FOLDER
+```
+
+`BOTCROWD` is the full path of the botcrowd folder. The results in `botcrowd_out` go too, so give the person the report first, or copy it.

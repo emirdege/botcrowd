@@ -52,7 +52,7 @@ const CLIMBS := 10      # rounds of each climber on each level
 ## run.gd saves time: a first round of few climbers with fewer rounds, then others where those saw a difference. They start near what
 ## was measured, with a smaller step, and they alone decide.
 const FIRST_CLIMBS := 7
-const MORE_CLIMBS := 8
+const MORE_CLIMBS := 7
 const STEP := 0.5         # octaves, the smallest step of a climber
 
 ## Where climber i of n starts, beside the octave they all aim at. Late eyes have no luck in them: from the same start every climber gives

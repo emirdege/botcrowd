@@ -20,6 +20,9 @@ func _initialize() -> void:
 	var p: Control = Panel_.new()
 	root.add_child(p)
 	p.set_process(true)
+	# 40 is ours and was started at second 100. The desktop (7) is older, and its dead parent had the number 40 before us.
+	var lines := "40 7 50000\r\n40 41 100200\r\n41 42 100900\r\n40 8\r\n"
+	_is("an old process with a used number is not ours", Panel_.younger(lines, 100.0) == PackedStringArray(["40 41 100200", "41 42 100900"]))
 	_is("no adapter, no start, but a word about it", p.start("Simulated players") == "no adapter" and "botcrowd_adapter.gd" in p.says.text)
 	# From the start to the end.
 	_is("it starts", p.start("Simulated players", GAME + ["n=16", "workers=2"]) == "" and p.state == "running")
@@ -69,7 +72,7 @@ func _initialize() -> void:
 		while Time.get_ticks_msec() - t < 1500 + 250 * (i % 4):
 			await process_frame
 		var first: int = p.pid
-		var all: Array = Panel_.family(first)
+		var all: Array = Panel_.family(first, p.born)
 		_is("it has games of its own to stop: %d processes" % all.size(), all.size() >= 3)
 		t = Time.get_ticks_msec()
 		p.stop()
@@ -92,7 +95,7 @@ func _initialize() -> void:
 		while p.state == "stopping":
 			await process_frame
 		var rows := _written()
-		var others := Panel_.family(starter).filter(_lives) if OS.get_name() == "Windows" else _ours()
+		var others := Panel_.family(starter, p.born).filter(_lives) if OS.get_name() == "Windows" else _ours()
 		_is("stopped while games were starting, %d left" % others.size(), others.is_empty())
 		OS.delay_msec(1200)
 		_is("stopped while games were starting, nobody plays on", _written() == rows)
@@ -101,7 +104,7 @@ func _initialize() -> void:
 	var begun := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - begun < 2000:
 		await process_frame
-	var last: Array = Panel_.family(p.pid)
+	var last: Array = Panel_.family(p.pid, p.born)
 	p.stop()
 	OS.delay_msec(500)
 	_is("turned off while bots play, nothing left", last.size() >= 3 and not last.any(_lives))

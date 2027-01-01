@@ -32,6 +32,21 @@ static func drawn() -> void:
 	else:
 		await RenderingServer.frame_post_draw
 
+## Plays on without drawing, as fast as the computer can. drawn_now() takes a picture in between.
+static func stop_drawing() -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		RenderingServer.render_loop_enabled = false
+
+static func drawn_now(tree: SceneTree) -> Image:
+	RenderingServer.render_loop_enabled = true
+	for i in 2:
+		await tree.process_frame
+	await drawn()
+	var picture := tree.root.get_texture().get_image()
+	RenderingServer.render_loop_enabled = false
+	return picture
+
 ## The size the project asks for. Without a screen Godot would run the game in a square of 100 x 100.
 static func full_size(root: Window) -> void:
 	var size := Vector2i(_window("window_width_override"), _window("window_height_override"))
@@ -120,6 +135,8 @@ static func folder(path: String) -> String:
 	return out
 
 static func clear(folder_: String) -> void:   # only ever called with a folder made here
+	if not DirAccess.dir_exists_absolute(folder_):      # Windows cannot open very long paths, such as those of a shader cache
+		return
 	for sub in DirAccess.get_directories_at(folder_):
 		clear(folder_.path_join(sub))
 	for file in DirAccess.get_files_at(folder_):

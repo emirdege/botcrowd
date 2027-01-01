@@ -71,7 +71,7 @@ func _counting() -> void:
 		var out := []
 		for l in levels.size():
 			for i in 8:
-				out.append({"persona": "hands", "level": l, "result": "measured", "octave": levels[l] + 0.1 * (i % 2), "care": true, "won": levels[l] >= 0.0})
+				out.append({"persona": "hands", "player": i, "level": l, "result": "measured", "octave": levels[l] + 0.1 * (i % 2), "care": true, "won": levels[l] >= 0.0})
 		return out
 	var at := func(levels: Array, l: int) -> Dictionary: return Advice.climbs(Advice.demands(climbers.call(levels)), l)[0]
 	var c: Dictionary = at.call([4.0, 3.0, 4.0], 1)
@@ -100,7 +100,9 @@ func _counting() -> void:
 	_is("beside a level that is far too hard, none is too easy: %s" % [kinds.call([4.0, 4.0, 2.5, 4.0, 4.0])], not kinds.call([4.0, 4.0, 2.5, 4.0, 4.0]).any(func(k: String) -> bool: return k.begins_with("too_easy")))
 	_is("where it gets easier and stays so, nothing is too easy", not kinds.call([3.0, 4.0, 4.0]).any(func(k: String) -> bool: return k.begins_with("too_easy")))
 	# After the first few climbers the others only go where something may be wrong, and start between the level and those beside it.
-	var few: Array = climbers.call([4.0, 4.0, 4.0, 3.0, 4.0, 4.0, 4.0])
+	# As in a real run, two of each kind are the first.
+	var two := func(levels: Array) -> Array: return climbers.call(levels).filter(func(r: Dictionary) -> bool: return r.player < 2)
+	var few: Array = two.call([4.0, 4.0, 4.0, 3.0, 4.0, 4.0, 4.0])
 	var people := []
 	for l in 7:
 		for i in 12:
@@ -113,10 +115,11 @@ func _counting() -> void:
 	var again := func(levels: Array) -> Array: return climbers.call(levels).map(func(r: Dictionary) -> Dictionary: return r.merged({"again": true}))
 	var told := func(first: Array, second: Array) -> Array: return Advice.clear(Advice.climbs(Advice.demands(climbers.call(first) + again.call(second)), 1))
 	_is("only those who look again decide", told.call([4.0, 2.0, 4.0], [4.0, 4.0, 4.0]).is_empty() and told.call([4.0, 3.9, 4.0], [4.0, 3.0, 4.0]).size() == 1)
-	# The second round went to levels 3 to 5 and shows that level 3 stands out. Level 2 was measured by the first few only: it is next.
-	var second: Array = people + climbers.call([4.0, 4.0, 4.0, 4.0, 4.0]) + again.call([4.0, 4.0, 3.0, 4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.level >= 2)
-	_is("a doubt from the second round is measured to its end: %s" % [Advice.unmeasured(second)], Advice.unmeasured(second).get("hands", {}).keys() == [1])
-	_is("and then nobody is sent again", Advice.unmeasured(second + again.call([4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.level == 1)).is_empty())
+	# The second round went to levels 3 to 5 and shows that level 3 stands out. Level 2 was measured by the first few only: it is among them.
+	var second: Array = people + two.call([4.0, 4.0, 4.0, 4.0, 4.0]) + again.call([4.0, 4.0, 3.0, 4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.level >= 2)
+	_is("a doubt from the second round is measured to its end", Advice.doubtful(second).get("hands", {}).has(1))
+	# Three who look again and see nothing end the doubt, and nobody else has to go.
+	_is("where the doubt is gone, nobody follows", Advice.doubtful(people + two.call([4.0, 3.0, 4.0]) + again.call([4.0, 4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.player in [2, 4, 6])).is_empty())
 	# Late eyes are measured without any luck. Levels that differ by a hair must not come out most of a step apart.
 	var rounded := func(limit: float, n: int) -> float:
 		var sum := 0.0
@@ -132,10 +135,11 @@ func _counting() -> void:
 	_is("the starts are spread so that rounding cancels out: at most %.2f octaves off" % off.max(), off.max() <= 0.06)
 	# At an end of the ladder too: a start beyond it would be cut off, and the starts would not be spread any more.
 	for limit: float in [7.9, 0.1]:
-		var end: Dictionary = Advice.doubtful(people + climbers.call([limit, limit, limit, 4.0, limit, limit, limit])).get("hands", {})
+		var end: Dictionary = Advice.doubtful(people + two.call([limit, limit, limit, 4.0, limit, limit, limit])).get("hands", {})
 		_is("the starts stay on the ladder near its end: %s" % [end], not end.is_empty() and end.values().all(func(x: float) -> bool: return x + Personas.spread(0, 5) >= 0.0 and x + Personas.spread(4, 5) <= 8.0))
 	_is("a difference of exactly the limit counts", Advice.clear([{"kind": "timing", "people": 5, "d": [2.3 - 2.0, 9.0], "alone": 2.3 - 2.0}]).size() == 1)
-	_is("nobody is sent into a game without a doubt", Advice.doubtful(people + climbers.call([4.0, 4.0, 4.0, 4.0])).is_empty())
+	_is("where enough have measured and agree, nobody else goes", Advice.doubtful(people + two.call([4.0, 3.0, 4.0]) + again.call([4.0, 3.0, 4.0])).is_empty())
+	_is("nobody is sent into a game without a doubt", Advice.doubtful(people + two.call([4.0, 4.0, 4.0, 4.0])).is_empty())
 	_tools()
 
 ## The same seed measures the same with one worker and with three, and try.gd can work with what climbers measure.

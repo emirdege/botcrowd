@@ -95,6 +95,20 @@ func _ads() -> void:
 	await _tap("Less movement")
 	_is("a switch", shell.save.data.calm)
 	await _picture("settings")
+	_is("no button for testing among the player's settings", not _has("Try: away for 8 days") and _has("For testing only"))
+	shell.tests["500 coins"] = func() -> void: shell.save.data.coins = 500
+	await _tap("For testing only")
+	_is("they have a screen of their own", _has("Try: away for 8 days") and _has("500 coins"))
+	await _picture("testing")
+	await _tap("Back")
+	_is("only a debug build has them", "\nvar testing := OS.is_debug_build()" in FileAccess.get_file_as_string("res://parts/shell.gd"))      # this check itself always runs in one
+	shell.testing = false      # as in a released game
+	shell._settings()
+	await _wait(0.2)
+	_is("a released game has no way there", not _has("For testing only") and _has("Start over"))
+	shell._testing()
+	await _wait(0.2)
+	_is("and no such screen", not _has("Try: away for 8 days") and not _has("500 coins"))
 	await _tap("Start over")
 	_is("asks once more", _has("Really? Tap again"))
 	await _tap("Really? Tap again")
