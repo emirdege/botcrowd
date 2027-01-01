@@ -53,6 +53,9 @@ func _initialize() -> void:
 		found += int(right)
 		wrong += others.size() + twin.size()
 		print("| %s | %d | %s | %s%s | %s |" % [c.game.name, c.game.level, c.margin, "found" if right else "MISSED", "" if others.is_empty() else ", WRONG: %s" % [others], "nothing said" if twin.is_empty() else "WRONG: %s" % [twin]])
+		for one: Dictionary in [c, cases[i + 1]]:
+			if _unfinished(one.out):
+				print("BOTCROWD note: %s workers did not finish in %s, so this line says nothing about the measure" % [_unfinished(one.out), one.out])
 		if not full:
 			_is("%s with distance %s: the jump is found" % [c.game.name, c.margin], right)
 			_is("%s with distance %s: no other level is blamed" % [c.game.name, c.margin], others.is_empty() and twin.is_empty())
@@ -65,6 +68,10 @@ func _jumps(folder: String) -> Array:
 	if not FileAccess.file_exists(file):
 		return [-1]
 	return (JSON.parse_string(FileAccess.get_file_as_string(file)) as Array).filter(func(f: Dictionary) -> bool: return f.kind == "jump").map(func(f: Dictionary) -> int: return int(f.level))
+
+## Workers that stopped before their last line: Godot itself now and then crashes at the start.
+func _unfinished(folder: String) -> int:
+	return Array(DirAccess.get_files_at(folder)).filter(func(f: String) -> bool: return f.begins_with("worker_") and f.ends_with(".log") and not "BOTCROWD attempts=" in FileAccess.get_file_as_string(folder.path_join(f))).size()
 
 func _counting() -> void:
 	var climbers := func(levels: Array) -> Array:

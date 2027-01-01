@@ -198,7 +198,7 @@ Every game sells different things, so the shop is part of your adapter: coins, l
 godot --headless --path . --script res://addons/botcrowd/goals.gd -- adapter=res://botcrowd_goals.gd
 ```
 
-It needs a [small file](addons/botcrowd/goals_adapter.gd) that says what can be bought, sold and claimed. [How often it is right, and what it missed](example/goals/README.md).
+It needs a [small file](addons/botcrowd/goals_adapter.gd) that says what can be bought, sold and claimed. `goals_draft.gd` writes the first version of it out of your game's code and checks the finished one. [How often it is right, and what it missed](example/goals/README.md).
 
 ### Your own game
 

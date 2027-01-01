@@ -99,6 +99,7 @@ func _parent() -> int:
 				lost += 1
 				print("BOTCROWD   WARNING the progress is gone: with this file broken the game starts like the first time. Keep a second copy of the save and read it when the first is broken")
 	_put(whole)
+	Alone.played("survive.gd", "a random player, starts, interruptions and broken saves, %s" % ("%d parts with a problem" % bad if bad else "all parts passed"))
 	if bad == 0 and lost:
 		print("BOTCROWD nothing crashed, but a broken save costs all progress, see WARNING above")
 		return 0

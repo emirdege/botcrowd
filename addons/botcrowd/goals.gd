@@ -3,6 +3,7 @@ extends SceneTree
 ## just play. What a bot wants (goal) and how well it plays (skill) are separate. Each plays alone with its own seed.
 ## godot --headless --path GAME --script res://addons/botcrowd/goals.gd -- adapter=res://botcrowd_goals.gd
 ##   n=8         players of each goal and skill    seed=1    actions=600   what one player may do at most
+##   minutes=4   a slow adapter gets fewer players, so that the test ends. The report says how many played
 ##   goals=exploiter   only this one        repairs=no   do not look for other values
 ##   out=        folder for goals.md and goals.json (default: botcrowd_out/goals in the project)
 ##   replay=FILE play the steps of one finding again and say whether it shows
@@ -19,9 +20,10 @@ const MOST := 0.8          # so many of the players have to show it
 const PILE := 10.0         # times the price of the next thing to buy
 const PILE_MARKS := 5      # milestones in a row
 const BURST := 14          # tries of an exploiter between two stretches of normal play
-var o := {"adapter": "res://botcrowd_goals.gd", "n": "8", "seed": "1", "actions": "600", "goals": ",".join(GOALS), "out": "res://botcrowd_out/goals", "repairs": "yes", "replay": ""}
+var o := {"adapter": "res://botcrowd_goals.gd", "n": "8", "seed": "1", "actions": "600", "goals": ",".join(GOALS), "out": "res://botcrowd_out/goals", "repairs": "yes", "replay": "", "minutes": "4"}
 var a: Object
 var changes := {}
+var _searching := false      # while repair() tries values
 var begun := false
 
 ## The game runs in a second process with a save folder of its own. Afterwards another new process plays the steps of every finding again.
@@ -61,19 +63,26 @@ func _process(_delta: float) -> bool:      # on the first frame, when the game's
 		return true
 	begun = true
 	_options()
-	var script: GDScript = load(o.adapter) if FileAccess.file_exists(o.adapter) else null
-	a = script.new() if script and script.can_instantiate() else null
+	_connect()
 	if a == null or not a.has_method("left_out"):
 		printerr("BOTCROWD needs adapter= with a script that extends BotcrowdGoalsAdapter")
 		quit(1)
 		return true
-	if "options" in a:
-		a.options = o
 	if o.replay != "":
 		quit(_replay())
 		return true
 	var t0 := Time.get_ticks_msec()
+	# Three lives show how slow this adapter is. Below 4 players of each kind nothing can be said about prices.
+	var wanted := int(o.n)
+	for skill: String in SKILLS:
+		live("player", skill, 0)
+	var life := (Time.get_ticks_msec() - t0) / 3000.0
+	var groups: int = (o.goals.split(",", false).size() + 1) * SKILLS.size()
+	o.n = str(clampi(int(float(o.minutes) * 60.0 / 2.0 / maxf(0.001, life * groups)), mini(4, wanted), wanted))      # half of the time: products and repairs need the rest
+	if int(o.n) < wanted:
+		print("BOTCROWD one player takes %.1f seconds here, so %d instead of %d of each kind play. goals_draft.gd check= says what is slow" % [life, int(o.n), wanted])
 	var found := look(int(o.n), true)
+	found.slow = [int(o.n), wanted] if int(o.n) < wanted else []
 	for f: Dictionary in found.findings:
 		shorten(f)
 		if o.repairs == "yes":
@@ -90,6 +99,13 @@ func _process(_delta: float) -> bool:      # on the first frame, when the game's
 	to.close()
 	quit()
 	return true
+
+## A new adapter. Some keep the values that were turned for the next player too, and then a try would measure all tries before it.
+func _connect() -> void:
+	var script: GDScript = load(o.adapter) if FileAccess.file_exists(o.adapter) else null
+	a = script.new() if script and script.can_instantiate() else null
+	if a and "options" in a:
+		a.options = o
 
 # ---- one player ----
 
@@ -599,6 +615,8 @@ func _money(lives: Array, n: int) -> Array:
 					break
 		if rich.size() >= MOST * people.size():
 			out.append({"kind": "piles", "where": c, "lives": rich, "by": {"player": rich.size()}, "of": people.size(), "since": str(order[int(first)])})
+	if _searching:
+		return out      # every product with and without it takes long, and only the last word on a value needs it
 	# A product that changes nothing: the same lives with it, for nothing, and without it.
 	var products := _products.keys().filter(func(id: String) -> bool: return _products[id].kind == "buy" and _products[id].get("pay", "") != "money")
 	for id: String in products:
@@ -771,41 +789,93 @@ func shorten(f: Dictionary) -> void:
 	f.who = {"seed": who.get("seed", 0), "skill": who.get("skill", ""), "goal": who.get("goal", "")}
 	f.shown = not who.is_empty()
 
-## The smallest change of one value after which the finding is gone and nothing new appears.
+## The smallest change of one value after which the finding is gone and nothing new appears, also for as many other players.
 func repair(f: Dictionary, all: Array) -> void:
+	_searching = true
+	_repair(f, all)
+	_searching = false
+
+func _repair(f: Dictionary, all: Array) -> void:
 	start(1)
 	var known := {}
 	for x: Dictionary in all:
 		known[x.kind + "/" + x.where] = true
 	var tries := 0
-	var until := Time.get_ticks_msec() + 90000
+	var until := Time.get_ticks_msec() + 120000
 	changes = {}
 	var before := look(3, f.kind in ["loop", "again", "skipped"]) if f.kind != "useless" and f.shown else {}
 	if f.kind == "useless" or not f.shown or not before.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind and x.where == f.where):
 		return      # so few players do not see it anyway, so its absence would prove nothing
+	# One player is enough to leave out the values that have nothing to do with it, if one player sees the finding at all.
+	start(1)
+	var few := 1
+	var first := look(1, f.kind in ["loop", "again", "skipped"])
+	if not first.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind and x.where == f.where):
+		few = 3
+		first = before
 	start(1)
 	var knobs := _near(a.knobs(), f)      # once: later the game has the values of the last try
-	for factor: float in [1.1, 1.25, 1.5, 2.0, 3.0, 5.0, 10.0]:
+	# First large and middling steps: which value has to do with it at all? Then the smallest step of that value that is enough.
+	var hopes := []
+	for factor: float in [2.0, 5.0, 1.25, 20.0, 100.0]:
 		for k: Dictionary in knobs:
-			for to: float in [k.value * factor, k.value / factor]:
-				if tries >= 120 or Time.get_ticks_msec() > until:
-					f.gave_up = tries
-					changes = {}
-					return
+			for up: bool in [true, false]:
+				if hopes.any(func(h: Dictionary) -> bool: return h.k.id == k.id and h.up == up):
+					continue
+				if tries >= 150 or Time.get_ticks_msec() > until - 40000:
+					break
 				tries += 1
-				changes = {k.id: to}
-				if f.kind in ["loop", "again", "skipped", "piles", "short", "wall"] and f.shown and shows(f, f.who, f.steps):
+				if _gone(f, k, factor if up else 1.0 / factor, first, {}, few):
+					hopes.append({"k": k, "up": up, "at": factor})
+		hopes.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.at < y.at)
+		for h: Dictionary in hopes:
+			if h.has("done"):
+				continue
+			h.done = true
+			for step: float in [1.1, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10.0, 15.0, 20.0, 40.0, 70.0, 100.0, 150.0]:
+				if step < h.at / 5.0 or step > h.at * 2.0:
 					continue
-				var seen := look(3, f.kind in ["loop", "again", "skipped"])
-				var now: Array = seen.findings
-				changes = {}
-				if seen.far < before.far or f.kind in ["short", "wall"] and seen.far <= a.order().map(func(x: Variant) -> String: return str(x)).find(f.where):
-					continue      # it is only gone because nobody gets there
-				if now.any(func(x: Dictionary) -> bool: return x.kind == f.kind and x.where == f.where or not known.has(x.kind + "/" + x.where)):
-					continue
-				f.change = {"id": k.id, "what": k.get("what", k.id), "from": k.value, "to": to}
-				return
+				if Time.get_ticks_msec() > until:
+					break
+				tries += 1
+				if _gone(f, h.k, step if h.up else 1.0 / step, before, known) and _agree(f, h.k, step if h.up else 1.0 / step, known):
+					f.change = {"id": h.k.id, "what": h.k.get("what", h.k.id), "from": h.k.value, "to": h.k.value * (step if h.up else 1.0 / step)}
+					_connect()
+					return
+	if Time.get_ticks_msec() > until - 40000 or tries >= 150:
+		f.gave_up = tries
+	_connect()
+
+## Is this finding gone with another value, for a few players? known: the findings there were before, if nothing new may appear.
+func _gone(f: Dictionary, k: Dictionary, times: float, before: Dictionary, known: Dictionary, players := 3) -> bool:
+	_connect()
+	changes = {k.id: k.value * times}
+	if f.kind in ["loop", "again", "skipped", "piles", "short", "wall"] and f.shown and shows(f, f.who, f.steps):
+		changes = {}
+		return false
+	var seen := look(players, f.kind in ["loop", "again", "skipped"])
 	changes = {}
+	if seen.far < before.far or f.kind in ["short", "wall"] and seen.far <= a.order().map(func(x: Variant) -> String: return str(x)).find(f.where):
+		return false      # it is only gone because nobody gets there
+	return not seen.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind and (x.where == f.where or known) or known and not known.has(x.kind + "/" + x.where))
+
+## A few players are not enough to promise it. Two other groups, each as many as in the whole test, with other luck, have to agree.
+func _agree(f: Dictionary, k: Dictionary, times: float, known: Dictionary) -> bool:
+	var usual: String = o.seed
+	_searching = false
+	var good := true
+	for other: int in [5000, 9000]:
+		o.seed = str(int(usual) + other)
+		_connect()
+		changes = {k.id: k.value * times}
+		var others := look(int(o.n), f.kind in ["loop", "again", "skipped"])
+		changes = {}
+		if others.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind or not known.has(x.kind + "/" + x.where)):
+			good = false
+			break
+	o.seed = usual
+	_searching = true
+	return good
 
 ## Values that carry the name of the place first.
 static func _near(knobs: Array, f: Dictionary) -> Array:
@@ -848,12 +918,14 @@ func _write(found: Dictionary) -> void:
 		if f.has("since"):
 			t.append("- From %s on they own more than %d times what the next thing costs." % [f.since, int(PILE)] if f.kind == "piles" else "- This is so from %s on. Before that it may help." % f.since)
 		t.append("- **Shortest steps** (%s, seed %d): %s. Played again in a new process, it showed again." % [f.who.skill, f.who.seed, _tell(f.steps)])
-		t.append("- **What would change it:** %s from %s to %s. Tried: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to)] if f.has("change") else "- How much it should help is for you to decide." if f.kind == "useless" else "- No value that repairs it was found in %d tries. Look at the rule." % f.gave_up if f.has("gave_up") else "- No single value of the adapter repairs it. Look at the rule.")
+		t.append("- **What would change it:** %s from %s to %s. Tried, also with %d other players: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to), 2 * int(o.n) * SKILLS.size()] if f.has("change") else "- How much it should help is for you to decide." if f.kind == "useless" else "- No value that repairs it was found in %d tries. Look at the rule." % f.gave_up if f.has("gave_up") else "- No single value of the adapter repairs it. Look at the rule.")
 	t += ["", "## Where money comes from and goes to", "", "Mean for one player.", "", "| money | action | in | out |", "|---|---|---|---|"]
 	for c: String in found.flow:
 		for id: String in found.flow[c]:
 			t.append("| %s | %s | %s | %s |" % [c, id, _n(found.flow[c][id][0]), _n(found.flow[c][id][1])])
 	t += ["", "## Not tested", ""]
+	if found.get("slow", []):
+		t.append("- The adapter is slow, so only %d instead of %d players of each kind played. Rare things may be missing." % found.slow)
 	if found.far < found.order.size():
 		t.append("- No player came past %s, so nothing is known about what follows." % found.order[found.far])
 	for x in found.left_out:
@@ -866,6 +938,7 @@ func _write(found: Dictionary) -> void:
 		to.store_string(file[1])
 		to.close()
 	print("\n".join(t))
+	preload("alone.gd").played("goals.gd", "the money, %d players, %d findings" % [found.lives, found.findings.size()])
 	print("BOTCROWD %d findings in %.0f seconds. Written to %s" % [found.findings.size(), found.seconds, dir.path_join("goals.md")])
 
 static func _tell(steps: Array) -> String:

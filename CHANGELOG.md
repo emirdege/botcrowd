@@ -7,6 +7,7 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 **New**
 
 - **`survive.gd` warns when a broken save costs all progress.** Before, it only looked whether the game still starts. If the random player got nowhere, it says that it could not see this, and `save=FILE` tries a save of yours.
+- **A suggested value has to hold with other players.** When the economy test says which value to change, two other groups of simulated players have tried it. In [a blind test](example/goals/README.md) with three economies it had never seen, 27 of 27 suggestions held. Before, only 13 of 27 mistakes got a value that held.
 - **Sudden jumps no longer depend on how careful your adapter is.** Extra players measure how much each level forgives, and try other distances from danger than yours. Multiply your distance in `decide()` with `p.care`. In the last of [four blind tests](example/guess/README.md) this found 20 of 25 jumps, before 6 of 25. One of five games was missed at every distance, so the goal we had set was not reached.
 - A normal level beside one that is far too easy is not called a jump.
 - **The report and the brief page in Turkish** (`lang=tr` for `run.gd`, `"language": "tr"` for briefs), with every sentence the tools write there. Another language is one file and no code.
@@ -20,6 +21,8 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 - Buttons for testing in `parts/shell.gd` have a screen of their own, and a released game has no way to it. `release.gd` warns of such buttons in other games.
 - **Templates** for match-3, platform and idle games, and `check_adapter.gd`, which says what is wrong with an adapter before any bot plays.
 - **`goals.gd`** plays the economy of a game with people who look for loopholes, want no effort or just play. It finds money from nothing, rewards given again, skipped levels, money that piles up or is short, pay walls and useless products, each with the shortest steps that show it.
+- **`goals_draft.gd`** reads a game's code and writes the first version of the adapter for `goals.gd`: where the money is, what changes it, and with which values. It also tries a finished adapter in seconds and says what is wrong, for example a price that is not what the game takes.
+- `/botcrowd:test` has to let bots play for every topic you choose, before it says what is wrong. Each tool writes into `botcrowd_out/played.txt` that it played, and the report begins with that. If no bot played, it says so.
 - `/botcrowd:test` asks one question first: what do you want to test? It does not ask if you already said it. Its answer keeps what was measured apart from what Claude thinks of it, and ends with what was not tested.
 - **`idle.gd`**: 30 days of an idle game, with people who pay, watch ads or do neither.
 - **The report says what to look at**: sudden jumps in difficulty, levels that are far too easy, places that paying players pass more often, and which values of a level are out of line. `try.gd` tries other values with other players.

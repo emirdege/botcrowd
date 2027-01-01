@@ -5,6 +5,15 @@ description: Test a Godot game. Use when it crashes, leaks, loses progress or sl
 
 # Test
 
+**A test means that bots played.** Reading the code gives you suspicions. That is useful, but the person could have had it without this command, and it never stands in for the bots. So:
+
+1. Every topic they chose gets its own tool from the table below, and it runs to the end **before you write the first finding**. If they ask for everything, or name several topics, that is every one of them. Start `survive.gd` in the background at once, and read the code while it plays.
+2. Your own short script may check a suspicion afterwards. It does not replace the tool, also when you are already sure what is wrong: the bots look for what you did not think of.
+3. Each tool writes a line into `botcrowd_out/played.txt` when it is through. Read this file before you report. **The report begins with what played**, one line for each chosen topic, taken from there: "Money: goals.gd, 72 players, 3 findings". Is there no line for a topic, the report says in its place: "**No bot played this.** What I say about it comes from reading the code", and why.
+4. Say at each finding where it comes from: **measured by bots**, **tried by my own script**, or **read in the code**.
+
+If a tool fails, read its first error, correct the adapter and try again, up to three times. Then go on with the others and say it as in 3.
+
 These tests answer different questions. None of them costs tokens while it runs.
 
 - **Does it survive?** `survive.gd` needs no preparation. Do it first, for every game. Section 0.
@@ -176,13 +185,16 @@ The same players take each option. It says when the options play the same, or wh
 
 ## 5b. The money, and who looks for loopholes
 
-`goals.gd` lets players loose on the economy who want different things: some look for loopholes, some want to get far without effort, the others just play. What they want and how well they play are separate, and each plays alone. Write `botcrowd_goals.gd` in the game's root, `extends BotcrowdGoalsAdapter`. Read `addons/botcrowd/goals_adapter.gd` for the functions and `example/goals/adapter.gd` of botcrowd for a pattern. Then:
+`goals.gd` lets players loose on the economy who want different things: some look for loopholes, some want to get far without effort, the others just play. What they want and how well they play are separate, and each plays alone. It needs a file `botcrowd_goals.gd` in the game's root. Do not write it from nothing: the first command below reads the code and writes a draft, with every function that moves money and the lines that prove it. Answer the lines marked ASK, and play a level through the game's own round. The second command tries each action once and says in seconds what is still wrong, also the real prices. Then let the players in with the third:
 
 ```
+godot --headless --path GAME --script res://addons/botcrowd/goals_draft.gd
+godot --headless --path GAME --script res://addons/botcrowd/goals_draft.gd -- check=res://botcrowd_goals.gd
 godot --headless --path GAME --script res://addons/botcrowd/goals.gd -- adapter=res://botcrowd_goals.gd
 ```
 
-- First search the code for **every** place where money is added or taken, and name each one in `actions()`. What you leave out goes into `left_out()`, so that the report says it.
+- **Every** place where money is added or taken belongs into `actions()`. The draft lists in `left_out()` the places it found no action for. Look for more that it missed, for example money with an unusual name (`money=NAME`).
+- If the check says that an action is slow, repair that first. The players do hundreds of actions each. `chance()` in `goals_adapter.gd` plays a slow round a dozen times and remembers how often it was won.
 - `once` and `limit` are what the game promises the player, from its texts and its design. If you copy them from the code, a reward that the code gives twice looks fine.
 - `act()` calls the game's own function for it, never your own version of the rule. A level is played by a simple chance only if the real round cannot be run, and then say so in `left_out()`.
 - Something that is exchanged for money is `"kind": "sell"`, also a second kind of money.
