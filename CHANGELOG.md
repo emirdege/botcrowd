@@ -20,6 +20,7 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 - **Templates** for match-3, platform and idle games, and `check_adapter.gd`, which says what is wrong with an adapter before any bot plays.
 - **`goals.gd`** plays the economy of a game with people who look for loopholes, want no effort or just play. It finds money from nothing, rewards given again, skipped levels, money that piles up or is short, pay walls and useless products, each with the shortest steps that show it.
 - **`goals_draft.gd`** reads a game's code and writes the first version of the adapter for `goals.gd`: where the money is, what changes it, and with which values. It also tries a finished adapter in seconds and says what is wrong, for example a price that is not what the game takes.
+- `/botcrowd:test` has to let bots play for every topic you choose, before it says what is wrong. Each tool writes into `botcrowd_out/played.txt` that it played, and the report begins with that. If no bot played, it says so.
 - `/botcrowd:test` asks one question first: what do you want to test? It does not ask if you already said it. Its answer keeps what was measured apart from what Claude thinks of it, and ends with what was not tested.
 - **`idle.gd`**: 30 days of an idle game, with people who pay, watch ads or do neither.
 - **The report says what to look at**: sudden jumps in difficulty, levels that are far too easy, places that paying players pass more often, and which values of a level are out of line. `try.gd` tries other values with other players.

@@ -113,6 +113,7 @@ func _run() -> int:
 	_save("try.md", text)
 	_save("try.json", JSON.stringify(result, "\t"))
 	print(text)
+	Alone.played("try.gd", "other values for level %s" % o.get("level", "?"))
 	print("BOTCROWD written to ", out.path_join("try.md"))
 	return 0
 

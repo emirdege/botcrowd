@@ -68,6 +68,7 @@ func _run() -> int:
 	_save(out.path_join("choice.md"), text)
 	_save(out.path_join("choice.json"), JSON.stringify(all, "\t"))
 	print(text)
+	Alone.played("choice.gd", "%d choices compared by simulated players" % all.size())
 	print("BOTCROWD written to ", out.path_join("choice.md"))
 	return 0
 

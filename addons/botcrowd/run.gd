@@ -127,6 +127,11 @@ func _run() -> int:
 			printerr("BOTCROWD Godot does not know the new classes yet. Run this once, then try again: godot --headless --path . --import")
 		return 1
 	print(written)
+	var rounds := 0
+	for w in all:
+		for m in RegEx.create_from_string("BOTCROWD attempts=(\\d+)").search_all(FileAccess.get_file_as_string(out.path_join("worker_%d.log" % w))):
+			rounds += int(m.get_string(1))
+	preload("alone.gd").played("run.gd", "the levels, %d rounds by simulated players, adapter %s%s" % [rounds, o.adapter, ", %d of %d workers did not finish" % [unfinished, all] if unfinished else ""])
 	return 1 if unfinished else 0
 
 ## Starts the workers and waits for them. first: the number of the first one, more: only these climbers, see realtime.gd. True: out of time.

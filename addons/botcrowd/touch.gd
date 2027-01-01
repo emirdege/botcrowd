@@ -204,5 +204,6 @@ func _report() -> void:
 	file.store_string(JSON.stringify(list, "\t"))
 	file.close()
 	var problems := found.size() + int(broken != "" or touches == 0)
+	Alone.played("touch.gd", "%d areas, %d touches" % [tried.size(), touches])
 	print("BOTCROWD %d areas, %d touches, %d problems" % [tried.size(), touches, problems])
 	quit(1 if problems else 0)

@@ -114,6 +114,7 @@ func _play() -> void:
 			most = here
 			best = i + 15
 	print("BUSIEST ", best)
+	Alone.played("speed.gd", "a random player, time per frame")
 	print("BOTCROWD the game's own work for one frame, without drawing: usually %.2f ms, in the busiest half second %.2f ms (after %.0f s)" % [_middle(times), most, best / 60.0])
 	hitches.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	# Frames that are slow all the time are not hitches. The scripts below explain those.
