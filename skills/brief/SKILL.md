@@ -66,6 +66,8 @@ Run `briefs.gd` again. Repair every PROBLEM by deciding which side is wrong, not
 - one picture of each, and of the first map from the camera of the game, with the player in it;
 - the play screen as a picture on top of that view, not as empty rectangles.
 
+Render at most two pictures at the same time: each can take a gigabyte of memory, and eleven at once brought a computer with 32 GB to its limit.
+
 Look at every picture yourself and compare it with its brief. A stand-in that breaks the brief (a mouth that reads as a moustache) teaches the wrong thing, because the picture is pasted together with the prompt. Numbers and texts in the picture are those of the plan. Name each one as `picture` in its brief, and say in the prompt that it is there to show proportions and colours, not the final quality.
 
 Then show `botcrowd_out/briefs.html` and tell them in a few lines: what the game consists of now, the most surprising decision, what you are unsure about. One question at most.
