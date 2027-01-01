@@ -21,7 +21,7 @@ Otherwise look at the game for a minute, then ask **one** question, in their lan
 | They choose | What you run | What it can say |
 |---|---|---|
 | The levels | sections 1 to 5, for levels that stand out also `try.gd` | sudden jumps, far too easy, nobody finishes it |
-| The money | the shop in section 3, `idle.gd` for idle games | pay walls, waiting without anything new, what nobody buys, coins that pile up |
+| The money and loopholes | `goals.gd`, section 5b. For idle games also `idle.gd` | money from nothing, a reward given again, something skipped, money that piles up or is short, pay walls, a product that helps nobody |
 | The choices | `choice.gd`, section 5 | options that change nothing, or that are never worth it |
 | Is it sturdy | `survive.gd`, `speed.gd`, section 0 | crashes, broken saves, interruptions, slow moments |
 | The screen | `screens.gd`, `touch.gd`, see `/botcrowd:ui` | buttons cut off, wrong touches |
@@ -171,6 +171,23 @@ godot --headless --path GAME --script res://addons/botcrowd/choice.gd -- adapter
 The same players take each option. It says when the options play the same, or when one is never worse than another. It only compares difficulty, and the reward if the adapter tells it (`reward` in `outcome()`, or in what `commit()` returns). So before you call an option useless, look in the code for what else it gives. When it says that every player had exactly the same game, look at `choose()` first.
 
 **If they have numbers of real players** for each level (people who started, people who finished, lost tries), save them as a CSV and run `calibrate.gd` with `data=`. Its first lines explain the table. It says how well the bots' order of difficulty agrees with real people and where it does not. Ask for sums only, never for names or device numbers. Pass on its warnings about few levels and few people. Use the `scale=` it suggests only if it says that this holds on other levels too, and say that the bots were fitted.
+
+## 5b. The money, and who looks for loopholes
+
+`goals.gd` lets players with different goals loose on the economy: one looks for loopholes, one never spends, one spends at once, one tries everything, one wants no effort. What they want and how well they play are separate, and each plays alone. Write `botcrowd_goals.gd` in the game's root, `extends BotcrowdGoalsAdapter`. Read `addons/botcrowd/goals_adapter.gd` for the functions and `example/goals/adapter.gd` of botcrowd for a pattern. Then:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/goals.gd -- adapter=res://botcrowd_goals.gd
+```
+
+- First search the code for **every** place where money is added or taken, and name each one in `actions()`. What you leave out goes into `left_out()`, so that the report says it.
+- `once` and `limit` are what the game promises the player, from its texts and its design. If you copy them from the code, a reward that the code gives twice looks fine.
+- `act()` calls the game's own function for it, never your own version of the rule. A level is played by a simple chance only if the real round cannot be run, and then say so in `left_out()`.
+- Put everything except money into `state()`: a purchase that is missing there looks like money from nothing.
+
+Every finding says how many players found it and with which goal, the shortest steps that show it, and, where one value is enough, a change that was tried. A finding whose steps did not show it in a new process is not in the report. Play the steps yourself in the code before you pass one on: an adapter can be wrong too.
+
+In your answer keep two things apart: **Measured** (what the report counted, with its numbers and steps) and **What I think of it** (why it matters for this game, and what you would do). A rewarded ad or a shop that sells comfort is no mistake by itself.
 
 ## 6. Report
 
