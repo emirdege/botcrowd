@@ -92,12 +92,15 @@ func _list_jobs() -> void:
 						jobs.append({"level": int(o.from), "persona": persona, "player": i, "spender": kind, "new": true})
 					k += 1
 	else:
-		# more=hands:3@4.5:4@4.2,timing:0@3   only these climbers on these levels, starting at that octave: those that climbers= left out before
+		# more=hands:3@4.5@a:4@4.2@b,timing:0@3@a   only these climbers on these levels, starting at that octave: those that climbers= left out
+		# before. a: every second one of them, b: the others
 		var more := {}
+		var half := {}
 		for part: String in o.more.split(",", false):
 			more[part.get_slice(":", 0)] = {}
 			for x: String in part.split(":").slice(1):
 				more[part.get_slice(":", 0)][int(x.get_slice("@", 0))] = float(x.get_slice("@", 1))
+				half["%s %d" % [part.get_slice(":", 0), int(x.get_slice("@", 0))]] = x.get_slice("@", 2)
 		for level in range(int(o.from), last):
 			for persona: String in (more.keys() if more else Array(o.personas.split(","))):
 				var players := range(int(o.n))
@@ -107,6 +110,8 @@ func _list_jobs() -> void:
 					# Those who look again are other climbers, and at least five: they decide alone.
 					players = range(mini(few, all)) if more.is_empty() else (range(few, few + mini(int(o.n), maxi(5, all - few))) if more[persona].has(level) else [])
 				for i: int in players:
+					if more and (i - players[0]) % 2 != int(half["%s %d" % [persona, level]] == "b"):
+						continue
 					if k % int(o.workers) == int(o.worker):
 						jobs.append({"level": level, "persona": persona, "player": i} if more.is_empty() else {"level": level, "persona": persona, "player": i, "start": more[persona][level] + BotcrowdPersonas.spread(i - players[0], players.size())})
 					k += 1

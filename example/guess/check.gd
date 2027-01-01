@@ -71,7 +71,7 @@ func _counting() -> void:
 		var out := []
 		for l in levels.size():
 			for i in 8:
-				out.append({"persona": "hands", "level": l, "result": "measured", "octave": levels[l] + 0.1 * (i % 2), "care": true, "won": levels[l] >= 0.0})
+				out.append({"persona": "hands", "player": i, "level": l, "result": "measured", "octave": levels[l] + 0.1 * (i % 2), "care": true, "won": levels[l] >= 0.0})
 		return out
 	var at := func(levels: Array, l: int) -> Dictionary: return Advice.climbs(Advice.demands(climbers.call(levels)), l)[0]
 	var c: Dictionary = at.call([4.0, 3.0, 4.0], 1)
@@ -113,10 +113,11 @@ func _counting() -> void:
 	var again := func(levels: Array) -> Array: return climbers.call(levels).map(func(r: Dictionary) -> Dictionary: return r.merged({"again": true}))
 	var told := func(first: Array, second: Array) -> Array: return Advice.clear(Advice.climbs(Advice.demands(climbers.call(first) + again.call(second)), 1))
 	_is("only those who look again decide", told.call([4.0, 2.0, 4.0], [4.0, 4.0, 4.0]).is_empty() and told.call([4.0, 3.9, 4.0], [4.0, 3.0, 4.0]).size() == 1)
-	# The second round went to levels 3 to 5 and shows that level 3 stands out. Level 2 was measured by the first few only: it is next.
+	# The second round went to levels 3 to 5 and shows that level 3 stands out. Level 2 was measured by the first few only: it is among them.
 	var second: Array = people + climbers.call([4.0, 4.0, 4.0, 4.0, 4.0]) + again.call([4.0, 4.0, 3.0, 4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.level >= 2)
-	_is("a doubt from the second round is measured to its end: %s" % [Advice.unmeasured(second)], Advice.unmeasured(second).get("hands", {}).keys() == [1])
-	_is("and then nobody is sent again", Advice.unmeasured(second + again.call([4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.level == 1)).is_empty())
+	_is("a doubt from the second round is measured to its end", Advice.doubtful(second).get("hands", {}).has(1))
+	# Three who look again and see nothing end the doubt, and nobody else has to go.
+	_is("where the doubt is gone, nobody follows", Advice.doubtful(people + climbers.call([4.0, 3.0, 4.0]) + again.call([4.0, 4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.player in [2, 4, 6])).is_empty())
 	# Late eyes are measured without any luck. Levels that differ by a hair must not come out most of a step apart.
 	var rounded := func(limit: float, n: int) -> float:
 		var sum := 0.0

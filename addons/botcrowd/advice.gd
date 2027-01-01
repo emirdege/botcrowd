@@ -97,16 +97,6 @@ static func doubtful(rows: Array, doubt := DOUBT) -> Dictionary:
 				group = []
 	return out
 
-## doubtful() without the levels where more climbers have already been.
-static func unmeasured(rows: Array) -> Dictionary:
-	var out := doubtful(rows)
-	for r: Dictionary in rows:
-		if r.get("again", false) and out.has(r.persona):
-			out[r.persona].erase(int(r.level))
-			if out[r.persona].is_empty():
-				out.erase(r.persona)
-	return out
-
 ## Is the neighbour on this side of a level so far out of line that the one behind it is a better measure?
 static func stands_in(all: Dictionary, l: int, side: int, way := 0) -> bool:
 	if not all.has(l + side) or not all.has(l + 2 * side):
