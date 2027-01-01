@@ -103,6 +103,10 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/guess/check.gd'
 
+      - name: Players with goals find money from nothing and other mistakes in an economy
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/goals/check.gd'
+
       - name: The pages for people open in every language, with no sentence forgotten
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/words_check.gd'

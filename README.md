@@ -190,6 +190,16 @@ Every game sells different things, so the shop is part of your adapter: coins, l
 
 `idle.gd` plays an idle game by its own rules for 30 days with four kinds of people, who come once a week or four times a day. It puts those who never pay, those who watch ads and those who pay side by side, and says when each new thing is reached and how long nothing new comes. Nobody in it gets bored or feels pressed, because we have no measurements for that. So it does not say who would stay.
 
+### Money and loopholes
+
+`goals.gd` plays the economy of a game with people who want different things. Some look for loopholes, some want to get far without effort, the others just play. It finds money from nothing, a reward that is given again, something that is skipped, money that piles up or is short, a pay wall and a product that helps nobody. Each finding comes with the number of players who found it and the shortest steps that show it, played again in a new process. Where one value is enough, it says which one to change and how far.
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/goals.gd -- adapter=res://botcrowd_goals.gd
+```
+
+It needs a [small file](addons/botcrowd/goals_adapter.gd) that says what can be bought, sold and claimed. [How often it is right, and what it missed](example/goals/README.md).
+
 ### Your own game
 
 Ask Claude: "Playtest my game with botcrowd". The [skill](skills/test/SKILL.md) tells it how to write the adapter, run the bots and check surprising results. By hand:
@@ -359,6 +369,7 @@ This reads your project and export settings and compares them with what Google P
 - **Two finished phone games:** buttons too small for a thumb in both, and in one, settings that never refreshed when the player came back.
 - **An open source platformer with 5 levels:** a separate Claude, given only this repo, needed 27 minutes, most of it for the adapter. It found a spot where a block gets stuck for good, and dropped one false finding after a second look.
 - **Tiny games:** no clear gain. On a broken game of under 200 lines, Claude without these commands found nearly everything too.
+- **Four small games with at least 20 levels each:** no gain either. Another AI hid 16 mistakes in them, 12 of them in the economy. Claude with and without these commands found 15 each, and with them it cost about 30% more. It read the code and wrote its own tests, and never started the players who look for loopholes. Games this small can be read from start to end.
 
 ## Limits
 
