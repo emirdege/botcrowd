@@ -5,6 +5,15 @@ description: Test a Godot game. Use when it crashes, leaks, loses progress or sl
 
 # Test
 
+**A test means that bots played.** Reading the code gives you suspicions. That is useful, but the person could have had it without this command, and it never stands in for the bots. So:
+
+1. Every topic they chose gets its own tool from the table below, and it runs to the end **before you write the first finding**. If they ask for everything, or name several topics, that is every one of them. Start `survive.gd` in the background at once, and read the code while it plays.
+2. Your own short script may check a suspicion afterwards. It does not replace the tool, also when you are already sure what is wrong: the bots look for what you did not think of.
+3. Each tool writes a line into `botcrowd_out/played.txt` when it is through. Read this file before you report. **The report begins with what played**, one line for each chosen topic, taken from there: "Money: goals.gd, 72 players, 3 findings". Is there no line for a topic, the report says in its place: "**No bot played this.** What I say about it comes from reading the code", and why.
+4. Say at each finding where it comes from: **measured by bots**, **tried by my own script**, or **read in the code**.
+
+If a tool fails, read its first error, correct the adapter and try again, up to three times. Then go on with the others and say it as in 3.
+
 These tests answer different questions. None of them costs tokens while it runs.
 
 - **Does it survive?** `survive.gd` needs no preparation. Do it first, for every game. Section 0.

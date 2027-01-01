@@ -879,6 +879,7 @@ func _write(found: Dictionary) -> void:
 		to.store_string(file[1])
 		to.close()
 	print("\n".join(t))
+	preload("alone.gd").played("goals.gd", "the money, %d players, %d findings" % [found.lives, found.findings.size()])
 	print("BOTCROWD %d findings in %.0f seconds. Written to %s" % [found.findings.size(), found.seconds, dir.path_join("goals.md")])
 
 static func _tell(steps: Array) -> String:

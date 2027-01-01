@@ -85,6 +85,7 @@ func _parent() -> int:
 		var f := FileAccess.open(file, FileAccess.WRITE)
 		f.store_buffer(whole)
 		f.close()
+	Alone.played("survive.gd", "a random player, starts, interruptions and broken saves, %s" % ("%d parts with a problem" % bad if bad else "all parts passed"))
 	print("BOTCROWD %d of the parts above have a problem" % bad if bad else "BOTCROWD all parts passed")
 	return 1 if bad else 0
 

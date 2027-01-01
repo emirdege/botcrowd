@@ -143,6 +143,16 @@ static func clear(folder_: String) -> void:   # only ever called with a folder m
 		DirAccess.remove_absolute(folder_.path_join(file))
 	DirAccess.remove_absolute(folder_)
 
+## Writes down that bots really played, in botcrowd_out/played.txt. A report says what played by this file, not from memory.
+static func played(tool: String, what: String) -> void:
+	var path := folder("res://botcrowd_out").path_join("played.txt")
+	var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	if f == null:
+		return
+	f.seek_end()
+	f.store_line("%s  %s: %s" % [Time.get_datetime_string_from_system(false, true), tool, what])
+	f.close()
+
 ## All text files of the game that hold code, without addons and hidden folders.
 static func code(path := "res://") -> Dictionary:
 	var all := {}

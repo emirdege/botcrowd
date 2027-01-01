@@ -55,6 +55,7 @@ func _process(_delta: float) -> bool:      # on the first frame, when the game's
 		f.store_string(file[1])
 		f.close()
 	print(text)
+	preload("alone.gd").played("idle.gd", "%d players, %s days each" % [lives.size(), o.days])
 	print("BOTCROWD %d players, %s days each. Written to %s" % [lives.size(), o.days, dir.path_join("idle.md")])
 	quit()
 	return true
