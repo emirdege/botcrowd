@@ -12,7 +12,24 @@ These tests answer different questions. None of them costs tokens while it runs.
 - **Everything, overnight.** `night.gd` runs all the tests and goes on with other random players until the morning. Section 0.
 - **Is it fair, and how does it feel?** Simulated players (novice, impatient, expert) play the game thousands of times. Your work is to write one adapter file for this game and to explain the results. Sections 1 to 6.
 
-Ask yourself which one the person needs. "It crashes" and "can I show it to people" need the first. "Is level 5 too hard" and "is my shop fair" need the second. "It stutters" needs `speed.gd`. "Test my game" needs `survive.gd` now, and the crowd and a night offered.
+## First: what do they want to know?
+
+If the person already said it ("it crashes", "is level 5 too hard", "is my shop fair", "it stutters"), do not ask. Start with that.
+
+Otherwise look at the game for a minute, then ask **one** question, in their language, before any bot plays: "What do you want to test in your game?" More than one answer may be chosen. Offer the three that fit this game best, in its own words ("Do the coins of the harbour add up?"), and always "I don't know, you choose". Name the others in the question, so that they can write them in:
+
+| They choose | What you run | What it can say |
+|---|---|---|
+| The levels | sections 1 to 5, for levels that stand out also `try.gd` | sudden jumps, far too easy, nobody finishes it |
+| The money | the shop in section 3, `idle.gd` for idle games | pay walls, waiting without anything new, what nobody buys, coins that pile up |
+| The choices | `choice.gd`, section 5 | options that change nothing, or that are never worth it |
+| Is it sturdy | `survive.gd`, `speed.gd`, section 0 | crashes, broken saves, interruptions, slow moments |
+| The screen | `screens.gd`, `touch.gd`, see `/botcrowd:ui` | buttons cut off, wrong touches |
+| I don't know | `survive.gd` at once. Then choose the two with the most at stake in this game, say why in one sentence each, and go on without another question | |
+
+Whether a story is good, whether the game is fun, and how it sounds is nothing that bots can measure. If they ask for that, say so, and give your own opinion as an opinion.
+
+**End every report with what was not tested**: the rows of this table that you left out, levels that no bot reached, and everything that only a person can judge.
 
 The engine is in `addons/botcrowd/`, two folders above this file. A complete example is in `example/`.
 
