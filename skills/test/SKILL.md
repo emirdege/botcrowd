@@ -47,6 +47,8 @@ For each finding, open the named line and explain it before you call it a bug. R
 
 - A finding about "objects more after every new start" is not proof. Something that is kept on purpose, such as a pool, looks the same.
 - "Resumed function after await, but class instance is gone" matters only if the player can leave the scene at that moment.
+- "WARNING the progress is gone" means that the game runs, but one damaged file costs the player everything. Tell the person, although the last line says that nothing crashed.
+- "The random player made no progress" means that this was not tested, so do not call the save safe. Get a save with real progress, from the person or from a player you write yourself, and run again with `save=FILE`. The file is only copied.
 - A crash that is gone with `window=yes` came from the missing screen, not from the game.
 - "Passed" means that this run found nothing. The time per frame is from this computer without drawing. It can show that a change made the game slower, never that it runs well on a phone.
 

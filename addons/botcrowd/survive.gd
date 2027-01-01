@@ -6,6 +6,7 @@ extends SceneTree
 ##   seed=1       another random player
 ##   links=ok     go on although the game opens web pages. A random player can really open them
 ##   patience=60 seconds without a single frame before the game counts as frozen
+##   save=FILE    a save with real progress, for a game in which a random player gets nowhere. It is copied, never changed
 ##   window=yes   use a window outside the visible screen. A few games crash only without one
 ##   out=         folder for the results (default: botcrowd_out in the project)
 ## By default it opens no window. It uses a save of its own, and finds crashes, errors and leaks. It cannot see or hear anything.
@@ -21,7 +22,7 @@ class Errors extends Logger:
 			lock.unlock()
 
 const Alone := preload("alone.gd")
-var o := {"seconds": "120", "scene": "", "seed": "1", "links": "", "out": "res://botcrowd_out", "part": "", "restarts": "20", "window": "no", "patience": "60", "broken": ""}
+var o := {"seconds": "120", "scene": "", "seed": "1", "links": "", "out": "res://botcrowd_out", "part": "", "restarts": "20", "window": "no", "patience": "60", "broken": "", "save": ""}
 var errors := Errors.new()
 var crashed := false
 var player: RefCounted
@@ -50,7 +51,7 @@ func _initialize() -> void:
 
 func _begin() -> void:
 	await Alone.hide_window(self)
-	call("_" + o.part)
+	call("_state_" if o.part == "state" else "_" + o.part)
 
 func _parent() -> int:
 	var links: Array = []
@@ -75,21 +76,74 @@ func _parent() -> int:
 	var saves := _files(data)
 	if saves.is_empty():
 		print("BOTCROWD note     the game wrote no save, so broken saves were not tried")
+	if o.save != "":
+		var same := saves.filter(func(file: String) -> bool: return file.get_file() == o.save.get_file())
+		if same.is_empty() or not FileAccess.file_exists(o.save):
+			print("BOTCROWD stopped: save=%s has to be a file with the name of a save of this game: %s" % [o.save, ", ".join(saves.map(func(file: String) -> String: return file.get_file()))])
+			return 1
+		_put({same[0]: FileAccess.get_file_as_bytes(o.save)})
+	var whole := {}
 	for file: String in saves:
-		var whole := FileAccess.get_file_as_bytes(file)
+		whole[file] = FileAccess.get_file_as_bytes(file)
+	var progress := {} if saves.is_empty() else _progress(data, whole)
+	var lost := 0
+	if progress.is_empty() and not saves.is_empty():
+		print("BOTCROWD note     the random player made no progress that a new start shows, so nobody knows whether a broken save costs it. Play a little yourself and pass that save with save=")
+	for file: String in saves:
 		for way: String in ["empty", "cut in half"]:
-			var f := FileAccess.open(file, FileAccess.WRITE)
-			f.store_buffer(whole.slice(0, 0 if way == "empty" else whole.size() / 2))
-			f.close()
+			_put(whole)
+			_put({file: whole[file].slice(0, 0 if way == "empty" else whole[file].size() / 2)})
 			bad += _part("second", "start with %s %s" % [file.get_file(), way], data, way)
-		var f := FileAccess.open(file, FileAccess.WRITE)
-		f.store_buffer(whole)
-		f.close()
+			var gone := progress.keys().filter(func(k: String) -> bool: return _state.get(k) == progress[k])
+			if not progress.is_empty() and gone.size() * 2 >= progress.size():
+				lost += 1
+				print("BOTCROWD   WARNING the progress is gone: with this file broken the game starts like the first time. Keep a second copy of the save and read it when the first is broken")
+	_put(whole)
+	if bad == 0 and lost:
+		print("BOTCROWD nothing crashed, but a broken save costs all progress, see WARNING above")
+		return 0
 	print("BOTCROWD %d of the parts above have a problem" % bad if bad else "BOTCROWD all parts passed")
 	return 1 if bad else 0
 
-func _part(part: String, title: String, data: String, broken := "") -> int:
+## What is different in the game with this save and without one: {variable: its value in a new game}. Two starts each, so that
+## what is different at every start, like a random number or the time, does not count.
+func _progress(data: String, whole: Dictionary) -> Dictionary:
+	var seen := []
+	for fresh: bool in [true, true, false, false]:
+		var folder := data + "_new" if fresh else data
+		if fresh and DirAccess.dir_exists_absolute(folder):
+			Alone.clear(folder)
+		if not fresh:
+			_put(whole)
+		_state = {}
+		_run("state", folder, "")
+		seen.append(_state)
+	if DirAccess.dir_exists_absolute(data + "_new"):
+		Alone.clear(data + "_new")
+	var out := {}
+	for k: String in seen[0]:
+		if seen[1].get(k) == seen[0][k] and seen[2].has(k) and seen[2][k] == seen[3].get(k) and seen[2][k] != seen[0][k]:
+			out[k] = seen[0][k]
+	return out
+
+func _put(files: Dictionary) -> void:
+	for file: String in files:
+		var f := FileAccess.open(file, FileAccess.WRITE)
+		f.store_buffer(files[file])
+		f.close()
+
+var _state := {}      # what the last started game had in its variables
+
+func _run(part: String, data: String, broken: String) -> Array:
 	var result := Alone.start("res://addons/botcrowd/survive.gd", data, PackedStringArray(["part=" + part, "broken=" + broken, "seconds=" + o.seconds, "seed=" + o.seed, "scene=" + o.scene, "restarts=" + o.restarts]), ["--fixed-fps", "60", "--audio-driver", "Dummy"] + Array(Alone.window_args()) if o.window == "yes" else ["--headless", "--fixed-fps", "60"], float(o.patience))
+	for line: String in result[1].split("\n"):
+		if line.begins_with("state {"):
+			_state = JSON.parse_string(line.trim_prefix("state "))
+	return result
+
+func _part(part: String, title: String, data: String, broken := "") -> int:
+	_state = {}
+	var result := _run(part, data, broken)
 	var text: String = result[1]
 	var bad := "BOTCROWD   PROBLEM" in text
 	if result[0] == Alone.HANG:
@@ -212,11 +266,41 @@ func _interrupt() -> void:
 
 func _second() -> void:
 	await _open()
+	_tell()
 	for j in 50:
 		player.act()
 		await _wait(0.1)
 	player.release()
 	_end()
+
+func _state_() -> void:
+	await _open()
+	_tell()
+	print("BOTCROWD   end")
+	quit()
+
+## Every variable of the game's own scripts, as a short number.
+func _tell() -> void:
+	var out := {}
+	for child in root.get_children():
+		_values(child, str(child.name), 0, out)
+	print("state ", JSON.stringify(out))
+
+func _values(x: Object, path: String, deep: int, out: Dictionary) -> void:
+	if x.get_script() != null and not str(x.get_script().resource_path).begins_with("res://addons/"):
+		for p: Dictionary in x.get_property_list():
+			if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and out.size() < 5000:
+				var value: Variant = x.get(p.name)
+				if value is Object:
+					if is_instance_valid(value) and not value is Node and not value is Resource and deep < 3:
+						_values(value, path + "." + p.name, deep + 1, out)
+				elif not value is Callable and not value is Signal and not value is RID:
+					out[path + "." + p.name] = "%x" % hash(var_to_str(value) if value is Array or value is Dictionary else str(value))
+	if x is Label or x is Button or x is RichTextLabel:
+		out[path + ":text"] = "%x" % hash(x.text)
+	if x is Node:
+		for child in x.get_children():
+			_values(child, path + "/" + str(child.name), 0, out)
 
 func _end() -> void:
 	# Closed the way a computer does it. Phones often stop a game without this message, so a save must not wait for it.
