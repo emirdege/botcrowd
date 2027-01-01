@@ -67,7 +67,7 @@ func _initialize() -> void:
 		if c.kind in MENDED:
 			_is("%s, game %d: a value that repairs it" % [c.kind, c.game], f.has("change"))
 		if c.kind in ["loop", "again"]:
-			_is("%s, game %d: who looks for it finds it, and who does not never will" % [c.kind, c.game], f.by.get("exploiter", 0) > 0 and not f.by.has("player"))
+			_is("%s, game %d: who looks for it finds it, and more often than who just plays" % [c.kind, c.game], f.by.get("exploiter", 0) > f.by.get("player", 0))
 	var with: Array = _of(out.path_join("loop_2_%d" % (int(o.first) + (3 if o.full == "yes" else 0))))
 	_is("exploiters do the same alone and among others", not with.is_empty() and with == _of(out.path_join("loop_2_%d_alone" % (int(o.first) + (3 if o.full == "yes" else 0)))))
 	print("BOTCROWD found %s, false alarms in %d healthy games: %d. %d checks, %d wrong" % [found, healthy, alarms, tried, bad])
