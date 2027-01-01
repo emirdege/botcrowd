@@ -54,9 +54,9 @@ jobs:
 
       - name: Import the project
         id: import
-        # Godot itself crashes now and then while it imports several files at once.
+        # Godot itself crashes now and then while it imports several files at once. 4.5 on macOS once did so three times in a row.
         run: |
-          for try in 1 2 3; do
+          for try in 1 2 3 4 5 6 7 8; do
             "$GODOT" --headless --path . --import && exit 0
           done
           exit 1
@@ -106,6 +106,10 @@ jobs:
       - name: Players with goals find money from nothing and other mistakes in an economy
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/goals/check.gd'
+
+      - name: A draft for the economy comes out of the code, and broken adapters are found
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/goals/draft_check.gd'
 
       - name: The pages for people open in every language, with no sentence forgotten
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
