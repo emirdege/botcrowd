@@ -62,6 +62,18 @@ static func everything(thing: Variant, without: Array = [], deep := 0) -> Varian
 		return thing.map(func(x: Variant) -> Variant: return everything(x, without, deep + 1))
 	return thing if not thing is Callable and not thing is Signal else null
 
+## For rounds that take long to play. Plays the real round 12 times for this `key` (the level, the skill and everything owned that
+## matters in it) and from then on draws with the share that was won. play: a function without arguments that says whether it was won.
+## The reward has to come from the game as usual, so let the game book a win or a loss afterwards.
+func chance(key: Variant, rng: RandomNumberGenerator, play: Callable, times := 12) -> bool:
+	if not _chances.has(key):
+		var won := 0
+		for i in times:
+			won += int(play.call())
+		_chances[key] = float(won) / times
+	return rng.randf() < _chances[key]
+var _chances := {}
+
 ## Empties the save folder, for games that save by themselves. Only ever the one that the tools made for the bots.
 static func forget_saves(folder := "user://") -> void:
 	if not "botcrowd_out" in OS.get_user_data_dir():

@@ -520,20 +520,35 @@ func _check() -> int:
 	var tried := {}
 	var worked := {}
 	var costs := {}
+	var spent := {"actions()": 0, "act()": 0, "state()": 0, "purse()": 0}      # where the time goes, in microseconds
+	var steps := 0
 	for life in 3:
 		a.new_player(rng)
 		for step in 200:
 			for c: String in a.purse():
 				if a.purse()[c] < 100000.0:
 					a.give(c, 100000.0)
-			var list: Array = a.actions().filter(func(x: Dictionary) -> bool: return x.get("open", true) and x.get("pay", "") != "money")
+			var t := Time.get_ticks_usec()
+			var all: Array = a.actions()
+			spent["actions()"] += Time.get_ticks_usec() - t
+			var list := all.filter(func(x: Dictionary) -> bool: return x.get("open", true) and x.get("pay", "") != "money")
+			t = Time.get_ticks_usec()
+			a.state()
+			spent["state()"] += Time.get_ticks_usec() - t
+			t = Time.get_ticks_usec()
+			a.purse()
+			spent["purse()"] += Time.get_ticks_usec() - t
 			if list.is_empty():
 				break
 			list.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return tried.get(x.id, 0) < tried.get(y.id, 0))
 			var x: Dictionary = list[0] if step % 2 == 0 else list[rng.randi() % list.size()]
 			var before: Dictionary = a.purse().duplicate()
 			tried[x.id] = tried.get(x.id, 0) + 1
-			if a.act(x.id, skill, rng):
+			t = Time.get_ticks_usec()
+			var did: bool = a.act(x.id, skill, rng)
+			spent["act()"] += Time.get_ticks_usec() - t
+			steps += 1
+			if did:
 				worked[x.id] = worked.get(x.id, 0) + 1
 				if x.get("price", 0.0) > 0.0 and before.has(x.pay):
 					costs[x.id] = [x.price, before[x.pay] - a.purse()[x.pay], x.pay]
@@ -556,6 +571,10 @@ func _check() -> int:
 	var unsaid: Array = a.actions().filter(func(x: Dictionary) -> bool: return x.get("kind", "") in ["claim", "ad"] and not x.has("once") and not x.has("limit")).map(func(x: Dictionary) -> String: return x.id)
 	if unsaid:
 		print("LOOK    no promise is given for ", ", ".join(unsaid.slice(0, 8)), ": without once or limit nobody notices when it is given too often")
+	var each: float = spent.values().reduce(func(x: int, y: int) -> int: return x + y) / 1000.0 / maxi(1, steps)
+	if each > 1.0:      # 72 players with up to 600 actions, and as much again for the search of a repair
+		var most: String = spent.keys().reduce(func(x: String, y: String) -> String: return x if spent[x] >= spent[y] else y)
+		print("LOOK    one action takes %.1f ms, most of it in %s: goals.gd will need minutes, or play with fewer people. Usual reasons: the game saves to disk after every step (save only in \"leave\"), a round is solved again each time (use chance()), everything() on a large object (name the values that count)" % [each, most])
 	if a.knobs().is_empty():
 		print("LOOK    knobs() is empty, so the report cannot say which value should change, and by how much")
 	var open_asks := FileAccess.get_file_as_string(o.check).count("ASK")

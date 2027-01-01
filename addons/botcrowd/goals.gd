@@ -3,6 +3,7 @@ extends SceneTree
 ## just play. What a bot wants (goal) and how well it plays (skill) are separate. Each plays alone with its own seed.
 ## godot --headless --path GAME --script res://addons/botcrowd/goals.gd -- adapter=res://botcrowd_goals.gd
 ##   n=8         players of each goal and skill    seed=1    actions=600   what one player may do at most
+##   minutes=4   a slow adapter gets fewer players, so that the test ends. The report says how many played
 ##   goals=exploiter   only this one        repairs=no   do not look for other values
 ##   out=        folder for goals.md and goals.json (default: botcrowd_out/goals in the project)
 ##   replay=FILE play the steps of one finding again and say whether it shows
@@ -19,7 +20,7 @@ const MOST := 0.8          # so many of the players have to show it
 const PILE := 10.0         # times the price of the next thing to buy
 const PILE_MARKS := 5      # milestones in a row
 const BURST := 14          # tries of an exploiter between two stretches of normal play
-var o := {"adapter": "res://botcrowd_goals.gd", "n": "8", "seed": "1", "actions": "600", "goals": ",".join(GOALS), "out": "res://botcrowd_out/goals", "repairs": "yes", "replay": ""}
+var o := {"adapter": "res://botcrowd_goals.gd", "n": "8", "seed": "1", "actions": "600", "goals": ",".join(GOALS), "out": "res://botcrowd_out/goals", "repairs": "yes", "replay": "", "minutes": "4"}
 var a: Object
 var changes := {}
 var _searching := false      # while repair() tries values
@@ -71,7 +72,17 @@ func _process(_delta: float) -> bool:      # on the first frame, when the game's
 		quit(_replay())
 		return true
 	var t0 := Time.get_ticks_msec()
+	# Three lives show how slow this adapter is. Below 4 players of each kind nothing can be said about prices.
+	var wanted := int(o.n)
+	for skill: String in SKILLS:
+		live("player", skill, 0)
+	var life := (Time.get_ticks_msec() - t0) / 3000.0
+	var groups: int = (o.goals.split(",", false).size() + 1) * SKILLS.size()
+	o.n = str(clampi(int(float(o.minutes) * 60.0 / 2.0 / maxf(0.001, life * groups)), mini(4, wanted), wanted))      # half of the time: products and repairs need the rest
+	if int(o.n) < wanted:
+		print("BOTCROWD one player takes %.1f seconds here, so %d instead of %d of each kind play. goals_draft.gd check= says what is slow" % [life, int(o.n), wanted])
 	var found := look(int(o.n), true)
+	found.slow = [int(o.n), wanted] if int(o.n) < wanted else []
 	for f: Dictionary in found.findings:
 		shorten(f)
 		if o.repairs == "yes":
@@ -913,6 +924,8 @@ func _write(found: Dictionary) -> void:
 		for id: String in found.flow[c]:
 			t.append("| %s | %s | %s | %s |" % [c, id, _n(found.flow[c][id][0]), _n(found.flow[c][id][1])])
 	t += ["", "## Not tested", ""]
+	if found.get("slow", []):
+		t.append("- The adapter is slow, so only %d instead of %d players of each kind played. Rare things may be missing." % found.slow)
 	if found.far < found.order.size():
 		t.append("- No player came past %s, so nothing is known about what follows." % found.order[found.far])
 	for x in found.left_out:
