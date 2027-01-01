@@ -26,6 +26,8 @@ godot --headless --path . --script res://example/exam/exam.gd  # short exam: gam
 godot --headless --path . --script res://example/answers_check.gd  # plan, grow, find, release and night give the answers that can be worked out by hand
 godot --headless --path . --script res://example/tidy_check.gd  # tidy.gd takes botcrowd out of a game and nothing else
 godot --headless --path . --script res://showcase/check.gd   # the test tools still find the mistakes made on purpose
+godot --headless --path . --script res://example/apk_check.gd  # apk.gd names what is missing. With real=yes it builds an APK, where Java and the Android SDK are
+godot --headless --path . --script res://example/touch/check.gd  # touch.gd finds wrong touches, walk.gd walks through two games
 godot --headless --path . --script res://parts/check.gd      # saves, interruptions, safe area, pretend store
 godot --headless --path . --script res://parts/shell_check.gd  # home, levels, shop, places for ads, coming back
 godot --headless --path . --script res://library/journey/check.gd  # the plan of a game and the search for terms

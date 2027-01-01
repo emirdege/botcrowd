@@ -79,9 +79,10 @@ Copy `parts/shell.gd` with `save_file.gd`, `interruptions.gd`, `safe_area.gd` an
 - `finished()`: what somebody meets who has won the last level;
 - `home_view()`: the main character in their place, alive, and changing with the progress. It is the first picture of everybody who comes back;
 - one screen of its own through `screen()`, such as letters or an album, filled from `save.data.mine`, that makes people want the next round. If the game is about something from the person's life, let them write or draw the real thing there: invented memories are marked as such;
+- buttons that only the maker needs, such as "500 coins", only in `tests`, never among the settings;
 - five or six short sounds, made in code if there is nothing else, and an answer to each touch within 0.1 s.
 
-Play the way yourself in pictures: first start, three rounds, home, shop, an ad place, a loss, "away for 8 days" in the settings. Look at each: is the most important thing the first that one sees? Does the text fit?
+Play the way yourself in pictures: first start, three rounds, home, shop, an ad place, a loss, "away for 8 days" (settings, "For testing only"). Look at each: is the most important thing the first that one sees? Does the text fit? `walk.gd` takes them all in one go: `--script res://addons/botcrowd/walk.gd -- steps="shot start; tap Next; shot result"`.
 
 **Then make it easy to open:**
 
@@ -99,7 +100,7 @@ Use the time you have: a game with one weak spot repaired is worth more than an 
 2. What the game is, in three sentences, and what the bots found.
 3. The screens and where each leads the player, what comes in which round, all as it is in the game now.
 4. How it earns, with the prices and rules in the game, and what an honest sum looks like: an example with *their* number of players, marked as a guess. What you would not sell.
-5. How people come back, by days away, and how to see it (settings, "away for ... days").
+5. How people come back, by days away, and how to see it (settings, "For testing only", "away for ... days").
 6. What to do next: today, this week (five people play while the person watches and says nothing), then, and before the store. New personal accounts at Google Play need a closed test with 12 people over 14 days, so they should be asked early.
 7. What is missing or weak. One question.
 

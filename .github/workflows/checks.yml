@@ -114,6 +114,17 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/tidy_check.gd'
 
+      - name: What is missing for an APK is named, and on Linux one is built
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        # GitHub's Linux machines have Java 17 and the Android SDK.
+        env:
+          REAL: ${{ runner.os == 'Linux' && 'yes' || 'no' }}
+        run: '"$GODOT" --headless --path . --script res://example/apk_check.gd -- real=$REAL'
+
+      - name: Wrong touches are found, and a walk through two games works
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/touch/check.gd'
+
       - name: Test tools find the mistakes made on purpose
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://showcase/check.gd'
