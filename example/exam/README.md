@@ -7,6 +7,7 @@ godot --headless --path . --script res://example/exam/exam.gd                   
 godot --headless --path . --script res://example/exam/exam.gd -- full=yes              # the games to work with
 godot --headless --path . --script res://example/exam/exam.gd -- full=yes set=test     # the games kept for the end
 godot --headless --path . --script res://example/exam/exam.gd -- full=yes set=second   # games for a later version
+godot --headless --path . --script res://example/exam/exam.gd -- full=yes set=third    # games for the version after that
 ```
 
 The answer is written to `botcrowd_out/exam/`.
@@ -24,11 +25,13 @@ A mistake counts as **found** only if the tool names it by itself, with the righ
 | Stuck | the game hangs there | the level |
 | Broken save | the game does not survive a damaged save | the file |
 | Button off a small screen | it is partly outside | the button |
-| A choice that changes nothing, a swallowed touch | no tool looks for them yet | |
+| A false choice | which kind: the two roads play the same, or one is never worse. And which road that is | the choice |
+| A swallowed touch | not part of this exam, see [touch.gd](../touch/) | |
 
 - 27 games for each mistake: 3 severities, 3 places (early, middle, late), 3 seeds. No two of them share a seed.
 - **False alarm:** the same thing said about a healthy game, or about another level.
 - A run without a result counts as not found.
+- **False choice:** before the game the player takes the high or the low road. In the healthy twin each road is easier on some levels. In a broken game the low road changes nothing (or its gaps differ by 1 or 2 percent), or is the easier one everywhere, or the harder one everywhere.
 - Whether a level can be finished is worked out from the rules of the game, not by the bots.
 - Change the tools only while looking at the tuning set. The test set is opened once, when the code is done. If something is changed afterwards, it needs new seeds.
 

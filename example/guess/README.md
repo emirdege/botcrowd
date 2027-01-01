@@ -34,6 +34,12 @@ What was missed, and what changed because of it:
 
 So the distance no longer decides: in set 4 every game was found with all five distances or with none. Whether a jump is found at all still depends on the kind of game.
 
+## Measuring only where it is needed
+
+Climbers used to play every level, which made a run 3 to 4 times as long. Now two of each kind go first. Where they see a difference, at least five others measure that level and those beside it again, and **only these others decide**. If the first ones counted too, the same chance that made a level look odd would confirm itself: our first try did that and called 13 of 27 healthy games broken. When the second look raises a new doubt beside a level that only the first two have measured, that level is measured too, until no doubt is left.
+
+`climbers=0` lets all of them play every level, as before.
+
 ## What it does not say
 
 - Twenty small games by one author, each with one value halved. Yours is different.

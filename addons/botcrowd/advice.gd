@@ -10,6 +10,7 @@ const OCTAVE := 0.4        # a neighbour this far from the level behind it is it
 ## two decisions hardly differs from level to level, but how late a player may see something does, because of how each level is laid out.
 const LIMITS := {"hands": 0.4, "timing": 0.3, "reaction": 0.6}
 const FEW := 2             # so many climbers of each kind measure every level. The others come only where the first ones see a difference
+const HAIR := 0.001        # 2.3 - 2.0 is a hair less than 0.3 for a computer, and must still reach that limit
 const DOUBT := 0.75        # a difference of this share of LIMITS is enough for that
 const PEOPLE := 12         # with fewer players on a level nothing is said about it
 const MEASURES := {"hands": "unsteadiness", "timing": "time between two decisions", "reaction": "delay in seeing what happens"}
@@ -60,7 +61,7 @@ static func passable(climbers: Array, l: int) -> bool:
 
 ## Those of climbs() that are large and sure enough to call the level a jump, or far too easy with way=-1.
 static func clear(steps: Array) -> Array:
-	return steps.filter(func(c: Dictionary) -> bool: return c.people >= 5 and c.d[0] >= LIMITS[c.kind] and c.d[1] >= SURE and c.alone >= LIMITS[c.kind] / 2.0)
+	return steps.filter(func(c: Dictionary) -> bool: return c.people >= 5 and c.d[0] >= LIMITS[c.kind] - HAIR and c.d[1] >= SURE and c.alone >= LIMITS[c.kind] / 2.0 - HAIR)
 
 ## Which levels are worth measuring by more climbers, after the first FEW of each kind? {kind: [levels]}. A level that stands out at
 ## all, up or down, or where the usual players lose more, with all levels it is compared with, by every kind of
@@ -75,7 +76,7 @@ static func doubtful(rows: Array, doubt := DOUBT) -> Dictionary:
 		for way: int in [1, -1]:
 			var steps := climbs(asked, l, way).filter(func(c: Dictionary) -> bool: return not c.blind)
 			var d := against(all, l)
-			var odd := steps.filter(func(c: Dictionary) -> bool: return c.d[0] >= LIMITS[c.kind] * doubt and c.alone >= 0.0)
+			var odd := steps.filter(func(c: Dictionary) -> bool: return c.d[0] >= LIMITS[c.kind] * doubt - HAIR and c.alone >= -HAIR)
 			if odd.is_empty() and steps and way == 1 and d and d[0] >= JUMP and d[1] >= SURE:      # people lose more here, but no kind shows why
 				odd = [steps[0]]
 			for c: Dictionary in odd:
@@ -92,8 +93,18 @@ static func doubtful(rows: Array, doubt := DOUBT) -> Dictionary:
 			if not l + 1 in levels:
 				var middle: float = _mean(group.map(func(n: int) -> float: return _mean(asked[kind][n])[0]))[0]
 				for n: int in group:
-					out[kind][n] = snappedf(Personas.CLIMBERS[kind].octaves - middle, 0.01)
+					out[kind][n] = snappedf(clampf(Personas.CLIMBERS[kind].octaves - middle, Personas.STEP / 2.0, Personas.CLIMBERS[kind].octaves - Personas.STEP / 2.0), 0.01)      # room for spread() at both ends
 				group = []
+	return out
+
+## doubtful() without the levels where more climbers have already been.
+static func unmeasured(rows: Array) -> Dictionary:
+	var out := doubtful(rows)
+	for r: Dictionary in rows:
+		if r.get("again", false) and out.has(r.persona):
+			out[r.persona].erase(int(r.level))
+			if out[r.persona].is_empty():
+				out.erase(r.persona)
 	return out
 
 ## Is the neighbour on this side of a level so far out of line that the one behind it is a better measure?
