@@ -8,7 +8,8 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 
 - **Sudden jumps no longer depend on how careful your adapter is.** Extra players measure how much each level forgives, and try other distances from danger than yours. Multiply your distance in `decide()` with `p.care`. In the last of [four blind tests](example/guess/README.md) this found 20 of 25 jumps, before 6 of 25. One of five games was missed at every distance, so the goal we had set was not reached.
 - A normal level beside one that is far too easy is not called a jump.
-- Real-time runs take about 3 to 4 times as long because of these extra players. `climb=no` leaves these players out.
+- These extra players measure again only where something looks odd. A real-time run takes about twice as long because of them, and much longer in a game whose levels differ a lot. `climb=no` leaves them out.
+- **Levels that are far too easy and choices that do not matter** are found far more often. In [a new blind exam](example/exam/README.md#results-now) the bots found 27 of 27 too easy levels (before 20) and 25 of 27 false choices, and blamed no healthy game.
 - **`tidy.gd`** takes botcrowd out of a game again, so that only the files of the game remain. It says first what it would do, and leaves alone what somebody changed.
 - Five tools that were only started in the checks (`plan.gd`, `grow.gd`, `find.gd`, `release.gd`, `night.gd`) now have to give answers that can be worked out by hand.
 - **A panel in the Godot editor**: start a test, watch it, stop it, open its report. No terminal needed.
@@ -33,7 +34,8 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 **Known limits**
 
 - The players are still guesses. They have not been compared with real people.
-- In the exam the bots missed 7 of 27 levels that were too easy and 2 of 27 places that paying players pass more often.
+- In the last exam the bots missed 3 of 27 places that paying players pass more often, 2 of 27 jumps and 2 of 27 false choices, nearly all of them mild.
+- In one of our small games (`sheepdog`) the jump is never found.
 - The losses of the usual players still depend on how far your adapter stays away from danger. Only the search for sudden jumps does not. In turn-based games `judge()` is a guess too, and nothing tests it.
 
 ## 0.2.0

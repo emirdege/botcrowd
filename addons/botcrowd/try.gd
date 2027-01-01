@@ -43,13 +43,14 @@ func _run() -> int:
 		printerr("BOTCROWD the adapter names no values for this level. Write knobs() and turn() first, see the top of realtime_adapter.gd")
 		return 1
 	var start: Array = Advice.against(before, l, 8)
-	if realtime and o.goal == "easier" and (start.is_empty() or start[0] < Advice.JUMP):
+	var way := 1 if o.goal == "easier" else -1
+	if realtime and (start.is_empty() or start[0] * way < Advice.JUMP):
 		var asked := Advice.demands(rows_.filter(Advice.measured))
-		var steps := Advice.clear(Advice.climbs(asked, l))      # as in the report
+		var steps := Advice.clear(Advice.climbs(asked, l, way))      # as in the report
 		if steps:
 			by = steps[0].kind
 			before = asked[by]
-			start = steps[0].d
+			start = [steps[0].d[0] * way, steps[0].d[1] * way]
 	if start.is_empty():
 		printerr("BOTCROWD not enough players on the level or beside it, see ", out.path_join("before/summary.md"))
 		return 1
@@ -129,6 +130,8 @@ func _play(name_: String, turn: String, seed_: int, beside: bool) -> Dictionary:
 		args += ["personas=" + by, "n=8"]
 	elif name_ != "before":
 		args.append("climb=no")
+	else:
+		args += ["shaky=yes", "climbers=0"]
 	if DirAccess.dir_exists_absolute(dir):
 		for file in DirAccess.get_files_at(dir):      # nothing old may pass for a new result
 			if file.begins_with("worker_") or file == "knobs.json":

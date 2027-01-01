@@ -135,7 +135,7 @@ For the shop, answer these from the summary:
 
 These need many players. With fewer than about 8 for each pair (`n=8`), differences are mostly luck.
 
-**How a jump is found.** Besides the usual players, climbers play every level of a real-time game. After each win their hands get less steady, or they decide more rarely, or they see everything later; after each loss it gets better, until they lose about half of the time. The report compares how much each level forgives: "only 49% of the unsteadiness" means that a hand may shake half as much there as on the levels beside it. The losses of the usual players still depend on your distance from danger, so do not compare those between two adapters. "Could not measure" means that nothing is known about that level, not that it is fine. Climbers take two thirds to three quarters of the time of a run; `climb=no` leaves them out.
+**How a jump is found.** Besides the usual players, climbers play every level of a real-time game. After each win their hands get less steady, or they decide more rarely, or they see everything later; after each loss it gets better, until they lose about half of the time. The report compares how much each level forgives: "only 49% of the unsteadiness" means that a hand may shake half as much there as on the levels beside it. The losses of the usual players still depend on your distance from danger, so do not compare those between two adapters. "Could not measure" means that nothing is known about that level, not that it is fine. With climbers a run takes about twice as long, and much longer in a game whose levels differ a lot; `climb=no` leaves them out.
 
 **When the report names a level** (a sudden jump, far too easy, nobody finishes it, only paying players get past), do not guess the repair. Add `knobs()` and `turn()` to the adapter, with the three or four values that shape a level and which direction is easier. If the levels are a `const`, `turn()` cannot change them: ask before you make them a `var`. Values listed as "out of line" are only suspects. Then:
 
@@ -144,6 +144,14 @@ godot --headless --path GAME --script res://addons/botcrowd/try.gd -- adapter=re
 ```
 
 It tries the values and checks the best one with other players. Show the person both numbers and ask before you change the game. If it says that the cause is unclear, say so too, and look at the level yourself. Ask first whether the level is meant to stand out: a boss may be hard.
+
+**If the player chooses something** (a hero, a tower, a road, an upgrade that rules out another), ask whether the choice matters. Name it with `choices()` and `choose()` in the adapter, then:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/choice.gd -- adapter=res://botcrowd_adapter.gd
+```
+
+The same players take each option. It says when the options play the same, or when one is never worse than another. It only compares difficulty, and the reward if the adapter tells it (`reward` in `outcome()`, or in what `commit()` returns). So before you call an option useless, look in the code for what else it gives. When it says that every player had exactly the same game, look at `choose()` first.
 
 **If they have numbers of real players** for each level (people who started, people who finished, lost tries), save them as a CSV and run `calibrate.gd` with `data=`. Its first lines explain the table. It says how well the bots' order of difficulty agrees with real people and where it does not. Ask for sums only, never for names or device numbers. Pass on its warnings about few levels and few people. Use the `scale=` it suggests only if it says that this holds on other levels too, and say that the bots were fitted.
 

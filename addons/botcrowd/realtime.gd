@@ -18,7 +18,7 @@ class ErrorCounter extends Logger:
 		lock.unlock()
 
 var a: BotcrowdRealtimeAdapter
-var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big", "stuck": "20", "set": "", "scale": "", "turn": ""}
+var o := {"adapter": "", "n": "3", "losses": "8", "worker": "0", "workers": "1", "out": "user://botcrowd.jsonl", "seed": "1", "from": "0", "to": "0", "personas": "novice,impatient,expert", "mode": "sweep", "spenders": "free,ads,small,big", "stuck": "20", "climbers": "0", "more": "", "set": "", "scale": "", "turn": ""}
 var jobs: Array = []
 var job: Dictionary = {}
 var f: FileAccess
@@ -92,11 +92,28 @@ func _list_jobs() -> void:
 						jobs.append({"level": int(o.from), "persona": persona, "player": i, "spender": kind, "new": true})
 					k += 1
 	else:
+		# more=hands:3@4.5@a:4@4.2@b,timing:0@3@a   only these climbers on these levels, starting at that octave: those that climbers= left out
+		# before. a: every second one of them, b: the others
+		var more := {}
+		var half := {}
+		for part: String in o.more.split(",", false):
+			more[part.get_slice(":", 0)] = {}
+			for x: String in part.split(":").slice(1):
+				more[part.get_slice(":", 0)][int(x.get_slice("@", 0))] = float(x.get_slice("@", 1))
+				half["%s %d" % [part.get_slice(":", 0), int(x.get_slice("@", 0))]] = x.get_slice("@", 2)
 		for level in range(int(o.from), last):
-			for persona: String in o.personas.split(","):
-				for i in (mini(BotcrowdPersonas.CLIMBERS[persona].get("people", 8), int(o.n)) if BotcrowdPersonas.CLIMBERS.has(persona) else int(o.n)):      # so few climbers are enough, because each plays many rounds
+			for persona: String in (more.keys() if more else Array(o.personas.split(","))):
+				var players := range(int(o.n))
+				if BotcrowdPersonas.CLIMBERS.has(persona):
+					var few := int(o.climbers) if int(o.climbers) > 0 else 99
+					var all := mini(BotcrowdPersonas.CLIMBERS[persona].get("people", 8), int(o.n))      # so few climbers are enough, because each plays many rounds
+					# Those who look again are other climbers, and at least five: they decide alone.
+					players = range(mini(few, all)) if more.is_empty() else (range(few, few + mini(int(o.n), maxi(5, all - few))) if more[persona].has(level) else [])
+				for i: int in players:
+					if more and (i - players[0]) % 2 != int(half["%s %d" % [persona, level]] == "b"):
+						continue
 					if k % int(o.workers) == int(o.worker):
-						jobs.append({"level": level, "persona": persona, "player": i})
+						jobs.append({"level": level, "persona": persona, "player": i} if more.is_empty() else {"level": level, "persona": persona, "player": i, "start": more[persona][level] + BotcrowdPersonas.spread(i - players[0], players.size())})
 					k += 1
 	if last <= int(o.from):
 		printerr("BOTCROWD no levels to play: level_count() is %d, from=%s to=%s" % [a.level_count(), o.from, o.to])
@@ -182,7 +199,7 @@ func _process(delta: float) -> bool:
 		if job.has("octave"):
 			job.frozen += 1
 			if job.frozen >= 3:      # the game hangs. Enough seen
-				job.round = BotcrowdPersonas.CLIMBS
+				job.round = job.rounds
 				job.arm = job.arms.size() - 1
 			_climbed(false)
 			return false
@@ -193,7 +210,8 @@ func _process(delta: float) -> bool:
 ## Climbers: see personas.gd. The next attempt. All distances get the same luck.
 func _climb_on() -> void:
 	if not job.has("octave"):
-		job.merge({"octave": 4.0, "step": 2.0, "round": 0, "arms": BotcrowdPersonas.CARES.duplicate(), "arm": 0, "up": 0, "seen": [], "wins": {}, "fails": {}, "care": false, "frozen": 0})
+		job.merge({"octave": clampf(job.get("start", 4.0), 0.0, BotcrowdPersonas.CLIMBERS[job.persona].octaves), "step": BotcrowdPersonas.STEP if job.has("start") else 2.0, "round": 0,
+			"rounds": BotcrowdPersonas.MORE_CLIMBS if job.has("start") else BotcrowdPersonas.FIRST_CLIMBS if int(o.climbers) > 0 else BotcrowdPersonas.CLIMBS, "arms": BotcrowdPersonas.CARES.duplicate(), "arm": 0, "up": 0, "seen": [], "wins": {}, "fails": {}, "care": false, "frozen": 0, "clock": 0.0})
 	p = BotcrowdPersonas.climber(job.persona, job.octave, job.arms[job.arm])
 	rng.seed = hash("%s/%s/%d/%d/%d" % [o.seed, job.persona, job.player, job.level, job.round])
 	seed(rng.randi())
@@ -205,6 +223,7 @@ func _climb_on() -> void:
 
 func _climbed(won: bool) -> void:
 	attempts += 1
+	job.clock += in_state
 	job.care = job.care or care_matters
 	if not won:
 		job.fails.get_or_add(job.arms[job.arm], []).append(job.octave)
@@ -235,13 +254,15 @@ func _climbed(won: bool) -> void:
 	job.octave = next
 	# Three wins in a row at the top, counted once the steps are small: the level does not ask for this at all.
 	job.top = job.get("top", 0) + 1 if won and job.seen and job.seen[-1] == most else 0
-	if job.round < BotcrowdPersonas.CLIMBS and job.top < 3:
+	if job.round < job.rounds and job.top < 3:
 		_climb_on()
 		return
 	var mean: float = job.octave
 	if job.seen:
 		mean = job.seen.reduce(func(x: float, y: float) -> float: return x + y, 0.0) / job.seen.size()
-	var r := {"persona": job.persona, "player": job.player, "level": job.level, "name": a.level_name(job.level), "result": "measured", "octave": snappedf(mean, 0.001), "care": job.care, "won": not job.wins.is_empty()}
+	var r := {"persona": job.persona, "player": job.player, "level": job.level, "name": a.level_name(job.level), "result": "measured", "octave": snappedf(mean, 0.001), "care": job.care, "won": not job.wins.is_empty(), "clock": snappedf(job.clock, 0.1)}      # clock: what this measurement cost
+	if job.has("start"):
+		r["again"] = true
 	if job.frozen > 0:
 		r["frozen"] = job.frozen
 	if errors.count > 0:

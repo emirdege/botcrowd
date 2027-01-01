@@ -6,6 +6,7 @@ extends SceneTree
 
 const Alone := preload("res://addons/botcrowd/alone.gd")
 const Advice := preload("res://addons/botcrowd/advice.gd")
+const Personas := preload("res://addons/botcrowd/personas.gd")
 const HERE := "res://example/guess/"
 const SHORT := ["orchard", "bastion"]
 var o := {"full": "", "set": "", "n": "8"}
@@ -70,7 +71,7 @@ func _counting() -> void:
 		var out := []
 		for l in levels.size():
 			for i in 8:
-				out.append({"persona": "hands", "level": l, "result": "measured", "octave": levels[l] + 0.1 * (i % 2), "care": true, "won": levels[l] >= 0.0})
+				out.append({"persona": "hands", "player": i, "level": l, "result": "measured", "octave": levels[l] + 0.1 * (i % 2), "care": true, "won": levels[l] >= 0.0})
 		return out
 	var at := func(levels: Array, l: int) -> Dictionary: return Advice.climbs(Advice.demands(climbers.call(levels)), l)[0]
 	var c: Dictionary = at.call([4.0, 3.0, 4.0], 1)
@@ -94,20 +95,74 @@ func _counting() -> void:
 	_is("an adapter may call something octave too", not Advice.measured({"persona": "novice", "result": "won", "octave": 4}))
 	_is("a level beside one that is far too easy is no jump", not "jump 1" in kinds.call([4.0, 5.0, 4.0, 4.0]) and not "jump 3" in kinds.call([4.0, 5.0, 4.0, 4.0]))
 	_is("a level that forgives half as much is one", "jump 2" in kinds.call([4.0, 3.0, 4.0]))
+	# The other way round: a level that forgives twice as much. And beside a level that is far too hard, none is too easy.
+	_is("a level that forgives twice as much is too easy", "too_easy 2" in kinds.call([4.0, 5.0, 4.0]))
+	_is("beside a level that is far too hard, none is too easy: %s" % [kinds.call([4.0, 4.0, 2.5, 4.0, 4.0])], not kinds.call([4.0, 4.0, 2.5, 4.0, 4.0]).any(func(k: String) -> bool: return k.begins_with("too_easy")))
+	_is("where it gets easier and stays so, nothing is too easy", not kinds.call([3.0, 4.0, 4.0]).any(func(k: String) -> bool: return k.begins_with("too_easy")))
+	# After the first few climbers the others only go where something may be wrong, and start between the level and those beside it.
+	# As in a real run, two of each kind are the first.
+	var two := func(levels: Array) -> Array: return climbers.call(levels).filter(func(r: Dictionary) -> bool: return r.player < 2)
+	var few: Array = two.call([4.0, 4.0, 4.0, 3.0, 4.0, 4.0, 4.0])
+	var people := []
+	for l in 7:
+		for i in 12:
+			people.append({"persona": "novice", "player": i, "level": l, "attempt": 1, "result": "won"})
+	var where: Dictionary = Advice.doubtful(people + few)
+	_is("more climbers go to the level that stands out and those beside it: %s" % [where], where.keys() == ["hands"] and where.hands.has(3) and where.hands.has(2) and where.hands.has(4) and not where.hands.has(0) and not where.hands.has(6))
+	_is("they start between the level and those beside it", where.get("hands", {}).get(3, 0.0) > 3.0 and where.get("hands", {}).get(3, 9.0) < 4.0)
+	_is("levels that are compared start at the same place", where.get("hands", {}).values().all(func(x: float) -> bool: return x == where.hands[3]))
+	# The first ones saw a jump on level 2, and those who looked again did not: then there is none. And the other way round.
+	var again := func(levels: Array) -> Array: return climbers.call(levels).map(func(r: Dictionary) -> Dictionary: return r.merged({"again": true}))
+	var told := func(first: Array, second: Array) -> Array: return Advice.clear(Advice.climbs(Advice.demands(climbers.call(first) + again.call(second)), 1))
+	_is("only those who look again decide", told.call([4.0, 2.0, 4.0], [4.0, 4.0, 4.0]).is_empty() and told.call([4.0, 3.9, 4.0], [4.0, 3.0, 4.0]).size() == 1)
+	# The second round went to levels 3 to 5 and shows that level 3 stands out. Level 2 was measured by the first few only: it is among them.
+	var second: Array = people + two.call([4.0, 4.0, 4.0, 4.0, 4.0]) + again.call([4.0, 4.0, 3.0, 4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.level >= 2)
+	_is("a doubt from the second round is measured to its end", Advice.doubtful(second).get("hands", {}).has(1))
+	# Three who look again and see nothing end the doubt, and nobody else has to go.
+	_is("where the doubt is gone, nobody follows", Advice.doubtful(people + two.call([4.0, 3.0, 4.0]) + again.call([4.0, 4.0, 4.0]).filter(func(r: Dictionary) -> bool: return r.player in [2, 4, 6])).is_empty())
+	# Late eyes are measured without any luck. Levels that differ by a hair must not come out most of a step apart.
+	var rounded := func(limit: float, n: int) -> float:
+		var sum := 0.0
+		for i in n:
+			var at_ := 5.5 + Personas.spread(i, n)
+			while at_ <= limit:
+				at_ += Personas.STEP
+			while at_ > limit:
+				at_ -= Personas.STEP
+			sum += (at_ + Personas.STEP / 2.0) / n      # the middle between the last win and the first loss
+		return sum
+	var off := range(100).map(func(x: int) -> float: return absf(rounded.call(4.5 + x * 0.02, 5) - (4.5 + x * 0.02)))
+	_is("the starts are spread so that rounding cancels out: at most %.2f octaves off" % off.max(), off.max() <= 0.06)
+	# At an end of the ladder too: a start beyond it would be cut off, and the starts would not be spread any more.
+	for limit: float in [7.9, 0.1]:
+		var end: Dictionary = Advice.doubtful(people + two.call([limit, limit, limit, 4.0, limit, limit, limit])).get("hands", {})
+		_is("the starts stay on the ladder near its end: %s" % [end], not end.is_empty() and end.values().all(func(x: float) -> bool: return x + Personas.spread(0, 5) >= 0.0 and x + Personas.spread(4, 5) <= 8.0))
+	_is("a difference of exactly the limit counts", Advice.clear([{"kind": "timing", "people": 5, "d": [2.3 - 2.0, 9.0], "alone": 2.3 - 2.0}]).size() == 1)
+	_is("where enough have measured and agree, nobody else goes", Advice.doubtful(people + two.call([4.0, 3.0, 4.0]) + again.call([4.0, 3.0, 4.0])).is_empty())
+	_is("nobody is sent into a game without a doubt", Advice.doubtful(people + two.call([4.0, 4.0, 4.0, 4.0])).is_empty())
 	_tools()
 
 ## The same seed measures the same with one worker and with three, and try.gd can work with what climbers measure.
 func _tools() -> void:
 	var out: String = Alone.folder("res://botcrowd_out/guess")
 	var seen := []
+	var pids := []
 	for workers in [1, 3]:
-		var to := out.path_join("workers_%d" % workers)
-		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--", "adapter=%sorchard/adapter.gd" % HERE, "import=no", "n=2", "to=2", "personas=hands,timing,reaction", "workers=%d" % workers, "out=" + to])
-		var rows: Array = load("res://addons/botcrowd/report.gd")._read(to).map(func(r: Dictionary) -> String: return JSON.stringify(r))
+		pids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/run.gd", "--", "adapter=%sorchard/adapter.gd" % HERE, "import=no", "n=8", "fault=yes", "workers=%d" % workers, "out=" + out.path_join("workers_%d" % workers)]))
+	while pids.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
+		OS.delay_msec(50)
+	for workers in [1, 3]:
+		var rows: Array = load("res://addons/botcrowd/report.gd")._read(out.path_join("workers_%d" % workers)).map(func(r: Dictionary) -> String:
+			if int(r.get("scares", 0)) == 0:      # whether a zero is written depends on what the worker saw before
+				r.erase("scares")
+			return JSON.stringify(r))
 		rows.sort()
 		seen.append(rows)
-	_is("one worker and three measure the same", seen[0].size() == 12 and seen[0] == seen[1])
+	_is("one worker and three measure the same, also in the second round", seen[0].size() > 100 and seen[0] == seen[1] and seen[0].any(func(r: String) -> bool: return "\"again\":true" in r))
+	_is("and say the same", FileAccess.get_file_as_string(out.path_join("workers_1/findings.json")) == FileAccess.get_file_as_string(out.path_join("workers_3/findings.json")))
 	var tried_ := out.path_join("try")
+	if FileAccess.file_exists(tried_.path_join("try.json")):
+		DirAccess.remove_absolute(tried_.path_join("try.json"))
 	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/try.gd", "--", "adapter=res://example/exam/adapter.gd", "import=no", "n=8", "knob=gap", "exam=1000", "fault=jump", "severity=1", "place=1", "level=2", "margin=25", "out=" + tried_])
 	var r: Variant = JSON.parse_string(FileAccess.get_file_as_string(tried_.path_join("try.json"))) if FileAccess.file_exists(tried_.path_join("try.json")) else {}
 	_is("try.gd finds a repair also when the usual players hardly lose: %s" % [r], r.get("by", "") != "" and r.get("tries", []).size() > 0 and r.get("helped", false))

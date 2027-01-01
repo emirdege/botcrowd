@@ -19,6 +19,34 @@ func start_game() -> Node:
 	break_it(game, o.fault, int(o.severity) - 1, int(o.place))
 	return game
 
+## Before the first level the player takes the high or the low road. Healthy: each is easier on some levels.
+func choices() -> Array:
+	return [{"id": "road", "what": "the road", "options": ["high", "low"]}]
+
+func choose(_id: String, option: String) -> void:
+	if option == "low":
+		var roads := low_road(int(o.exam), int(o.severity) - 1 if o.fault == "fake_choice" else -1)
+		for l in game.levels.size():
+			for w: Array in game.levels[l][1]:
+				w[2] *= roads[l]
+
+## How much wider the gaps of the low road are, for each level. severity -1: a real choice. Otherwise a false one, by turns:
+## it changes nothing (nothing at all, or 1 or 2 percent), it is always the easier road, it is always the harder one.
+static func low_road(seed_: int, severity: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ + 7
+	var out := []
+	for l in 8:
+		var by := rng.randf_range(0.18, 0.32)
+		if severity < 0:
+			out.append(1.0 + by if (l + seed_) % 2 == 0 else 1.0 / (1.0 + by))
+		elif seed_ % 3 == 0:
+			out.append(1.0 + rng.randf_range(-0.01, 0.01) * (2 - severity))
+		else:
+			var better: float = 1.0 + [0.12, 0.2, 0.35][severity] * rng.randf_range(0.8, 1.2)
+			out.append(better if seed_ % 3 == 1 else 1.0 / better)
+	return out
+
 ## Gaps get narrower from level to level. The way between two gaps is always short enough to be flown.
 static func levels(seed_: int) -> Array:
 	var rng := RandomNumberGenerator.new()

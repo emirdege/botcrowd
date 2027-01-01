@@ -143,7 +143,7 @@ godot --headless --path . --script res://addons/botcrowd/try.gd -- adapter=res:/
 
 It never changes your files, and it cannot tell whether the level is still fun.
 
-**How often is it right?** [We built an exam](example/exam/README.md): small games with exactly one mistake each, and healthy twins. On 27 unseen games for each mistake, the bots found every impossible level, every sudden jump, 20 of 27 levels that were far too easy and 25 of 27 pay walls. Most of what they missed was mild. None of the 27 healthy games was called broken. For the 9 strongest jumps, `try.gd` found a value that worked each time. They are two tiny games of our own, so the shares say little about yours. In [five other small games](example/guess/README.md) that the bots had never seen, they found the jump in four and missed it in the fifth.
+**How often is it right?** [We built an exam](example/exam/README.md): small games with exactly one mistake each, and healthy twins. On 27 unseen games for each mistake, the bots found every impossible level, every level that was far too easy, 25 of 27 sudden jumps, 25 of 27 choices that do not matter and 24 of 27 pay walls. Nearly all they missed was mild. None of the 27 healthy games was called broken. For the 9 strongest jumps, `try.gd` found a value that worked each time. They are two tiny games of our own, so the shares say little about yours. In [five other small games](example/guess/README.md) that the bots had never seen, they found the jump in four and missed it in the fifth.
 
 ### How it works
 
@@ -237,8 +237,10 @@ Add these after `--`, for example `-- n=20 from=3 to=6`.
 | `set=` | | One value for every personality, for example `set=reaction:0.2` |
 | `scale=` | | Every personality's own value times this, for example `scale=error:1.4` |
 | `turn=` | | A value from `knobs()` for this run only, for example `turn=gap:4:120`: name, level (the first is 0), value |
-| `shaky=no` | | Leave out the very unsteady players who only serve to find levels that are far too easy (real-time only) |
+| `shaky=yes` | | Also very unsteady players, a second way to find levels that are far too easy. `shaky=no` leaves out everybody who only measures (real-time only) |
 | `climb=no` | | Leave out the players who measure how much each level forgives. Faster, but sudden jumps can then stay hidden (real-time only) |
+| `climbers=0` | `2` | Let all who measure play every level. Otherwise two of each kind go first, and others look again where those saw a difference (real-time only) |
+| `choose=` | | Everybody takes this option from the adapter's `choices()`, for example `choose=hero:archer`. `choice.gd` compares them all |
 | `mode=journey` | | Players start at the first level and play on until they leave |
 | `spenders=` | `free,ads,small,big` | Spending types for `mode=journey` |
 | `seed=` | `1` | Another crowd of players |
