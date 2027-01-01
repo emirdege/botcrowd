@@ -14,7 +14,7 @@ func _initialize() -> void:
 	Alone.folder("res://botcrowd_out/tidy")
 	game = out.path_join("scrap-quilt")
 	_copy("res://showcase/scrap-quilt", game)
-	for file: String in ["botcrowd_adapter.gd", "botcrowd_adapter.gd.uid"]:      # as if nobody had tested it yet
+	for file: String in ["botcrowd_adapter.gd", "botcrowd_adapter.gd.uid", "touch_areas.gd", "touch_areas.gd.uid"]:      # as if nobody had tested it yet
 		if FileAccess.file_exists(game.path_join(file)):
 			DirAccess.remove_absolute(game.path_join(file))
 	_put("addons/other/other.gd", "extends Node\n")      # somebody else's addon
