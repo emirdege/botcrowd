@@ -18,7 +18,10 @@ godot --headless --path . --script res://addons/botcrowd/run.gd      # idle game
 ## Works for every game, without an adapter
 
 - `survive.gd` plays at random, starts the game again and again, and damages its save.
+- `apk.gd` makes an APK to try the game on an Android phone, or says what is missing for it.
 - `screens.gd` measures buttons and text on five screen sizes.
+- `touch.gd` touches what the game draws itself and finds touches that are swallowed, count twice or go to the neighbour. It needs a small file, see `touch_areas.gd`.
+- `walk.gd` goes through any game with taps and drags and takes pictures.
 - `speed.gd` says which script takes how long.
 
 The first lines of each script explain its options.
@@ -29,5 +32,6 @@ The first lines of each script explain its options.
 - "Nothing stands out" is not proof that a level is good.
 - `terms.gd`, `find.gd`, `directions.gd`, `contest.gd` and `grow.gd` need the `library/` folder of the [whole project](https://github.com/emirdege/botcrowd). That one also has the commands for Claude Code.
 - Leave `addons/botcrowd` out of your exported game. Nothing in it is needed there.
+- To take it out of your project, delete `addons/botcrowd`, `botcrowd_out` and `botcrowd_adapter.gd`. In the whole project `tidy.gd` does that, and names what somebody changed before it goes.
 
 [MIT License](LICENSE)
