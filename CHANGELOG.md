@@ -17,6 +17,8 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 - **`walk.gd`** goes through any game with taps and drags and takes pictures: for another game only the steps change.
 - Buttons for testing in `parts/shell.gd` have a screen of their own, and a released game has no way to it. `release.gd` warns of such buttons in other games.
 - **Templates** for match-3, platform and idle games, and `check_adapter.gd`, which says what is wrong with an adapter before any bot plays.
+- **`goals.gd`** plays the economy of a game with people who look for loopholes, want no effort or just play. It finds money from nothing, rewards given again, skipped levels, money that piles up or is short, pay walls and useless products, each with the shortest steps that show it.
+- `/botcrowd:test` asks one question first: what do you want to test? It does not ask if you already said it. Its answer keeps what was measured apart from what Claude thinks of it, and ends with what was not tested.
 - **`idle.gd`**: 30 days of an idle game, with people who pay, watch ads or do neither.
 - **The report says what to look at**: sudden jumps in difficulty, levels that are far too easy, places that paying players pass more often, and which values of a level are out of line. `try.gd` tries other values with other players.
 - **`calibrate.gd`** compares the bots with numbers of real players, if you have some, and tests its own result on levels it has not seen.

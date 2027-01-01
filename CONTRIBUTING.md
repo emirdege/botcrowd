@@ -22,6 +22,7 @@ godot --headless --path . --script res://example/adapter_check.gd  # check_adapt
 godot --headless --path . --script res://example/plugin_check.gd  # the panel in the editor starts tests and stops them all
 python release/check.py  # the package for the Asset Store works in an empty project (set GODOT to your Godot)
 godot --headless --path . --script res://example/guess/check.gd  # a jump in difficulty is found whatever distance from danger the adapter keeps
+godot --headless --path . --script res://example/goals/check.gd  # players with goals find money from nothing and other mistakes in an economy
 godot --headless --path . --script res://example/exam/exam.gd  # short exam: games with one mistake each, and healthy ones
 godot --headless --path . --script res://example/answers_check.gd  # plan, grow, find, release and night give the answers that can be worked out by hand
 godot --headless --path . --script res://example/tidy_check.gd  # tidy.gd takes botcrowd out of a game and nothing else

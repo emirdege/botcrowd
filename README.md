@@ -190,6 +190,16 @@ Every game sells different things, so the shop is part of your adapter: coins, l
 
 `idle.gd` plays an idle game by its own rules for 30 days with four kinds of people, who come once a week or four times a day. It puts those who never pay, those who watch ads and those who pay side by side, and says when each new thing is reached and how long nothing new comes. Nobody in it gets bored or feels pressed, because we have no measurements for that. So it does not say who would stay.
 
+### Money and loopholes
+
+`goals.gd` plays the economy of a game with people who want different things. Some look for loopholes, some want to get far without effort, the others just play. It finds money from nothing, a reward that is given again, something that is skipped, money that piles up or is short, a pay wall and a product that helps nobody. Each finding comes with the number of players who found it and the shortest steps that show it, played again in a new process. Where one value is enough, it says which one to change and how far.
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/goals.gd -- adapter=res://botcrowd_goals.gd
+```
+
+It needs a [small file](addons/botcrowd/goals_adapter.gd) that says what can be bought, sold and claimed. [How often it is right, and what it missed](example/goals/README.md).
+
 ### Your own game
 
 Ask Claude: "Playtest my game with botcrowd". The [skill](skills/test/SKILL.md) tells it how to write the adapter, run the bots and check surprising results. By hand:

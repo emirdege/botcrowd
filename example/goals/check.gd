@@ -56,7 +56,9 @@ func _initialize() -> void:
 			_is("healthy game %d: nothing is found: %s" % [c.game, said.map(func(f: Dictionary) -> String: return f.kind + " " + f.where)], said.is_empty())
 			continue
 		var right := said.filter(func(f: Dictionary) -> bool: return f.kind == c.kind and f.where.begins_with(WHERE[c.kind]))
-		var ok: bool = right.size() == 1 and said.size() == 1
+		# Who swims in money needs nothing that earns more. The report says that this may only be a consequence.
+		var more := said.filter(func(f: Dictionary) -> bool: return not (c.kind == "piles" and f.kind == "useless"))
+		var ok: bool = right.size() == 1 and more.size() == 1
 		found[c.kind] = found.get(c.kind, 0) + int(ok)
 		_is("%s, strength %d, game %d: found, and nothing else: %s" % [c.kind, c.hard, c.game, said.map(func(f: Dictionary) -> String: return f.kind + " " + f.where)], ok)
 		if right.is_empty():

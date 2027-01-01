@@ -50,6 +50,7 @@ godot --headless --path . --script res://addons/botcrowd/terms.gd -- lang=es fin
 
 - Los jugadores simulados son suposiciones. Comparan niveles entre sí, pero no dicen cuántas personas reales se quedarán ni pueden medir la diversión. Si tienes datos de jugadores reales por nivel, `calibrate.gd` los compara. Si un nivel llama la atención, `try.gd` prueba otros valores y muestra cuál ayuda, sin cambiar tu juego.
 - Para conectar tu propio juego hay tres plantillas en `addons/botcrowd/templates`: match-3, plataformas e idle. `check_adapter.gd` dice qué falla en la conexión antes de que jueguen los bots, e `idle.gd` juega 30 días de un juego idle. También funciona dentro de Godot: activa "Botcrowd" en los plugins de los ajustes del proyecto y abajo aparece un panel con botones.
+- `goals.gd` prueba la economía de un juego con jugadores que quieren cosas distintas: dinero de la nada, recompensas repetidas, niveles saltados, dinero que sobra o falta, muros de pago y productos inútiles.
 - Un ordenador no es un móvil. Prueba el juego en un teléfono real antes de publicarlo.
 - Las herramientas escriben en inglés; Claude habla tu idioma.
 - Esta traducción la escribió Claude. Si una frase suena mal, tu corrección nos ayuda.
