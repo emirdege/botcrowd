@@ -39,7 +39,24 @@ A mistake counts as **found** only if the tool names it by itself, with the righ
 
 These are two tiny games of our own with mistakes that we thought of. The shares hold for them and say little about yours. With 27 games a result of 0 false alarms still allows up to 12%.
 
-## Results with climbers
+## Results now
+
+Climbers now measure only where something looks odd, and levels that are too easy and false choices are looked for with them. `set=third` was opened once, after that was finished: 27 new games for each mistake.
+
+| Mistake | Found | 95% interval | Mild, medium, strong (of 9 each) |
+|---|---|---|---|
+| Impossible, stuck, broken save, button off a small screen | 27 each | 88 to 100% | 9, 9, 9 |
+| Far too easy level | 27 | 88 to 100% | 9, 9, 9 |
+| Sudden jump | 25 | 77 to 98% | 7, 9, 9 |
+| False choice | 25 | 77 to 98% | 8, 8, 9 |
+| Pay wall | 24 | 72 to 96% | 6, 9, 9 |
+
+- No healthy twin was blamed for any of these mistakes: 0 of 27 each.
+- In 2 broken games a second level was named with another mistake than the one in the game: once too easy, once a jump.
+- We had asked for at least 24 jumps, too easy levels and pay walls and 18 false choices before the code was written. Pay walls only just made it.
+- It took three repairs, all made while looking at the tuning set only. The last ones were about time: see [measuring only where it is needed](../guess/README.md#measuring-only-where-it-is-needed).
+
+## Results with climbers on every level
 
 Since then other players measure how much each level forgives, see [a guess in the adapter](../guess/README.md). `set=second` was opened once, after that was written: 27 new games for each mistake.
 

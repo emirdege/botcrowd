@@ -38,6 +38,10 @@ So the distance no longer decides: in set 4 every game was found with all five d
 
 Climbers used to play every level, which made a run 3 to 4 times as long. Now two of each kind go first. Where they see a difference, at least five others measure that level and those beside it again, and **only these others decide**. If the first ones counted too, the same chance that made a level look odd would confirm itself: our first try did that and called 13 of 27 healthy games broken. When the second look raises a new doubt beside a level that only the first two have measured, that level is measured too, until no doubt is left.
 
+To save time, every second one of the others goes first and the rest follow only where the doubt is still there. One kind of climber goes after the other, the one that sees most first.
+
+On 20 small games a run now takes 1.9 times as long as without climbers (median; at most 2.7 in 18 of them, but 3.9 and 16 times in the two slowest, whose levels differ a lot). On the same 20 games, each with five distances, it found 95 of 100 jumps and blamed no healthy level. All five misses are one game, `sheepdog`, where no distance helps. We looked at these 20 games while we worked, so this is no blind test.
+
 `climbers=0` lets all of them play every level, as before.
 
 ## What it does not say
