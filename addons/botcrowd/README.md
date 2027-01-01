@@ -32,5 +32,6 @@ The first lines of each script explain its options.
 - "Nothing stands out" is not proof that a level is good.
 - `terms.gd`, `find.gd`, `directions.gd`, `contest.gd` and `grow.gd` need the `library/` folder of the [whole project](https://github.com/emirdege/botcrowd). That one also has the commands for Claude Code.
 - Leave `addons/botcrowd` out of your exported game. Nothing in it is needed there.
+- To take it out of your project, delete `addons/botcrowd`, `botcrowd_out` and `botcrowd_adapter.gd`. In the whole project `tidy.gd` does that, and names what somebody changed before it goes.
 
 [MIT License](LICENSE)

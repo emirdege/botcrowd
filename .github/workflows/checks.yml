@@ -106,6 +106,14 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/exam/exam.gd'
 
+      - name: Five tools give the answers that can be worked out by hand
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/answers_check.gd'
+
+      - name: Botcrowd can be taken out of a game again, file by file
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/tidy_check.gd'
+
       - name: What is missing for an APK is named, and on Linux one is built
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         # GitHub's Linux machines have Java 17 and the Android SDK.

@@ -160,3 +160,11 @@ The moods follow rules that we made up, written in the report. Do not present th
 Always say that these are simulated players whose settings are guesses. Compare levels with each other. Never say "40% of your players will quit here", and never turn the spending numbers into expected income or a share of players who will pay. Do not suggest making the game harder to sell more. The bots cannot judge fun, art, sound, or whether a new player understands what to do.
 
 Do not commit `botcrowd_out/`.
+
+**Leave a tidy game.** If you copied `addons/botcrowd/` into it and nobody wants to go on testing there, take it out again. The first call only says what would go, `do=yes` does it, and `keep=` moves the adapter to a folder outside for the next time:
+
+```
+godot --headless --path BOTCROWD --script res://addons/botcrowd/tidy.gd -- game=GAME keep=FOLDER
+```
+
+`BOTCROWD` is the full path of the botcrowd folder. The results in `botcrowd_out` go too, so give the person the report first, or copy it.
