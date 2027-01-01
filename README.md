@@ -370,6 +370,7 @@ This reads your project and export settings and compares them with what Google P
 - **An open source platformer with 5 levels:** a separate Claude, given only this repo, needed 27 minutes, most of it for the adapter. It found a spot where a block gets stuck for good, and dropped one false finding after a second look.
 - **Tiny games:** no clear gain. On a broken game of under 200 lines, Claude without these commands found nearly everything too.
 - **Four small games with at least 20 levels each:** no gain either. Another AI hid 16 mistakes in them, 12 of them in the economy. Claude with and without these commands found 15 each, and with them it cost about 30% more. It read the code and wrote its own tests, and never started the players who look for loopholes. Games this small can be read from start to end.
+- **Three large games, over 5000 lines and 50 days each:** still no gain. Another AI hid 12 mistakes in them that only show late in the game. This time the simulated players did play. Claude found 11 with these commands and 11 without, and both missed the same one. With them it took four times as long and cost almost twice as much. Claude alone read all the code and wrote small simulations of its own.
 
 ## Limits
 
