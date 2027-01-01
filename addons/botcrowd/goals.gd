@@ -61,14 +61,11 @@ func _process(_delta: float) -> bool:      # on the first frame, when the game's
 		return true
 	begun = true
 	_options()
-	var script: GDScript = load(o.adapter) if FileAccess.file_exists(o.adapter) else null
-	a = script.new() if script and script.can_instantiate() else null
+	_connect()
 	if a == null or not a.has_method("left_out"):
 		printerr("BOTCROWD needs adapter= with a script that extends BotcrowdGoalsAdapter")
 		quit(1)
 		return true
-	if "options" in a:
-		a.options = o
 	if o.replay != "":
 		quit(_replay())
 		return true
@@ -90,6 +87,13 @@ func _process(_delta: float) -> bool:      # on the first frame, when the game's
 	to.close()
 	quit()
 	return true
+
+## A new adapter. Some keep the values that were turned for the next player too, and then a try would measure all tries before it.
+func _connect() -> void:
+	var script: GDScript = load(o.adapter) if FileAccess.file_exists(o.adapter) else null
+	a = script.new() if script and script.can_instantiate() else null
+	if a and "options" in a:
+		a.options = o
 
 # ---- one player ----
 
@@ -771,41 +775,74 @@ func shorten(f: Dictionary) -> void:
 	f.who = {"seed": who.get("seed", 0), "skill": who.get("skill", ""), "goal": who.get("goal", "")}
 	f.shown = not who.is_empty()
 
-## The smallest change of one value after which the finding is gone and nothing new appears.
+## The smallest change of one value after which the finding is gone and nothing new appears, also for as many other players.
 func repair(f: Dictionary, all: Array) -> void:
 	start(1)
 	var known := {}
 	for x: Dictionary in all:
 		known[x.kind + "/" + x.where] = true
 	var tries := 0
-	var until := Time.get_ticks_msec() + 90000
+	var until := Time.get_ticks_msec() + 120000
 	changes = {}
 	var before := look(3, f.kind in ["loop", "again", "skipped"]) if f.kind != "useless" and f.shown else {}
 	if f.kind == "useless" or not f.shown or not before.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind and x.where == f.where):
 		return      # so few players do not see it anyway, so its absence would prove nothing
 	start(1)
 	var knobs := _near(a.knobs(), f)      # once: later the game has the values of the last try
-	for factor: float in [1.1, 1.25, 1.5, 2.0, 3.0, 5.0, 10.0]:
+	# First large and middling steps: which value has to do with it at all? Then the smallest step of that value that is enough.
+	var hopes := []
+	for factor: float in [2.0, 5.0, 1.25, 20.0, 100.0]:
 		for k: Dictionary in knobs:
-			for to: float in [k.value * factor, k.value / factor]:
-				if tries >= 120 or Time.get_ticks_msec() > until:
-					f.gave_up = tries
-					changes = {}
-					return
+			for up: bool in [true, false]:
+				if hopes.any(func(h: Dictionary) -> bool: return h.k.id == k.id and h.up == up):
+					continue
+				if tries >= 150 or Time.get_ticks_msec() > until - 40000:
+					break
 				tries += 1
-				changes = {k.id: to}
-				if f.kind in ["loop", "again", "skipped", "piles", "short", "wall"] and f.shown and shows(f, f.who, f.steps):
+				if _gone(f, k, factor if up else 1.0 / factor, before, {}):
+					hopes.append({"k": k, "up": up, "at": factor})
+		hopes.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.at < y.at)
+		for h: Dictionary in hopes:
+			if h.has("done"):
+				continue
+			h.done = true
+			for step: float in [1.1, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10.0, 15.0, 20.0, 40.0, 70.0, 100.0, 150.0]:
+				if step < h.at / 5.0 or step > h.at * 2.0:
 					continue
-				var seen := look(3, f.kind in ["loop", "again", "skipped"])
-				var now: Array = seen.findings
-				changes = {}
-				if seen.far < before.far or f.kind in ["short", "wall"] and seen.far <= a.order().map(func(x: Variant) -> String: return str(x)).find(f.where):
-					continue      # it is only gone because nobody gets there
-				if now.any(func(x: Dictionary) -> bool: return x.kind == f.kind and x.where == f.where or not known.has(x.kind + "/" + x.where)):
-					continue
-				f.change = {"id": k.id, "what": k.get("what", k.id), "from": k.value, "to": to}
-				return
+				if Time.get_ticks_msec() > until:
+					break
+				tries += 1
+				if _gone(f, h.k, step if h.up else 1.0 / step, before, known) and _agree(f, h.k, step if h.up else 1.0 / step, known):
+					f.change = {"id": h.k.id, "what": h.k.get("what", h.k.id), "from": h.k.value, "to": h.k.value * (step if h.up else 1.0 / step)}
+					_connect()
+					return
+	if Time.get_ticks_msec() > until - 40000 or tries >= 150:
+		f.gave_up = tries
+	_connect()
+
+## Is this finding gone with another value, for a few players? known: the findings there were before, if nothing new may appear.
+func _gone(f: Dictionary, k: Dictionary, times: float, before: Dictionary, known: Dictionary) -> bool:
+	_connect()
+	changes = {k.id: k.value * times}
+	if f.kind in ["loop", "again", "skipped", "piles", "short", "wall"] and f.shown and shows(f, f.who, f.steps):
+		changes = {}
+		return false
+	var seen := look(3, f.kind in ["loop", "again", "skipped"])
 	changes = {}
+	if seen.far < before.far or f.kind in ["short", "wall"] and seen.far <= a.order().map(func(x: Variant) -> String: return str(x)).find(f.where):
+		return false      # it is only gone because nobody gets there
+	return not seen.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind and (x.where == f.where or known) or known and not known.has(x.kind + "/" + x.where))
+
+## A few players are not enough to promise it. As many others as in the whole test, with other luck, have to agree.
+func _agree(f: Dictionary, k: Dictionary, times: float, known: Dictionary) -> bool:
+	var usual: String = o.seed
+	o.seed = str(int(usual) + 5000)
+	_connect()
+	changes = {k.id: k.value * times}
+	var others := look(int(o.n), f.kind in ["loop", "again", "skipped"])
+	o.seed = usual
+	changes = {}
+	return not others.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind or not known.has(x.kind + "/" + x.where))
 
 ## Values that carry the name of the place first.
 static func _near(knobs: Array, f: Dictionary) -> Array:
@@ -848,7 +885,7 @@ func _write(found: Dictionary) -> void:
 		if f.has("since"):
 			t.append("- From %s on they own more than %d times what the next thing costs." % [f.since, int(PILE)] if f.kind == "piles" else "- This is so from %s on. Before that it may help." % f.since)
 		t.append("- **Shortest steps** (%s, seed %d): %s. Played again in a new process, it showed again." % [f.who.skill, f.who.seed, _tell(f.steps)])
-		t.append("- **What would change it:** %s from %s to %s. Tried: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to)] if f.has("change") else "- How much it should help is for you to decide." if f.kind == "useless" else "- No value that repairs it was found in %d tries. Look at the rule." % f.gave_up if f.has("gave_up") else "- No single value of the adapter repairs it. Look at the rule.")
+		t.append("- **What would change it:** %s from %s to %s. Tried, also with %d other players: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to), int(o.n) * SKILLS.size()] if f.has("change") else "- How much it should help is for you to decide." if f.kind == "useless" else "- No value that repairs it was found in %d tries. Look at the rule." % f.gave_up if f.has("gave_up") else "- No single value of the adapter repairs it. Look at the rule.")
 	t += ["", "## Where money comes from and goes to", "", "Mean for one player.", "", "| money | action | in | out |", "|---|---|---|---|"]
 	for c: String in found.flow:
 		for id: String in found.flow[c]:
