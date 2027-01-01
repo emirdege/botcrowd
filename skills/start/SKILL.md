@@ -68,6 +68,8 @@ The ten seconds that repeat, in this theme, with models of the right size and co
 godot --headless --path GAME --script BOTCROWD/addons/botcrowd/rounds.gd -- rules=res://rules.gd rounds=30
 ```
 
+**Then let one do nothing.** Play every round once without a single touch, and once with the simplest habit (always the same direction, always attack). In a race the one who never steers comes last from the first hill on, also if nobody can fail there; in an action game no flame goes out by itself. If doing nothing wins, or comes first, the round is not finished: put the first turn, the first obstacle or the first rival there. In a blind trial all three judges won the first race without steering, and called it dull.
+
 For a cozy game count instead: seconds for each round, how often a step repeats, days until everything was seen. Change the rules and play again. Tell the person what changed because of it, in one sentence with both numbers.
 
 ## 5. The whole game around it
@@ -92,11 +94,13 @@ godot --headless --path GAME --script BOTCROWD/addons/botcrowd/one_file.gd -- do
 
 One HTML file that opens with a double click, without Godot. Open it in a browser and play a round before you hand it over (with Playwright: phone size, touch; a message about a service worker is harmless). To try it on their own phone, serve the folder of `PLAY.html` in the home network (`python3 -m http.server 8000 --bind 0.0.0.0`, tell them that everybody in this network can open it, and stop it afterwards) and give them the address to type, or let them upload `PLAY.zip` to itch.io. For an Android phone, `/botcrowd:release` makes an APK where the Android tools are installed.
 
+**If that file cannot be made** (no download allowed, no web parts of Godot), the person still needs a way to hold the game in their hand today. Give them one they can do alone: install the Godot editor from Google Play on an Android phone or tablet, copy the folder of the game to it, allow the editor to see all files, open `project.godot` there and press play. The editor must be as new as the game's Godot, and it is small and fiddly on a phone. Say so, and say that you have not tried it. For an iPhone there is only the web file.
+
 ## 6. Hand it over, and go on
 
 Use the time you have: a game with one weak spot repaired is worth more than an early answer. Reply in at most a page and a half, in this order:
 
-1. How to open it, in one line for each device. What was not tried on a real phone.
+1. How to open it, in one line for each device, with a way onto the phone that works today. What was not tried on a real phone.
 2. What the game is, in three sentences, and what the bots found.
 3. The screens and where each leads the player, what comes in which round, all as it is in the game now.
 4. How it earns, with the prices and rules in the game, and what an honest sum looks like: an example with *their* number of players, marked as a guess. What you would not sell.
