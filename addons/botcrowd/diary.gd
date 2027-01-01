@@ -48,7 +48,7 @@ static func write(rows: Array, realtime: bool, journey: bool, order: Array, titl
 	crowd += "<div class=crowd><table><thead><tr><th></th>%s<th>%s</th></tr></thead><tbody>" % ["".join(levels.map(func(l: int) -> String: return "<th>%s</th>" % str(title.call(l)).xml_escape())), "In the end" if journey else "Losses"]
 	for i in people.size():
 		var one: Dictionary = people[i]
-		crowd += "<tr><th>%s <span class=who>%s</span></th>" % [one.name, one.kind]
+		crowd += "<tr><th translate=no>%s <span class=who>%s</span></th>" % [one.name, one.kind]
 		for l: int in levels:
 			var was := ""
 			if then.has(one.id) and then[one.id].levels.has(l):
@@ -63,7 +63,7 @@ static func write(rows: Array, realtime: bool, journey: bool, order: Array, titl
 	html += "<h2>Diaries</h2><p>Written by fixed rules from what was measured, for up to 8 players of each kind. %s</p>" % (RULES % [START, WIN, RELIEF, STUCK, EASY, LEAVE])
 	for i in people.size():
 		var one: Dictionary = people[i]
-		html += "<details id=p%d><summary>%s<b>%s</b> <span class=who>%s</span>%s<span>%s</span></summary><ol>" % [i, _face(one.mood, 0, one.name), one.name, one.kind, _curve(one.curve), _short(one, title, journey).xml_escape()]
+		html += "<details id=p%d><summary>%s<b translate=no>%s</b> <span class=who>%s</span>%s<span>%s</span></summary><ol>" % [i, _face(one.mood, 0, one.name), one.name, one.kind, _curve(one.curve), _short(one, title, journey).xml_escape()]
 		var last := -1
 		for e: Dictionary in one.events:
 			html += "<li><span>%s</span><q>%s</q></li>" % [str(title.call(e.level)).xml_escape() if e.level != last else "", str(e.thought).xml_escape()]

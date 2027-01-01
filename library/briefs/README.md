@@ -35,7 +35,7 @@ Everything that several briefs share stands here and nowhere else. 3D uses metre
 - `height_shown`: how much of the world fits between the upper and lower edge, at the distance of the player.
 - `jump_apex`: seconds from the ground to the highest point. `fall`: how many times stronger gravity is on the way down.
 - `player` is left out in a game without a moving figure.
-- `language`: the language of the page, `en` or `tr`. For another one add `"words": {"Characters": "Personajes"}`; `addons/botcrowd/brief_words.gd` shows all of them.
+- `language`: the language of the page, `en` or `tr`. For another one add `"words": {"Characters": "Personajes"}`; `addons/botcrowd/words/tr.json` shows all of them, and a file like it for your language works too.
 - `palette`: names are jobs, not colours. `hero` and `ground` are compared in brightness.
 
 These few numbers decide many others: gravity, the widest gap, the highest step, how large the player is on a phone, how much detail can be seen there, how early an enemy has to warn. `briefs.gd` prints them, so nobody has to guess or calculate them.
