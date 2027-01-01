@@ -29,11 +29,13 @@ For a new game that has not been tested, run `survive.gd` and `screens.gd` too, 
 
 ## 3. Make a build to try
 
-For Android, look for the export templates, the Android SDK and Java in the paths Godot has set. If something is missing, say what it is, how large it is and where it comes from officially, and ask before you install it.
+For Android:
 
 ```
-godot --headless --path GAME --export-debug "Android" build/game.apk
+godot --headless --path GAME --script res://addons/botcrowd/apk.gd -- download=yes
 ```
+
+It writes `build/game.apk`, signed with a key made only for trying, or names what is missing (Java, the Android SDK, Godot's part for Android) with the official page. `check=yes` only looks. Install nothing without asking: say what it is and where it comes from. The person gets the file and two ways to install it; until somebody has opened it on a phone, say that nobody has. If the game needs the Gradle build, because of addons for ads or purchases, use `--export-debug "Android" build/game.apk` with the person's own export settings.
 
 Read the first real error, not the last line. Then look at the finished file, not only at the settings, because addons bring permissions and libraries of their own. If the Android build tools are there:
 
