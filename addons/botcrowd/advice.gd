@@ -79,6 +79,11 @@ static func doubtful(rows: Array, doubt := DOUBT) -> Dictionary:
 			var odd := steps.filter(func(c: Dictionary) -> bool: return c.d[0] >= LIMITS[c.kind] * doubt - HAIR and c.alone >= -HAIR)
 			if odd.is_empty() and steps and way == 1 and d and d[0] >= JUMP and d[1] >= SURE:      # people lose more here, but no kind shows why
 				odd = [steps[0]]
+			# One kind after the other, the clearest first. If enough of them agree, the level is settled and the other kinds need not go.
+			odd.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.d[0] / LIMITS[x.kind] > y.d[0] / LIMITS[y.kind])
+			if odd.any(func(c: Dictionary) -> bool: return not clear([c]).is_empty()):
+				continue
+			odd = odd.filter(func(c: Dictionary) -> bool: return c.people < 5).slice(0, 1)
 			for c: Dictionary in odd:
 				var mine: Dictionary = asked[c.kind]
 				for n in range(l - 2, l + 3):
@@ -95,16 +100,6 @@ static func doubtful(rows: Array, doubt := DOUBT) -> Dictionary:
 				for n: int in group:
 					out[kind][n] = snappedf(clampf(Personas.CLIMBERS[kind].octaves - middle, Personas.STEP / 2.0, Personas.CLIMBERS[kind].octaves - Personas.STEP / 2.0), 0.01)      # room for spread() at both ends
 				group = []
-	return out
-
-## doubtful() without the levels where more climbers have already been.
-static func unmeasured(rows: Array) -> Dictionary:
-	var out := doubtful(rows)
-	for r: Dictionary in rows:
-		if r.get("again", false) and out.has(r.persona):
-			out[r.persona].erase(int(r.level))
-			if out[r.persona].is_empty():
-				out.erase(r.persona)
 	return out
 
 ## Is the neighbour on this side of a level so far out of line that the one behind it is a better measure?

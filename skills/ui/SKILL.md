@@ -23,7 +23,17 @@ It starts as a new player with a save of its own, presses those buttons, and mea
 
 For the pictures a window opens outside the visible screen. Tell the person before. If they are playing or presenting, use `pictures=no` and take the pictures later.
 
-Look at `botcrowd_out/screens.png` yourself, large enough to read. If a picture shows a logo or an empty screen, nothing was measured. Look for what no number tells: what the eye finds first, empty corners on the tablet, a thumb that covers the thing it moves, a stretched picture. Games that draw their buttons themselves are only partly measured, and the output says so.
+Look at `botcrowd_out/screens.png` yourself, large enough to read. If a picture shows a logo or an empty screen, nothing was measured. Look for what no number tells: what the eye finds first, empty corners on the tablet, a thumb that covers the thing it moves, a stretched picture. Games that draw their buttons themselves are only partly measured, and the output says so. For those:
+
+**Touches in what the game draws itself** (cards, tiles, pieces to drag). Write `touch_areas.gd` in the game's root, about 20 lines: where each thing lies, what a short tap on it has to change, and what the game remembers. The comments in `addons/botcrowd/touch_areas.gd` explain the three functions, `showcase/scrap-quilt/touch_areas.gd` is an example. Take the places from the game's own functions, not from a picture. Then:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/touch.gd -- times=20 pictures=yes
+```
+
+It taps the middle and the corners of everything on all five sizes, slips a little, and takes the finger away as a phone does for a gesture. It names touches that are swallowed, go to the neighbour, count twice, or count although nothing should happen, with a picture of the place. If everything is swallowed, suspect `start()` or `state()` first.
+
+**The same way through a game again and again**, with drags: `walk.gd -- steps="tap Play; wait 1; drag 360,900 > 200,500 in 0.4; shot moved"` takes full-size pictures. Use it instead of writing a script of your own. All steps are listed at its top.
 
 ## 2. Judge the findings
 
@@ -54,4 +64,4 @@ Change as little as possible: the same style, the same scenes, the keyboard stil
 
 Run the same command again with `before=res://botcrowd_out/screens.png`, for all sizes, because a repair on one can break another. That also writes `before_after.png`. Show it, and say in a few lines: what was wrong, what you changed, what you left and why. Say what only a real phone can tell: the true cut-out, how it feels under a thumb, sunlight and speed.
 
-Take `addons/botcrowd/` and `botcrowd_out/` out again, or keep them out of the commit, unless the person wants to keep using them.
+Take `addons/botcrowd/` and `botcrowd_out/` out again, or keep them out of the commit, unless the person wants to keep using them. `godot --headless --path BOTCROWD --script res://addons/botcrowd/tidy.gd -- game=GAME` says what would go, and `do=yes` does it.

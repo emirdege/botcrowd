@@ -88,22 +88,26 @@ func _run() -> int:
 	var t0 := Time.get_ticks_msec()
 	var late := _play(o, out, realtime, 0, "")
 	var all := count
-	var sent := []
+	var sent := {}      # "hands 3": [the octave where they started, "a" or "b": who was there last]
 	# The second round may itself raise a doubt, beside a level that only the first few have measured. Then another one measures that.
-	# This ends: nobody is sent twice to the same level with the same kind of climber.
+	# Every second climber goes first. The others follow only where the doubt is still there, so most of the time a healthy level is left
+	# after three. This ends: the same climbers are never sent twice to the same level.
 	while not late and int(o.get("climbers", "0")) > 0:
-		var where := Advice.unmeasured(preload("report.gd")._read(out))
+		var where := Advice.doubtful(preload("report.gd")._read(out))
+		var go := {}
 		for kind: String in where:
-			for l: int in where[kind].keys():
-				if "%s %d" % [kind, l] in sent:      # it left no result
-					where[kind].erase(l)
-				sent.append("%s %d" % [kind, l])
-		if where.values().all(func(levels: Dictionary) -> bool: return levels.is_empty()):
+			for l: int in where[kind]:
+				var key := "%s %d" % [kind, l]
+				if not sent.has(key):
+					sent[key] = [where[kind][l], "a"]
+				elif sent[key][1] == "a":
+					sent[key][1] = "b"
+				else:
+					continue
+				go.get_or_add(kind, []).append("%d@%s@%s" % [l, sent[key][0], sent[key][1]])
+		if go.is_empty():
 			break
-		for kind: String in where.keys():
-			if where[kind].is_empty():
-				where.erase(kind)
-		late = _play(o, out, realtime, all, ",".join(where.keys().map(func(kind: String) -> String: return "%s:%s" % [kind, ":".join(where[kind].keys().map(func(l: int) -> String: return "%d@%s" % [l, where[kind][l]]))])))
+		late = _play(o, out, realtime, all, ",".join(go.keys().map(func(kind: String) -> String: return "%s:%s" % [kind, ":".join(go[kind])])))
 		all += count
 	var secs := (Time.get_ticks_msec() - t0) / 1000.0
 	var unfinished := 0
