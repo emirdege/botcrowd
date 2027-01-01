@@ -79,6 +79,11 @@ static func doubtful(rows: Array, doubt := DOUBT) -> Dictionary:
 			var odd := steps.filter(func(c: Dictionary) -> bool: return c.d[0] >= LIMITS[c.kind] * doubt - HAIR and c.alone >= -HAIR)
 			if odd.is_empty() and steps and way == 1 and d and d[0] >= JUMP and d[1] >= SURE:      # people lose more here, but no kind shows why
 				odd = [steps[0]]
+			# One kind after the other, the clearest first. If enough of them agree, the level is settled and the other kinds need not go.
+			odd.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.d[0] / LIMITS[x.kind] > y.d[0] / LIMITS[y.kind])
+			if odd.any(func(c: Dictionary) -> bool: return not clear([c]).is_empty()):
+				continue
+			odd = odd.filter(func(c: Dictionary) -> bool: return c.people < 5).slice(0, 1)
 			for c: Dictionary in odd:
 				var mine: Dictionary = asked[c.kind]
 				for n in range(l - 2, l + 3):
