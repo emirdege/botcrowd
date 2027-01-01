@@ -918,7 +918,7 @@ func _write(found: Dictionary) -> void:
 		if f.has("since"):
 			t.append("- From %s on they own more than %d times what the next thing costs." % [f.since, int(PILE)] if f.kind == "piles" else "- This is so from %s on. Before that it may help." % f.since)
 		t.append("- **Shortest steps** (%s, seed %d): %s. Played again in a new process, it showed again." % [f.who.skill, f.who.seed, _tell(f.steps)])
-		t.append("- **What would change it:** %s from %s to %s. Tried, also with %d other players: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to), int(o.n) * SKILLS.size()] if f.has("change") else "- How much it should help is for you to decide." if f.kind == "useless" else "- No value that repairs it was found in %d tries. Look at the rule." % f.gave_up if f.has("gave_up") else "- No single value of the adapter repairs it. Look at the rule.")
+		t.append("- **What would change it:** %s from %s to %s. Tried, also with %d other players: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to), 2 * int(o.n) * SKILLS.size()] if f.has("change") else "- How much it should help is for you to decide." if f.kind == "useless" else "- No value that repairs it was found in %d tries. Look at the rule." % f.gave_up if f.has("gave_up") else "- No single value of the adapter repairs it. Look at the rule.")
 	t += ["", "## Where money comes from and goes to", "", "Mean for one player.", "", "| money | action | in | out |", "|---|---|---|---|"]
 	for c: String in found.flow:
 		for id: String in found.flow[c]:

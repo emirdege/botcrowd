@@ -26,7 +26,7 @@ It took three exams, each with three new games. After the first two we looked at
 
 - Every finding told in the third exam showed again in a new process, and no step could be left out.
 - Half of the runs took less than 10 seconds (8 at once on a PC with 12 threads), the longest 46.
-- **A value that repairs it** was suggested in only 11 of the 27 cases with money from nothing, piling or short money. We had asked for 21. The search gave up after 20 seconds. With up to 90 seconds it found one in 26 of the same 27, but these games were known by then.
+- **A value that repairs it** was suggested in only 11 of the 27 cases with money from nothing, piling or short money. We had asked for 21. A later version suggested one in 26 of the same 27, but when other players tried those values, only 13 held. So we changed the search: every try starts with a fresh adapter, and two other groups of players have to agree before a value is named. In a new blind test with three economies it had never seen, asked for at least 7 of 9 for each kind, it suggested a value in 27 of 27 cases. All 27 held with players who had no part in the search, and no new finding appeared. The test games are small, and a suggestion takes up to a few minutes.
 
 ## Which goals help?
 
