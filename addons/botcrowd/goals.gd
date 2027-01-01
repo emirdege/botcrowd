@@ -18,11 +18,15 @@ const SKILLS := {"novice": {"strength": 0.35, "slips": 0.2}, "impatient": {"stre
 const KINDS := {"loop": "money from nothing", "again": "a reward given again", "skipped": "something skipped", "piles": "money that piles up", "short": "money that is short", "wall": "a pay wall", "useless": "a product that helps nobody"}
 const MOST := 0.8          # so many of the players have to show it
 const PILE := 10.0         # times the price of the next thing to buy
+const WAITS := 6          # rounds for the money of a door, and so many times the usual step is
+const WAITS_TIMES := 4.0  # a chore and no longer a little saving up
 const PILE_MARKS := 5      # milestones in a row
 const BURST := 14          # tries of an exploiter between two stretches of normal play
 var o := {"adapter": "res://botcrowd_goals.gd", "n": "8", "seed": "1", "actions": "600", "goals": ",".join(GOALS), "out": "res://botcrowd_out/goals", "repairs": "yes", "replay": "", "minutes": "4"}
 var a: Object
 var changes := {}
+var _until := INF              # minutes= are over
+var _unchecked := {}           # products that nobody had the time to try
 var _searching := false      # while repair() tries values
 var begun := false
 
@@ -72,6 +76,7 @@ func _process(_delta: float) -> bool:      # on the first frame, when the game's
 		quit(_replay())
 		return true
 	var t0 := Time.get_ticks_msec()
+	_until = t0 + float(o.minutes) * 60000.0
 	# Three lives show how slow this adapter is. Below 4 players of each kind nothing can be said about prices.
 	var wanted := int(o.n)
 	for skill: String in SKILLS:
@@ -82,10 +87,13 @@ func _process(_delta: float) -> bool:      # on the first frame, when the game's
 	if int(o.n) < wanted:
 		print("BOTCROWD one player takes %.1f seconds here, so %d instead of %d of each kind play. goals_draft.gd check= says what is slow" % [life, int(o.n), wanted])
 	var found := look(int(o.n), true)
+	found.unchecked = _unchecked.keys()
 	found.slow = [int(o.n), wanted] if int(o.n) < wanted else []
 	for f: Dictionary in found.findings:
 		shorten(f)
-		if o.repairs == "yes":
+		if o.repairs == "yes" and Time.get_ticks_msec() > _until:
+			f.no_time = true
+		elif o.repairs == "yes":
 			repair(f, found.findings)
 	found.seconds = (Time.get_ticks_msec() - t0) / 1000.0
 	var dir := ProjectSettings.globalize_path(o.out)
@@ -193,6 +201,7 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 			f.step = life.trace.size()
 			life.shown.append(f)
 		if x.kind in ["play", "wait"]:
+			life.waits = life.get("waits", 0) + int(_closed(list, purse))
 			life.effort += 1
 			life.since += 1
 			small = 0
@@ -200,7 +209,8 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 		for m in a.reached():
 			done += int(m in order)
 		while life.marks.size() < done:
-			life.marks.append({"effort": life.effort, "since": life.since, "purse": now.duplicate(), "next": _next_price(a.actions(), _purse()), "at": life.trace.size()})
+			life.marks.append({"effort": life.effort, "since": life.since, "purse": now.duplicate(), "next": _next_price(a.actions(), _purse()), "at": life.trace.size(), "waits": life.get("waits", 0)})
+			life.waits = 0
 			life.since = 0
 			life.free = {}
 		if done >= order.size():
@@ -245,6 +255,12 @@ func _key() -> Dictionary:
 	return key if key else _door(list)
 
 ## What nobody gets on without, if it is on offer and not bought yet.
+## Is money the only thing between this player and the next level?
+func _closed(list: Array, purse: Dictionary) -> bool:
+	if list.any(func(x: Dictionary) -> bool: return x.kind == "play" and x.get("new", false) and x.get("open", true)):
+		return false
+	return list.any(func(x: Dictionary) -> bool: return x.kind == "buy" and x.get("needed", false) and x.get("pay", "") != "money" and float(x.get("price", 0.0)) > purse.get(x.get("pay", ""), 0.0))
+
 static func _door(list: Array) -> Dictionary:
 	for x: Dictionary in list:
 		if x.kind == "buy" and x.get("needed", false):
@@ -593,6 +609,21 @@ func _money(lives: Array, n: int) -> Array:
 		# Who would have it some day without paying is short of money. Who never would stands in front of a wall.
 		var slow: int = stuck[m].filter(func(l: Dictionary) -> bool: return l.door and l.door.get("pay", "") != "money" and l.free.get(l.door.pay, 0.0) * 100.0 * a.patience() > float(l.door.get("price", 0.0)) * maxi(1, l.since)).size()
 		out.append({"kind": "wall" if paid and slow < 0.5 * stuck[m].size() else "short", "where": m, "lives": stuck[m], "by": {"player": stuck[m].size()}, "of": there.size()})
+	# They get on in the end, but play old levels again and again until the money is enough.
+	var steps := []
+	for l: Dictionary in people:
+		for mark: Dictionary in l.marks:
+			steps.append(mark.since)
+	steps.sort()
+	for k in order.size():
+		for skill: String in [""] + SKILLS.keys():      # everybody, or only the weak ones, who earn less in each round
+			var there := people.filter(func(l: Dictionary) -> bool: return l.marks.size() > k and skill in ["", l.skill])
+			var tired := there.filter(func(l: Dictionary) -> bool: return l.marks[k].waits >= WAITS and l.marks[k].waits >= WAITS_TIMES * steps[steps.size() / 2])
+			if there.size() < maxi(3, n) or tired.size() < MOST * there.size() or out.any(func(f: Dictionary) -> bool: return f.where == str(order[k])):
+				continue
+			var rounds := tired.map(func(l: Dictionary) -> int: return l.marks[k].waits)
+			rounds.sort()
+			out.append({"kind": "short", "where": str(order[k]), "lives": tired, "by": {"player": tired.size()}, "of": there.size(), "waits": rounds[rounds.size() / 2], "usual": steps[steps.size() / 2], "only": skill})
 	# Money that nobody can use: far more than the next thing costs, or nothing left to buy, for several milestones.
 	start(1)
 	var kinds := {}      # also money that only comes later
@@ -622,6 +653,9 @@ func _money(lives: Array, n: int) -> Array:
 	for id: String in products:
 		if not _products[id].get("helps", true) or _products[id].get("needed", false):
 			continue
+		if Time.get_ticks_msec() > _until:
+			_unchecked[id] = true
+			continue
 		for from: int in [0, order.size() * 2 / 3]:      # from the start, and only late in the game
 			var pairs := 0
 			var same := 0
@@ -629,6 +663,9 @@ func _money(lives: Array, n: int) -> Array:
 			for alone: bool in [true, false]:      # with everything else, and as the only thing in the shop: else nobody needs it who is rich or stuck
 				for i in maxi(n, 4):
 					for skill: String in SKILLS:
+						if Time.get_ticks_msec() > _until:
+							_unchecked[id] = true
+							break
 						if pairs >= 6 and same < 0.6 * pairs:
 							break      # it changes a lot
 						var b := live("player", skill, i, {"product": id, "buys": true, "alone": alone, "from": from})
@@ -651,6 +688,20 @@ static func _path(l: Dictionary) -> Array:
 
 ## Does this finding show after these steps? For money that is short or a wall: the next players are as stuck there as the first ones.
 func shows(f: Dictionary, life: Dictionary, steps: Array) -> bool:
+	if f.has("waits"):
+		start(life.seed)
+		var rounds := 0
+		var passed := 0
+		for t: Array in steps:
+			var closed: bool = t[1] in ["play", "wait"] and _closed(a.actions(), _purse())
+			_do({"id": t[0]}, life.skill, t[2])
+			rounds += int(closed)
+			if a.reached().size() > passed:
+				if str(a.reached()[-1]) == f.where:
+					return rounds >= WAITS
+				passed = a.reached().size()
+				rounds = 0
+		return false
 	if f.kind in ["loop", "again", "skipped"]:
 		start(life.seed)
 		var eye := Eye.new(a)
@@ -772,7 +823,12 @@ func shorten(f: Dictionary) -> void:
 	f.lives.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return first.call(x) < first.call(y))
 	for l: Dictionary in f.lives.slice(0, 3):
 		var steps: Array = l.get("circles", {}).get(f.where, l.trace)
-		if f.kind in ["short", "wall"]:
+		if f.has("waits"):      # the way of one player as it was: with steps left out it would only be a worse player
+			for mark: Dictionary in l.marks:
+				if mark.waits >= WAITS and mark.at <= steps.size() and shows(f, l, l.trace.slice(0, mark.at)):
+					steps = l.trace.slice(0, mark.at)
+					break
+		elif f.kind in ["short", "wall"]:
 			steps = steps.slice(0, l.marks[-1].at if l.marks else 0)
 		if not shows(f, l, steps):
 			if f.kind == "useless":
@@ -781,7 +837,8 @@ func shorten(f: Dictionary) -> void:
 				continue
 		if f.kind in ["loop", "again", "skipped"]:      # what comes after it is not needed
 			steps = steps.slice(0, _shown_after)
-		steps = _least(steps, func(some: Array) -> bool: return shows(f, l, some))
+		if not f.has("waits"):
+			steps = _least(steps, func(some: Array) -> bool: return shows(f, l, some))
 		if who.is_empty() or steps.size() < best.size():
 			best = steps
 			who = l
@@ -870,7 +927,7 @@ func _agree(f: Dictionary, k: Dictionary, times: float, known: Dictionary) -> bo
 		changes = {k.id: k.value * times}
 		var others := look(int(o.n), f.kind in ["loop", "again", "skipped"])
 		changes = {}
-		if others.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind or not known.has(x.kind + "/" + x.where)):
+		if _unchecked or others.findings.any(func(x: Dictionary) -> bool: return x.kind == f.kind or not known.has(x.kind + "/" + x.where)):
 			good = false
 			break
 	o.seed = usual
@@ -894,7 +951,7 @@ func _replay() -> int:
 		var ok: bool = f.shown and shows(f, f.who, steps)
 		# Without any one of the steps it must not show.
 		f.again = ok
-		f.least = ok and range(steps.size()).all(func(k: int) -> bool: return not shows(f, f.who, steps.slice(0, k) + steps.slice(k + 1)))
+		f.least = not f.has("waits") and ok and range(steps.size()).all(func(k: int) -> bool: return not shows(f, f.who, steps.slice(0, k) + steps.slice(k + 1)))
 		bad += int(not ok)
 		print("BOTCROWD played again in a new process: %s, %s: %s" % [KINDS[f.kind], f.where, "it shows again" if ok else "IT DOES NOT SHOW"])
 	if o.get("final", "") != "yes":
@@ -915,10 +972,12 @@ func _write(found: Dictionary) -> void:
 			t.append("- What was left out: %s." % ", ".join(f.what.keys().slice(0, 6)))
 		if f.kind == "useless" and found.findings.any(func(x: Dictionary) -> bool: return x.kind in ["piles", "short", "wall"]):
 			t.append("- It may only look so because of the money finding in this report. Repair that one first and test again.")
+		if f.has("waits"):
+			t.append("- They get on in the end, but half of them play %d rounds or more only for this money. A usual step takes %d.%s" % [f.waits, f.usual, " Only %s players wait like this, and only they are counted here." % f.only if f.only else ""])
 		if f.has("since"):
 			t.append("- From %s on they own more than %d times what the next thing costs." % [f.since, int(PILE)] if f.kind == "piles" else "- This is so from %s on. Before that it may help." % f.since)
-		t.append("- **Shortest steps** (%s, seed %d): %s. Played again in a new process, it showed again." % [f.who.skill, f.who.seed, _tell(f.steps)])
-		t.append("- **What would change it:** %s from %s to %s. Tried, also with %d other players: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to), 2 * int(o.n) * SKILLS.size()] if f.has("change") else "- How much it should help is for you to decide." if f.kind == "useless" else "- No value that repairs it was found in %d tries. Look at the rule." % f.gave_up if f.has("gave_up") else "- No single value of the adapter repairs it. Look at the rule.")
+		t.append("- **%s** (%s, seed %d): %s. Played again in a new process, it showed again." % ["The way of one of them" if f.has("waits") else "Shortest steps", f.who.skill, f.who.seed, _tell(f.steps)])
+		t.append("- **What would change it:** %s from %s to %s. Tried, also with %d other players: the finding is gone and nothing new appears." % [f.change.what, _n(f.change.from), _n(f.change.to), 2 * int(o.n) * SKILLS.size()] if f.has("change") else "- Nobody looked for a value that repairs it: the time was over. More time: minutes=" + str(2 * int(o.minutes)) if f.has("no_time") else "- How much it should help is for you to decide." if f.kind == "useless" else "- No value that repairs it was found in %d tries. Look at the rule." % f.gave_up if f.has("gave_up") else "- No single value of the adapter repairs it. Look at the rule.")
 	t += ["", "## Where money comes from and goes to", "", "Mean for one player.", "", "| money | action | in | out |", "|---|---|---|---|"]
 	for c: String in found.flow:
 		for id: String in found.flow[c]:
@@ -926,6 +985,8 @@ func _write(found: Dictionary) -> void:
 	t += ["", "## Not tested", ""]
 	if found.get("slow", []):
 		t.append("- The adapter is slow, so only %d instead of %d players of each kind played. Rare things may be missing." % found.slow)
+	if found.get("unchecked", []):
+		t.append("- No time was left to see whether these products help: %s. More time: minutes=%d" % [", ".join(found.unchecked), 2 * int(o.minutes)])
 	if found.far < found.order.size():
 		t.append("- No player came past %s, so nothing is known about what follows." % found.order[found.far])
 	for x in found.left_out:
