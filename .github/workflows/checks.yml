@@ -103,6 +103,10 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/guess/check.gd'
 
+      - name: A broken save that costs all progress is named, and only then
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/save/check.gd'
+
       - name: Players with goals find money from nothing and other mistakes in an economy
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/goals/check.gd'
