@@ -192,6 +192,8 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 		var did := _do(x, skill, luck)
 		if did and (using or x.kind == "buy"):
 			mood.get_or_add("use", []).append_array(_opened(list, ["choose", "sell"] if way.has("product") and using else ["choose"]))
+		if did and x.kind == "claim":
+			life.get_or_add("got", {})[x.id] = true
 		if x.id == way.get("product", ""):
 			if not did:
 				_back(x, purse, life, small)
@@ -207,6 +209,10 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 			if d:
 				var flow: Array = life.flow.get_or_add(c, {}).get_or_add(x.id, [0.0, 0.0])
 				flow[0 if d > 0.0 else 1] += absf(d)
+				if d > 0.0:
+					var each: Array = life.get_or_add("pays", {}).get_or_add("%s %s %s" % ["late" if life.marks.size() * 2 >= order.size() else "early", c, x.id], [0.0, 0])
+					each[0] += d
+					each[1] += 1
 		_learn(mood, x, purse, now)
 		for c: String in now:
 			if x.get("pay", "") != "money" and now[c] > purse.get(c, 0.0):
@@ -581,6 +587,16 @@ func look(n: int, goals: bool) -> Dictionary:
 	var did := {}
 	for life: Dictionary in lives:
 		did.get_or_add(life.goal, []).append("%x" % hash(life.trace))
+	# What one sale or reward brings, and who got which reward at all, for again.gd.
+	var pays := {}
+	var claims := {}
+	for life: Dictionary in lives:
+		for k: String in life.get("pays", {}):
+			var each: Array = pays.get_or_add(k, [0.0, 0])
+			each[0] += life.pays[k][0]
+			each[1] += life.pays[k][1]
+		for id: String in life.get("got", {}):
+			claims[id] = claims.get(id, 0) + 1
 	# How the players without a goal get on, for again.gd: who gets through each level, after how many rounds, with how much money.
 	var usual: Array = lives.filter(func(l: Dictionary) -> bool: return l.goal == "player")
 	var pace := []
@@ -595,7 +611,15 @@ func look(n: int, goals: bool) -> Dictionary:
 		for c: String in there[0].marks[k].purse:
 			purse[c] = half.call(there.map(func(l: Dictionary) -> float: return float(l.marks[k].purse.get(c, 0.0))))
 		pace.append({"level": str(a.order()[k]), "share": float(there.size()) / usual.size(), "effort": half.call(there.map(func(l: Dictionary) -> float: return float(l.marks[k].effort))), "purse": purse})
-	return {"findings": out, "pace": pace, "did": did, "flow": flow, "lives": lives.size(), "played": str(lives.map(func(l: Dictionary) -> Array: return [l.trace, l.flow, l.marks])).sha1_text(), "tried": tried.keys(), "offered": _products.keys(), "far": lives.map(func(l: Dictionary) -> int: return l.marks.size()).max(), "order": a.order(), "left_out": a.left_out()}
+	return {"findings": out, "pace": pace, "did": did, "flow": flow, "lives": lives.size(), "played": str(lives.map(func(l: Dictionary) -> Array: return [l.trace, l.flow, l.marks])).sha1_text(), "tried": tried.keys(), "offered": _products.keys(), "far": lives.map(func(l: Dictionary) -> int: return l.marks.size()).max(), "order": a.order().map(func(x: Variant) -> String: return str(x)),      # a number would come back from the file as 35.0
+		"claims": claims, "pays": pays, "left_out": a.left_out()}
+
+## Most players without a goal never got to the end. Why, the money does not say.
+func _stopped(r: Dictionary) -> String:
+	var k: int = r.pace.size()
+	while k > 0 and r.pace[k - 1].share < 0.5:
+		k -= 1
+	return "most players without a goal stopped at %s, level %d of %d. Look there before you believe the rest." % [r.order[k], k + 1, r.order.size()] if k < r.order.size() and r.pace.size() > 0 else ""
 
 ## The smallest circle inside a loop: which actions are really needed? {kind, where}
 func _loop_of(life: Dictionary, s: Dictionary) -> Dictionary:
@@ -1065,7 +1089,7 @@ func _replay() -> int:
 func _write(found: Dictionary) -> void:
 	var t: Array[String] = ["# The money of this game", "", "%d players, each alone with its own seed: %s, each as novice, impatient and expert, and people without a special goal. %.0f seconds." % [found.lives, o.goals.replace(",", ", "), found.seconds], "", "Everything here was counted. What it means for the game is not."]
 	if found.findings.is_empty():
-		t += ["", "Nothing found. That holds only for what was tested, see the end."]
+		t += ["", ("Nothing found. " if _stopped(found) == "" else "No finding about money, but: " + _stopped(found) + " ") + "That holds only for what was tested, see the end."]
 	for f: Dictionary in found.findings:
 		t += ["", "## %s: %s" % [KINDS[f.kind], f.where], "", "- **Found by** %d of %d players: %s" % [f.bots, f.of, ", ".join(f.by.keys().map(func(g: String) -> String: return "%d %s" % [f.by[g], "without a goal" if g == "player" else g]))]]
 		if f.kind == "lost":
@@ -1091,6 +1115,8 @@ func _write(found: Dictionary) -> void:
 		t.append("- No time was left to see whether these products help: %s. More time: minutes=%d" % [", ".join(found.unchecked), 2 * int(o.minutes)])
 	if found.far < found.order.size():
 		t.append("- No player came past %s, so nothing is known about what follows." % found.order[found.far])
+	elif _stopped(found) != "":
+		t.append("- " + _stopped(found))
 	for x in found.left_out:
 		t.append("- %s" % x)
 	t += ["- Whether real people enjoy it, pay or stay.", "- How hard the levels are to play: that is `run.gd`.", "- The story, pictures and sound."]

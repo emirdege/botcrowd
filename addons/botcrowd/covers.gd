@@ -150,7 +150,8 @@ static func met(tests: Array, now: String, good: String) -> Dictionary:
 				for id: String in x.get("offered", []):
 					_words(id, out.offered)
 				for id: Variant in x.order.slice(0, int(x.far)):
-					_words(str(id), out.used)
+					if not str(id).is_valid_int() or not str(id) in y.order.map(func(z: Variant) -> String: return str(z)):
+						_words(str(id), out.used)
 				for which in 2:
 					for id: String in [y, x][which].get("tried", []):
 						var n := id.get_slice(":", id.get_slice_count(":") - 1)

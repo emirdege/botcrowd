@@ -16,6 +16,9 @@ const CHANGES := {
 	"twice": [HARBOUR, "fault = fault_\n", "fault = \"again\"\n", 1, "WORSE    goals.gd: a reward can be had again: gift"],
 	"door": [HARBOUR, "r.randf_range(90.0, 130.0)", "r.randf_range(90.0, 130.0) * 60.0", 1, "WORSE    goals.gd: money is short"],
 	"wall": [GAME, "[1100, 330, 160]", "[960, 330, 60]", 1, "WORSE    run.gd: Level 4"],
+	"stops": [HARBOUR, "if passed >= TRIPS or", "if passed >= 12 or", 1, "of the players got through"],
+	"reward gone": [HARBOUR, "passed < (n + 1) * 5:", "passed < (n + 1) * 5 + 9 * int(n == 2):", 1, "nobody gets this any more: chest:2"],
+	"pays more": [HARBOUR, "coins += v.chest", "coins += v.chest * 2.0", 0, "chest:"],
 	"own": ["own_test.gd", "quit(0)", "quit(3)", 1, "WORSE    res://own_test.gd ended with 3"],
 	"new product": [HARBOUR, "\"hat\": return 45.0", "\"hat\": return 45.0\n\t\t\"lamp\": return 60.0", 3, "NOT TESTED  new: lamp"],
 	"new rule": [HARBOUR, "func sleep() -> void:", "func bottle_post() -> void:\n\tcoins += 5.0\n\nfunc sleep() -> void:", 3, "NOT TESTED  new: bottle_post()"],
@@ -40,6 +43,9 @@ func _initialize() -> void:
 		_copy(ProjectSettings.globalize_path("res://" + folder), base.path_join(folder))
 	for file: String in ["project.godot", "example/game.gd", "example/game.tscn", "example/flight.gd", "example/botcrowd_adapter.gd"]:
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://" + file), base.path_join(file))
+	# Milestones that are numbers come back from a file as 35.0. That once switched the whole comparison off.
+	var adapter := base.path_join("example/goals/adapter.gd")
+	_write(adapter, FileAccess.get_file_as_string(adapter).replace("-> String: return \"trip %d\" % (n + 1)", "-> int: return n + 1"))
 	_write(base.path_join("own_test.gd"), "extends SceneTree\nfunc _initialize() -> void:\n\tquit(0)\n")
 	var wrong := 0
 	var first := _again(base, ["tests=" + TESTS])

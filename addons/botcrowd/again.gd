@@ -278,9 +278,7 @@ func _money(test: String, now: Dictionary, was: Dictionary, out: String) -> void
 	# A finding about many players has to show with others too, or it was this one group.
 	var other := {}
 	if drop != "" or fresh.any(func(f: Dictionary) -> bool: return f.kind in ["piles", "short", "wall", "useless"]):
-		_play(test, out.path_join("others"), ["seed=7001"])
-		var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(out.path_join("others/goals.json")))
-		other = read if read is Dictionary else {}
+		other = _others(test, out)
 	for f: Dictionary in fresh:
 		var text := "goals.gd: %s: %s (%d of %d players)" % [MEANS.get(f.kind, f.kind), f.where, f.bots, f.of]
 		if f.kind in ["piles", "short", "wall", "useless"] and not other.get("findings", []).map(key).has(key.call(f)):
@@ -292,6 +290,24 @@ func _money(test: String, now: Dictionary, was: Dictionary, out: String) -> void
 			worse.append("goals.gd: " + drop)
 		else:
 			changed.append("goals.gd: %s. Other players did not meet it" % drop)
+	# A reward that many had and nobody gets any more, neither these players nor others.
+	var all_gone: Array = was.get("claims", {}).keys().filter(func(id: String) -> bool: return was.claims[id] >= FEWER * was.lives and not now.get("claims", {}).has(id))
+	if all_gone and now.has("claims"):
+		if other.is_empty():
+			other = _others(test, out)
+		all_gone = all_gone.filter(func(id: String) -> bool: return not other.get("claims", {}).has(id))
+		if all_gone:
+			worse.append("goals.gd: nobody gets this any more: %s (before: %d of %d players)" % [", ".join(all_gone.slice(0, 6)) + (" and %d more" % (all_gone.size() - 6) if all_gone.size() > 6 else ""), was.claims[all_gone[0]], was.lives])
+	var each := [1.0, ""]
+	for k: String in was.get("pays", {}):
+		if not now.get("pays", {}).has(k) or mini(was.pays[k][1], now.pays[k][1]) < 10:
+			continue
+		var x: float = now.pays[k][0] / now.pays[k][1]
+		var y: float = was.pays[k][0] / was.pays[k][1]
+		if maxf(x / y, y / x) > each[0]:
+			each = [maxf(x / y, y / x), "%s brings %s %s each time in the %s half of the game, before %s" % [k.get_slice(" ", 2), String.num(x, 0), k.get_slice(" ", 1), "second" if k.begins_with("late") else "first", String.num(y, 0)]]
+	if each[0] >= TIMES:
+		changed.append("goals.gd: " + each[1])
 	var far := [1.0, ""]
 	var rich := {}
 	var a := _by_level(now)
@@ -318,6 +334,11 @@ func _money(test: String, now: Dictionary, was: Dictionary, out: String) -> void
 	for f: Dictionary in was.findings:
 		if not key.call(f) in now.findings.map(key):
 			changed.append("goals.gd: gone: %s: %s" % [MEANS.get(f.kind, f.kind), f.where])
+
+func _others(test: String, out: String) -> Dictionary:
+	_play(test, out.path_join("others"), ["seed=7001"])
+	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(out.path_join("others/goals.json")))
+	return read if read is Dictionary else {}
 
 func _steps(f: Dictionary) -> String:
 	return ". The way: " + " > ".join(f.steps.slice(-6)) if f.get("steps", []) else ""
