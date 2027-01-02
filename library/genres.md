@@ -10,7 +10,7 @@ One block for each kind of game: the question that decides the most, what the fi
 - **Back:** another people to try, a map of the week for everybody, a friend's turn. Building that takes hours is a different game with a server behind it.
 - **Earns with:** [more of the good thing](earning/without-annoying/more-of-it.md). Full-screen ads break a train of thought; if there are any, only after a finished match.
 - **Trap:** ten systems before one good decision. First make one battle interesting.
-- **Read:** [turn limit](strategy/short-matches/turn-limit.md), [small board](strategy/short-matches/small-board.md), [resistance](tower-defense/forcing-change/resistance.md)
+- **Read:** [turn limit](strategy/short-matches/turn-limit.md), [small board](strategy/short-matches/small-board.md), [at the same time](strategy/short-matches/same-time.md), [resistance](tower-defense/forcing-change/resistance.md)
 - **Bots:** one strategy each (rush, build, explore, random). If one wins above 60%, or random wins often, the rules need work. How often does the first player win?
 
 ## Tower defense
@@ -91,7 +91,7 @@ One block for each kind of game: the question that decides the most, what the fi
 - **Back:** a run that is different each time, something that stays afterwards.
 - **Earns with:** one unlock, looks. A chosen ad to stand up once.
 - **Trap:** twenty weapons before the first hit feels right.
-- **Read:** [combat feel](action/combat-feel/signal-and-answer.md), [between runs](action/progress-between-runs/run-choices.md)
+- **Read:** [aiming with thumbs](shooter/aiming-with-thumbs/stand-to-shoot.md), [combat feel](action/combat-feel/signal-and-answer.md), [between runs](action/progress-between-runs/run-choices.md)
 - **Bots:** seconds to win and to lose for each enemy, weapons that nobody needs.
 
 ## Role-playing
@@ -136,7 +136,7 @@ One block for each kind of game: the question that decides the most, what the fi
 - **Back:** other people. A rematch in one touch.
 - **Earns with:** one purchase for more games.
 - **Trap:** playing over the internet as the first milestone.
-- **Read:** [catch-up items](racing/close-races/catch-up.md)
+- **Read:** [a sport under one thumb](sport/one-thumb/only-the-attack.md), [catch-up items](racing/close-races/catch-up.md)
 - **Bots:** is the best player almost always the winner? For a party that is too often.
 
 ## Something else, or two at once
