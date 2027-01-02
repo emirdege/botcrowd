@@ -6,6 +6,7 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 
 **New**
 
+- `/botcrowd:brief`: the start page begins with steps for the mouse, every model comes with its `.blend`, and the plan has a table of everything the person named.
 - `/botcrowd:test` connects a new game with a simple adapter first and improves it after the first result. In one trial it had worked out perfect solutions for six minutes before any bot played.
 - **`survive.gd` warns when a broken save costs all progress.** Before, it only looked whether the game still starts. If the random player got nowhere, it says that it could not see this, and `save=FILE` tries a save of yours.
 - **A suggested value has to hold with other players.** When the economy test says which value to change, two other groups of simulated players have tried it. In [a blind test](example/goals/README.md) with three economies it had never seen, 27 of 27 suggestions held. Before, only 13 of 27 mistakes got a value that held.
