@@ -40,7 +40,7 @@ Whether a story is good, whether the game is fun, and how it sounds is nothing t
 
 **End every report with what was not tested**: the rows of this table that you left out, levels that no bot reached, and everything that only a person can judge.
 
-The engine is in `addons/botcrowd/`, two folders above this file. A complete example is in `example/`.
+The engine is in `addons/botcrowd/`, two folders above this file. A complete example is in `example/`. To connect a game, read only `adapter.gd`, `realtime_adapter.gd` or `goals_adapter.gd` there and the top comment of the tool you start. **Do not read the code of the tools** (`goals.gd`, `run.gd`, `runner.gd`, `realtime.gd`, `alone.gd`): it is long, stays in the conversation until the end, and answers nothing that these files do not.
 
 ## 0. Does it survive?
 
@@ -199,6 +199,8 @@ godot --headless --path GAME --script res://addons/botcrowd/goals.gd -- adapter=
 - If the check says that an action is slow, repair that first. The players do hundreds of actions each. `chance()` in `goals_adapter.gd` plays a slow round a dozen times and remembers how often it was won.
 - `once` and `limit` are what the game promises the player, from its texts and its design. If you copy them from the code, a reward that the code gives twice looks fine.
 - `act()` calls the game's own function for it, never your own version of the rule. A level is played by a simple chance only if the real round cannot be run, and then say so in `left_out()`.
+- **One action for each way.** If a reward can be taken from the list and from the shelf, those are two actions with the same text in `once`. An action that tries one way and then the other hides the broken one. In one large game the players missed a double payment because of that.
+- Give every game that saves a `"leave"` action: save with the game's own function, make a new game object, load into it. Everybody then closes the game now and then, and whatever is less afterwards is a finding. That replaces a save test of your own.
 - Something that is exchanged for money is `"kind": "sell"`, also a second kind of money.
 - Put everything except money into `state()`: a purchase that is missing there looks like money from nothing.
 
@@ -217,6 +219,30 @@ Give the person the path of `botcrowd_out/report.html` and at most three places 
 - **What a change did.** After a repair, run the same options again with `before=res://botcrowd_out out=res://botcrowd_out/after`. The report then shows both faces for every player and level. Say also who is worse off now. A repair that only makes everything easier is not always a good one.
 
 The moods follow rules that we made up, written in the report. Do not present them as feelings of real people. "Why they lost" needs `imagine()` in the adapter; without it that part is missing.
+
+## 7. Leave one command behind
+
+Connecting the game was the expensive part. Use it again: after every change one local command, without you, says what the change broke. Do this whenever the person goes on working on the game, and always when they ask for it. It plays on their computer and costs no tokens.
+
+1. Name the tests that should be played each time. The economy and the levels both, if the game has both: a change in a price can make a level too hard.
+2. A test of your own only where a rule that matters stands in `left_out()`: `res://botcrowd_own.gd`, `extends SceneTree`, at most 80 lines. It uses the game's real rules, prints what is wrong and ends with `quit(1)`, or `quit(0)` when all is well. Not for saving (the `"leave"` action), not for reaching every level, rewards, prices and balance (`goals.gd` and `run.gd` play those), and not for every button. In two large games such a test of 600 to 900 lines was the most expensive part of the connection. It runs beside the player's save: give it a file of its own.
+3. Play the good state once, **as soon as the adapters pass their check** (`goals_draft.gd check=`, and `run.gd` with `n=1 to=3`). Do not play the whole `goals.gd` and `run.gd` before it: this is that run, and their reports are in `botcrowd_out/again/good/0`, `1` and so on. Leave `n=` out. The command measures how slow this game is, chooses the number of players itself and writes it down. Never look for that number by playing again and again. Problems that are already there are kept as known:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/again.gd -- "tests=goals.gd adapter=res://botcrowd_goals.gd; run.gd adapter=res://botcrowd_adapter.gd; survive.gd; res://botcrowd_own.gd"
+```
+
+   When a test fails here, repair that one and play it **alone** until it is right. Then this command once more.
+4. One try before you hand it over, with a price and a value of a level changed a lot. Write them into `botcrowd_try.json` as `[{"file": "data/shop.json", "old": "...", "new": "..."}, ...]`, each old text exactly as it stands there once. The command makes the copy, plays and cleans up by itself:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/again.gd -- try=botcrowd_try.json
+```
+
+   **One try is enough.** Do not build copies with mistakes yourself, and do not play the finished command again to be sure: that took sixteen of forty-one minutes in a large game. If the try misses one of the two, say so to the person instead of adding tests until it shows.
+5. Give the person the short command with the full paths, `... --script res://addons/botcrowd/again.gd`, and these three sentences in their language: **WORSE** is a problem that was not there before. **CHANGED** is different, and only they know whether they wanted it. If they did, `-- accept=yes` makes it the new good state.
+
+When a change gives a function another name, the adapter has to follow, and the command then says **NOT PLAYED**. That is the moment to call you again.
 
 Always say that these are simulated players whose settings are guesses. Compare levels with each other. Never say "40% of your players will quit here", and never turn the spending numbers into expected income or a share of players who will pay. Do not suggest making the game harder to sell more. The bots cannot judge fun, art, sound, or whether a new player understands what to do.
 

@@ -4,7 +4,7 @@ extends SceneTree
 ##   full=yes   3 strengths x 3 seeds for each mistake, each with its healthy twin      first=1   the first seed      jobs=4   at once
 
 const Alone := preload("res://addons/botcrowd/alone.gd")
-const WHERE := {"loop": "buy:fish + sell:fish", "again": "gift", "skipped": "ticket", "piles": "coins", "short": "trip", "wall": "trip", "useless": "buy:compass"}
+const WHERE := {"loop": "buy:fish + sell:fish", "again": "gift", "skipped": "ticket", "piles": "coins", "short": "trip", "wall": "trip", "useless": "buy:compass", "lost": ["coins", "state[2]", "state[1]"]}
 const MENDED := ["loop", "piles", "short"]      # one value of the adapter repairs these. The others are broken rules
 var o := {"full": "", "first": "1", "jobs": str(maxi(1, OS.get_processor_count() / 4))}
 var tried := 0
@@ -55,7 +55,7 @@ func _initialize() -> void:
 			alarms += said.size()
 			_is("healthy game %d: nothing is found: %s" % [c.game, said.map(func(f: Dictionary) -> String: return f.kind + " " + f.where)], said.is_empty())
 			continue
-		var right := said.filter(func(f: Dictionary) -> bool: return f.kind == c.kind and f.where.begins_with(WHERE[c.kind]))
+		var right := said.filter(func(f: Dictionary) -> bool: return f.kind == c.kind and f.where.begins_with(WHERE[c.kind][c.hard - 1] if WHERE[c.kind] is Array else WHERE[c.kind]))
 		# Who swims in money needs nothing that earns more. The report says that this may only be a consequence.
 		var more := said.filter(func(f: Dictionary) -> bool: return not (c.kind == "piles" and f.kind == "useless"))
 		var ok: bool = right.size() == 1 and more.size() == 1
@@ -69,7 +69,7 @@ func _initialize() -> void:
 		if c.kind in MENDED:
 			_is("%s, game %d: a value that repairs it" % [c.kind, c.game], f.has("change"))
 		if c.kind in ["loop", "again"]:
-			_is("%s, game %d: who looks for it finds it, and more often than who just plays" % [c.kind, c.game], f.by.get("exploiter", 0) > f.by.get("player", 0))
+			_is("%s, game %d: who looks for it finds it, and more often than who just plays" % [c.kind, c.game], f.by.get("exploiter", 0) > f.by.get("player", 0) or c.kind == "again" and f.by.get("exploiter", 0) > 0)      # everybody closes the game now and then, and a gift forgotten by that shows to all
 	var with: Array = _of(out.path_join("loop_2_%d" % (int(o.first) + (3 if o.full == "yes" else 0))))
 	_is("exploiters do the same alone and among others", not with.is_empty() and with == _of(out.path_join("loop_2_%d_alone" % (int(o.first) + (3 if o.full == "yes" else 0)))))
 	print("BOTCROWD found %s, false alarms in %d healthy games: %d. %d checks, %d wrong" % [found, healthy, alarms, tried, bad])
