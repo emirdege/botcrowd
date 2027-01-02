@@ -24,7 +24,7 @@ When would it be ahead? This is **calculated from the table, not measured**. Nob
 | First game (connected in 41 minutes, $4.04) | 7 | 12 |
 | Second game (29 minutes, $3.71) | 5 | 22 |
 
-It assumes that every further update costs as much as these five did on average. **It leaves out the cost of bringing the connection up to date** when a change alters the game's rules or renames what the connection uses. None of the ten updates needed that, so we have no number for it. With it, both sides of the table move to later updates.
+It assumes that every further update costs as much as these five did on average. **It leaves out the cost of bringing the connection up to date** when a change alters the game's rules or renames what the connection uses. The command could be played after all ten updates without touching the connection, so we have no number for it, and we did not check whether everything new in them was covered. With that cost, both columns move to later updates.
 
 What else we saw:
 
