@@ -182,7 +182,7 @@ func _try(what: String, base: String, good: String) -> int:
 		if line.begins_with("BOTCROWD "):
 			print(line.trim_prefix("BOTCROWD ").left(400))
 	_gone(to)
-	print("BOTCROWD the try: %s. The game itself was not changed" % ["the command did not notice it", "the command noticed it", "a test could not be played with it, which also shows"][clampi(code, 0, 2)])
+	print("BOTCROWD the try: %s. The game itself was not changed" % ["the command did not notice it", "the command noticed it", "a test could not be played with it, which also shows", "the command did not notice it, it only saw that something new is not tested"][clampi(code, 0, 3)])
 	return 0 if code in [1, 2] else 1
 
 func _gone(copy: String) -> void:

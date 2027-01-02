@@ -595,7 +595,7 @@ func look(n: int, goals: bool) -> Dictionary:
 		for c: String in there[0].marks[k].purse:
 			purse[c] = half.call(there.map(func(l: Dictionary) -> float: return float(l.marks[k].purse.get(c, 0.0))))
 		pace.append({"level": str(a.order()[k]), "share": float(there.size()) / usual.size(), "effort": half.call(there.map(func(l: Dictionary) -> float: return float(l.marks[k].effort))), "purse": purse})
-	return {"findings": out, "pace": pace, "did": did, "flow": flow, "lives": lives.size(), "tried": tried.keys(), "offered": _products.keys(), "far": lives.map(func(l: Dictionary) -> int: return l.marks.size()).max(), "order": a.order(), "left_out": a.left_out()}
+	return {"findings": out, "pace": pace, "did": did, "flow": flow, "lives": lives.size(), "played": str(lives.map(func(l: Dictionary) -> Array: return [l.trace, l.flow, l.marks])).sha1_text(), "tried": tried.keys(), "offered": _products.keys(), "far": lives.map(func(l: Dictionary) -> int: return l.marks.size()).max(), "order": a.order(), "left_out": a.left_out()}
 
 ## The smallest circle inside a loop: which actions are really needed? {kind, where}
 func _loop_of(life: Dictionary, s: Dictionary) -> Dictionary:
