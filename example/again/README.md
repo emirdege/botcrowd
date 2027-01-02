@@ -32,4 +32,21 @@ What else we saw:
 - One of the five was not caught by the bots, but by a test of 900 lines that Claude had written while it connected the game.
 - It is a small trial: two games, one attempt for each side, and mistakes that were planted.
 
+## A third game: the goal was missed
+
+Afterwards we shortened the connecting and fixed a goal before measuring: at most 20 minutes and $2, and again 5 of 5 right. One new game of 5476 lines, one attempt, botcrowd only:
+
+| | Goal | Measured |
+|---|---|---|
+| Connecting | 20 minutes | **54 minutes** |
+| Price of connecting | $2 | **$3.65** |
+| Right answers about five updates | 5 | **3** |
+
+There was no false alarm, but **both broken updates were missed**. The command said "nothing got worse" to all five:
+
+- A sale paid more and more the longer one played. Money already piled up in the sound game, and the command takes the same problem with bigger numbers for the same problem.
+- Two rewards could not be reached any more. No test compares which rewards the players still get.
+
+Over all three games that is 5 of 7 broken updates caught.
+
 `check.gd` in this folder is something else: it makes sure that the command sees ten known changes of our small games and keeps quiet when nothing broke.
