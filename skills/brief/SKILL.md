@@ -35,7 +35,7 @@ If the game moves, prove these numbers with grey boxes before you order art: a s
 
 ## 3. List everything, then cut
 
-**First write down every activity and thing the person named**, and give each a place in the rules. An idea about a cinema where you sell tickets, seat people and repair film needs all three as something the player does. You may make one smaller; you may not turn it into a decoration without asking. Look at this list again at the end.
+**First write down every activity and thing the person named**, and give each a place in the rules. An idea about a cinema where you sell tickets, seat people and repair film needs all three as something the player does. You may make one smaller; you may not turn it into a decoration without asking. Put the list into `PLAN.md` as a table: what they named, what the player's hand does for it, in which milestone, or the reason why it is left out. Look at it again at the end.
 
 Write `briefs/PLAN.md`:
 
@@ -48,7 +48,7 @@ Show the count and the cut in a few lines. If the list is too large for these pe
 
 ## 4. Write the briefs
 
-**Look at who will use this.** For one person with little experience: at most ten documents, all in their language, and one start page that says what to do tonight. If two people work together, each gets a list for every week, and nobody waits for the other: stand-ins carry the final file names, so that a finished drawing simply replaces one. Add up the hours of each week. No commands for them to type, but they can go on without Claude as well: a hand-over that only says "write to me" is missing something. For checks offer to measure each file that arrives, and do it yourself. Leave the `json` blocks at the end of the files. Put `"language"` into `numbers.json`.
+**Look at who will use this.** For one person with little experience: at most ten documents, all in their language, and one start page that says what to do tonight, named so that it is found first (`START-HERE.md`, in their language). Its first step is done with the mouse: which file to open in Godot (Import, then `project.godot`), which scene to double click, which button plays it (F6), and what they should see then. It names the one thing to make tonight, and where its prompt is. If two people work together, each gets a list for every week, and nobody waits for the other: stand-ins carry the final file names, so that a finished drawing simply replaces one. Add up the hours of each week. No commands for them to type, but they can go on without Claude as well: a hand-over that only says "write to me" is missing something. For checks offer to measure each file that arrives, and do it yourself. Leave the `json` blocks at the end of the files. Put `"language"` into `numbers.json`.
 
 First the slice, the rest after it was approved. For each kind read its guide in `library/briefs/` right before writing: `character.md`, `animation.md`, `prop.md`, `map.md`, `screen.md`, `effect_sound.md`. `showcase/lamplighter/briefs/` shows the level of detail.
 
@@ -62,9 +62,11 @@ Run `briefs.gd` again. Repair every PROBLEM by deciding which side is wrong, not
 
 **Then draw it.** In a blind comparison a plan in words lost 0 to 3 against one with pictures and stand-in models. If Blender is there (`blender --background --python`), or else with shapes in Godot, make within a few minutes:
 
-- the main character, the most important object and the first map as **stand-ins**: right size, right colours, right origin, a simple bone set, exported as GLB, so that the grey-box version of the game can start tonight;
+- the main character, the most important object and the first map as **stand-ins**: right size, right colours, right origin, a simple bone set, exported as GLB, so that the grey-box version of the game can start tonight. Save the `.blend` of each one too, in a folder with an empty `.gdignore`, and say on the start page that it is there;
 - one picture of each, and of the first map from the camera of the game, with the player in it;
 - the play screen as a picture on top of that view, not as empty rectangles.
+
+Render at most two pictures at the same time: each can take a gigabyte of memory, and eleven at once brought a computer with 32 GB to its limit.
 
 Look at every picture yourself and compare it with its brief. A stand-in that breaks the brief (a mouth that reads as a moustache) teaches the wrong thing, because the picture is pasted together with the prompt. Numbers and texts in the picture are those of the plan. Name each one as `picture` in its brief, and say in the prompt that it is there to show proportions and colours, not the final quality.
 
