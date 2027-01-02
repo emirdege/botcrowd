@@ -18,10 +18,12 @@ extends SceneTree
 ## The tests stand in res://botcrowd_tests.txt, one in each line. A test of your own may stand there too: any script of the game that
 ## extends SceneTree, for example res://tests/save.gd. It has failed when it ends with another code than 0.
 ## WORSE is a problem that was not there before. CHANGED is different, and only you know whether you wanted that.
-## Ends with 0 when nothing got worse, 1 when something did, 2 when a test could not be played.
+## NOT TESTED is new in the game (a level, a product, a rule), and the adapters do not reach it. It stays on the list until they do.
+## Ends with 0 when nothing got worse, 1 when something did, 2 when a test could not be played, 3 when only something new is not tested.
 
 const Alone := preload("alone.gd")
 const Report := preload("report.gd")
+const Covers := preload("covers.gd")
 const LIST := "res://botcrowd_tests.txt"
 const FEWER := 0.25       # so much smaller a share of the players gets to a level
 const TIMES := 1.6        # so many times the work for a stretch of levels, or money in the hand
@@ -89,6 +91,23 @@ func _go() -> int:
 	var done := FileAccess.open(now.path_join("tests.txt"), FileAccess.WRITE)
 	done.store_string("\n".join(tests))
 	done.close()
+	# Is everything new in the game played at all?
+	var things := Covers.things()
+	var open := []
+	if not first:
+		var known: Variant = JSON.parse_string(FileAccess.get_file_as_string(good.path_join("things.json"))) if FileAccess.file_exists(good.path_join("things.json")) else null
+		if known is Dictionary:
+			var adapters := []
+			for t: String in tests:
+				for w in t.split(" "):
+					if w.begins_with("adapter="):
+						adapters.append(w.trim_prefix("adapter="))
+			open = Covers.missing(things, known, Covers.met(tests, now, good), adapters)
+		else:
+			open = [{"what": "anything new", "why": "the good state is from an older botcrowd. Begin again with tests= from a good state", "table": "", "names": []}]
+	var list := FileAccess.open(now.path_join("things.json"), FileAccess.WRITE)
+	list.store_string(JSON.stringify(Covers.without(things, open)))
+	list.close()
 	for t in missing:
 		print("BOTCROWD NOT PLAYED  ", t)
 	if first:
@@ -102,10 +121,12 @@ func _go() -> int:
 		print("BOTCROWD WORSE    ", t)
 	for t in changed:
 		print("BOTCROWD CHANGED  ", t)
-	print("BOTCROWD %s. %d tests in %d seconds.%s" % ["%d things got worse" % worse.size() if worse else "nothing got worse that these tests can see", tests.size(), (Time.get_ticks_msec() - t0) / 1000,
+	for x: Dictionary in open:
+		print("BOTCROWD NOT TESTED  new: %s: %s" % [x.what, x.why])
+	print("BOTCROWD %s. %d tests in %d seconds.%s" % [("%d things got worse" % worse.size() if worse else "the old parts are as they were" if open else "nothing got worse that these tests can see") + (", and %d new things were NOT tested: the adapter has to learn them" % open.size() if open else ""), tests.size(), (Time.get_ticks_msec() - t0) / 1000,
 		" If you wanted this: accept=yes" if worse or changed else ""])
-	Alone.played("again.gd", "%d tests after a change, %d worse, %d changed, %d not played" % [tests.size(), worse.size(), changed.size(), missing.size()])
-	return 2 if missing else 1 if worse else 0
+	Alone.played("again.gd", "%d tests after a change, %d worse, %d changed, %d not played, %d new things not tested" % [tests.size(), worse.size(), changed.size(), missing.size(), open.size()])
+	return 2 if missing else 1 if worse else 3 if open else 0
 
 func _list(tests: Array) -> void:
 	var f := FileAccess.open(LIST, FileAccess.WRITE)
