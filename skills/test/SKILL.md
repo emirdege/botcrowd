@@ -31,6 +31,7 @@ Otherwise look at the game for a minute, then ask **one** question, in their lan
 |---|---|---|
 | The levels | sections 1 to 5, for levels that stand out also `try.gd` | sudden jumps, far too easy, nobody finishes it |
 | The money and loopholes | `goals.gd`, section 5b. For idle games also `idle.gd` | money from nothing, a reward given again, something skipped, money that piles up or is short, pay walls, a product that helps nobody |
+| The fights | `dodge.gd`: its first lines say which small adapter it needs. Use the game's real enemy and the player's real speed | attacks that somebody slow cannot run away from, and how much earlier the enemy has to stop following |
 | The choices | `choice.gd`, section 5 | options that change nothing, or that are never worth it |
 | Is it sturdy | `survive.gd`, `speed.gd`, section 0 | crashes, broken saves, interruptions, slow moments |
 | The screen | `screens.gd`, `touch.gd`, see `/botcrowd:ui` | buttons cut off, wrong touches |

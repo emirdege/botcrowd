@@ -115,6 +115,10 @@ jobs:
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/again/check.gd'
 
+      - name: Attacks that nobody slow gets away from are named
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/dodge/check.gd'
+
       - name: A draft for the economy comes out of the code, and broken adapters are found
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/goals/draft_check.gd'
