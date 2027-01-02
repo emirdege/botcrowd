@@ -46,7 +46,7 @@ Write `journey.json` as `library/journey/README.md` shows, beginning from `ads.j
 godot --headless --path GAME --script BOTCROWD/addons/botcrowd/journey.gd
 ```
 
-Repair each PROBLEM. Read the week of the four players like a designer: what does somebody who plays every day still find on day six? Then change the plan, not the check. Give no income forecast. If they want a sum, their own guesses go into `assume`.
+Repair each PROBLEM. Read the week of the four players like a designer: what does somebody who plays every day still find on day six? And on day twenty: the line with thirty days names the days without anything new. Fill them under `later` with things you will really make, not with the same reward again. Then change the plan, not the check. Give no income forecast. If they want a sum, their own guesses go into `assume`.
 
 ## 4. The round
 

@@ -19,6 +19,7 @@
 		{"at": 240, "what": "The home screen, for the first time"}
 	],
 	"opens": {"home": 3, "lids": 4, "hint for an ad": 6, "daily table": 9, "second shelf": 25},
+	"later": [{"what": "guest with a cup of their own", "day": 5, "every": 3, "many": 9}],
 	"back": [{"what": "daily table", "hours": 20, "from_round": 9, "misses": "nothing"}],
 	"ads": [
 		{"kind": "full", "where": "after_win", "from_round": 8, "every": 180, "seconds": 15},

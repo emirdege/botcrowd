@@ -1,6 +1,6 @@
 extends SceneTree
 ## The way of a player through the game: first minute, screens, what brings them back, ads and shop.
-## Finds what breaks a rule of the stores or loses people, and plays a week with it, before any of it is built.
+## Finds what breaks a rule of the stores or loses people, and plays a week and a month with it, before any of it is built.
 ## godot --headless --path GAME --script BOTCROWD/addons/botcrowd/journey.gd
 ##   file=res://journey.json   library/journey/README.md explains it
 ##   out=                      folder for journey.html (default: botcrowd_out in the project)
@@ -12,7 +12,7 @@ const Alone := preload("alone.gd")
 const Page := preload("journey_page.gd")
 const EARN := ["ads", "shop", "both", "once", "none"]
 const FIELDS := {
-	"": ["game", "genre", "language", "words", "audience", "earn", "currency", "round", "screens", "first_minutes", "opens", "back", "ads", "shop", "ask", "assume"],
+	"": ["game", "genre", "language", "words", "audience", "earn", "currency", "round", "screens", "first_minutes", "opens", "back", "ads", "shop", "ask", "assume", "later"],
 	"round": ["count", "seconds", "win", "results"],
 	"screens": ["name", "start", "for", "main", "leads_to", "picture"],
 	"first_minutes": ["at", "what", "play"],
@@ -20,7 +20,10 @@ const FIELDS := {
 	"ads": ["kind", "where", "from_round", "every", "seconds", "gives", "a_day"],
 	"shop": ["id", "price", "kind", "odds", "restore", "helps", "about", "gives"],
 	"ask": ["what", "round", "after"],
+	"later": ["what", "day", "every", "many"],
 }
+const MONTH := 30
+const QUIET := 3             # so many days without anything new, and people who come every day have seen it all
 ## How often somebody comes and how many minutes they stay. These are guesses of ours.
 const PLAYERS := {
 	"looks in once": {"visits": 1, "minutes": 6, "days": 1, "watches": 0.2},
@@ -58,6 +61,7 @@ func _initialize() -> void:
 	for who: String in PLAYERS:
 		week[who] = _play(PLAYERS[who])
 	_judge(week)
+	var month := _month()
 	var money := _money(week)
 	var bad := 0
 	for level: String in ["problem", "note"]:
@@ -69,6 +73,7 @@ func _initialize() -> void:
 	for who: String in week:
 		var w: Dictionary = week[who]
 		print("%-20s %7d %7d %9d %10d %8.1f %s" % [who, w.visits, w.rounds, w.minutes, w.full, w.chosen, ", ".join(PackedStringArray(w.opened))])
+	print("\n%d days of somebody who plays every day. New on day: %s" % [MONTH, ", ".join(PackedStringArray(month.keys().map(func(d: int) -> String: return "%d (%s)" % [d, ", ".join(PackedStringArray(month[d]))])))])
 	for line: String in money:
 		print(line)
 	var out := Alone.folder(o.out)
@@ -238,7 +243,7 @@ func _back() -> void:
 # ---- a week ----
 
 func _play(p: Dictionary) -> Dictionary:
-	var w := {"visits": 0, "rounds": 0, "minutes": 0.0, "full": 0, "chosen": 0.0, "opened": [], "ready": 0, "first": -1, "ad_share": 0.0, "log": []}
+	var w := {"visits": 0, "rounds": 0, "minutes": 0.0, "full": 0, "chosen": 0.0, "opened": [], "ready": 0, "first": -1, "ad_share": 0.0, "log": [], "on": {}}
 	var length := maxf(_round("seconds"), 1.0) + _round("results", 8.0)
 	var opens := Files.of(j, "opens")
 	var back := _all("back")
@@ -268,6 +273,7 @@ func _play(p: Dictionary) -> Dictionary:
 				for what: String in opens:
 					if w.rounds >= Files.num(opens, what) and not what in w.opened:
 						w.opened.append(what)
+						w.on[what] = day + 1
 						w.log.append([w.rounds, what])
 				var won := rng.randf() < _round("win", 0.7)
 				for a: Dictionary in _all("ads"):
@@ -281,6 +287,39 @@ func _play(p: Dictionary) -> Dictionary:
 						used[a.get("gives", "")] = used.get(a.get("gives", ""), 0.0) + p.watches * 0.3
 						w.chosen += p.watches * 0.3
 	return w
+
+## {day: [what is new]}. New is what this player has never met: something that opens, or something of "later".
+## The same daily reward again is not new, and the next level alone is not either.
+func _month() -> Dictionary:
+	var p: Dictionary = PLAYERS["a bit every day"].duplicate()
+	p.days = MONTH
+	var fresh := {}
+	var w := _play(p)
+	for what: String in w.on:
+		fresh.get_or_add(int(w.on[what]), []).append(what)
+	for x: Dictionary in _all("later"):
+		var day := int(Files.num(x, "day"))
+		var every := int(Files.num(x, "every"))
+		var many := int(Files.num(x, "many", 1))      # how many different ones there are. After that it repeats
+		if day < 1 or many > 1 and every < 1:
+			_say("problem", "later: \"%s\" needs the day it comes first, and with many= also every=, the days between two of them" % x.get("what", ""))
+			continue
+		for i in many:
+			if day + i * every <= MONTH:
+				fresh.get_or_add(day + i * every, []).append("%s%s" % [x.get("what", ""), " %d" % (i + 1) if many > 1 else ""])
+	var out := {}
+	var last := 0
+	var quiet := []
+	for day in range(1, MONTH + 2):
+		if fresh.has(day) or day > MONTH:
+			if day - last - 1 >= QUIET:
+				quiet.append("%d to %d" % [last + 1, day - 1])
+			last = day
+			if fresh.has(day):
+				out[day] = fresh[day]
+	if not quiet.is_empty():
+		_say("note", "nothing new for somebody who plays every day on day %s. Spread what opens, or plan more under \"later\": guests, places, rules, a changed season" % ", ".join(PackedStringArray(quiet)))
+	return out
 
 func _ad(w: Dictionary, a: Dictionary, clock: float) -> float:
 	w.full += 1
