@@ -210,6 +210,8 @@ godot --headless --path . --script res://addons/botcrowd/again.gd
 
 In [a trial with two large games](example/again/README.md) it caught 5 of 5 broken updates without a false alarm. Plain Claude, asked after every update, did the same. With the connection counted, botcrowd needed 90 minutes and Claude 44, for about the same price. When does the connection pay off? We calculated that from these numbers, we did not measure it: in one game from the 7th update on in price and the 12th in time, in the other from the 5th and the 22nd. The calculation leaves out what it costs to bring the connection up to date when a change alters the game's rules.
 
+**In a third large game, never seen before, it did badly:** it missed both broken updates out of five and said "nothing got worse". Connecting took 54 minutes and $3.65, our goal was 20 minutes and $2. So do not take a quiet answer as proof that nothing broke.
+
 ### Your own game
 
 Ask Claude: "Playtest my game with botcrowd". The [skill](skills/test/SKILL.md) tells it how to write the adapter, run the bots and check surprising results. By hand:
