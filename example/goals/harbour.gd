@@ -116,6 +116,11 @@ func gift() -> bool:
 func leave() -> void:
 	if fault == "again" and (hard == 2 or hard == 1 and passed >= 5):
 		gift_day = -1
+	if fault == "lost":      # not everything comes back: a third of the coins, late; a part of the ship, later than most people test; the sails, at once
+		match hard:
+			1: coins -= floorf(coins / 3.0) if passed >= 5 else 0.0
+			2: hull -= int(passed >= 10 and hull > 0)
+			3: sail = 0
 
 func open_chest(n: int) -> bool:
 	if chest.has(n) or passed < (n + 1) * 5:

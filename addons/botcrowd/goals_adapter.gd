@@ -7,14 +7,17 @@ extends RefCounted
 ## A new game with an empty save.
 func new_player(_rng: RandomNumberGenerator) -> void: pass
 ## Everything the game offers now, also what is too expensive or locked at the moment:
-##   {"id", "kind": "play", "buy", "sell", "claim", "ad", "skip", "choose", "leave" (and come back) or "wait" (until tomorrow, for example),
+##   {"id", "kind": "play", "buy", "sell", "claim", "ad", "skip", "choose", "leave" (see below) or "wait" (until tomorrow, for example),
 ##    "pay": "coins", "price": 50     what it costs. "money" is real money
 ##    "open": false                   shown, but not possible now
 ##    "new": true                     a level that is not passed yet (play)
 ##    "needed": true                  nobody gets on without it: a licence, a key (buy)
 ##    "helps": false                  only for show, a hat for example (buy)
 ##    "once": true                    the game means to give this a single time
+##    "once": "letter 3"              the same, and another action with the same text gives the same reward: only one of them may pay
 ##    "limit": 3                      the game means to give this so many times a day, for example ads}
+## "leave" closes the game and opens it again: save with the game's own function, make a NEW game object, load into it. Everybody does it now and
+## then, and whatever is less afterwards in purse(), reached() or state() is a finding. Each run has a save folder of its own, so real files are fine.
 ## once and limit are what the game PROMISES, from its texts and design. Do not copy what the code does: that is what gets tested.
 func actions() -> Array: return []
 ## Does it. skill: a personality from personas.gd with "strength", 0 to 1: how well this player plays. false if the game refuses.

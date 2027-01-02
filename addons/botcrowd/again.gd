@@ -247,7 +247,7 @@ func _problems(said: String) -> Array:
 func _shape(text: String) -> String:
 	return RegEx.create_from_string("[0-9.]+").sub(text, "#", true)
 
-const MEANS := {"loop": "money comes from nothing", "again": "a reward can be had again", "skipped": "a level can be skipped", "piles": "money piles up", "short": "money is short", "wall": "only those who pay get on", "useless": "a product helps nobody"}
+const MEANS := {"loop": "money comes from nothing", "again": "a reward can be had again", "skipped": "a level can be skipped", "piles": "money piles up", "short": "money is short", "wall": "only those who pay get on", "useless": "a product helps nobody", "lost": "lost when the game is closed and opened again"}
 
 func _money(test: String, now: Dictionary, was: Dictionary, out: String) -> void:
 	var key := func(f: Dictionary) -> String: return "%s/%s" % [f.kind, f.where]
