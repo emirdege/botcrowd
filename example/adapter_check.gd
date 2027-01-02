@@ -48,9 +48,17 @@ func _initialize() -> void:
 		job.log = out.path_join(str(job.name).get_file().get_basename().replace(" ", "_") + "_" + str(job.name).md5_text().left(4) + ".txt")
 		if FileAccess.file_exists(job.log):
 			DirAccess.remove_absolute(job.log)
-		running.append(OS.create_process(OS.get_executable_path(), ["--headless", "--log-file", job.log, "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/check_adapter.gd", "--", "import=no", "adapter=" + job.path]))
+		running.append(_start(job))
 	while running.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
 		OS.delay_msec(20)
+	# A process that stopped without a word says nothing about the adapter. It gets one more start, and that is told.
+	for job: Dictionary in jobs:
+		var text := FileAccess.get_file_as_string(job.log)
+		if not "PROBLEM" in text and not "BOTCROWD the adapter is connected" in text:
+			print("note    %s: the process ended without an answer, started once more. Its last words: %s" % [job.name, text.strip_edges().right(200)])
+			var again := _start(job)
+			while OS.is_process_running(again):
+				OS.delay_msec(20)
 	var found := 0
 	var false_ := 0
 	for job: Dictionary in jobs:
@@ -63,11 +71,14 @@ func _initialize() -> void:
 		else:
 			var hit: bool = not fine and said.any(func(l: String) -> bool: return l.contains(job.where + ":"))
 			found += int(hit)
-			print("broken  %s: %s" % [job.name, "found. " + said[0] if hit else "MISSED. It should name %s, and said: %s" % [job.where, " / ".join(said)]])
+			print("broken  %s: %s" % [job.name, "found. " + said[0] if hit else "MISSED. It should name %s, and %s" % [job.where, "called it good" if fine else "said: " + " / ".join(said)]])
 	var idle := _thirty_days()
 	var stands := _bots_play()
 	print("BOTCROWD %d of %d broken adapters found, %d of %d good ones wrongly blamed, idle game %s, bots %s" % [found, BROKEN.size(), false_, GOOD.size(), "as expected" if idle else "WRONG", "play the templates" if stands else "DO NOT play the templates"])
 	quit(0 if found == BROKEN.size() and false_ == 0 and idle and stands else 1)
+
+func _start(job: Dictionary) -> int:
+	return OS.create_process(OS.get_executable_path(), ["--headless", "--log-file", job.log, "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/check_adapter.gd", "--", "import=no", "adapter=" + job.path])
 
 ## The tea garden has a wall made on purpose: the Glass house is so dear that nothing new comes after the first week.
 func _thirty_days() -> bool:

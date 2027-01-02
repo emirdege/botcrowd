@@ -297,7 +297,7 @@ Two warnings first. The random player presses every button it finds, so links, a
 godot --headless --path . --script res://addons/botcrowd/survive.gd
 ```
 
-A random player plays for two minutes. Then the game is started 20 times, interrupted by phone calls, launched again, and given save files that are empty or cut in half. You get the errors, the lines and what was never freed. A game that freezes is stopped and reported.
+A random player plays for two minutes. Then the game is started 20 times, interrupted by phone calls, launched again, and given save files that are empty or cut in half. If a broken save costs all progress without a word, it warns you. You get the errors, the lines and what was never freed. A game that freezes is stopped and reported.
 
 **What makes it slow?** `speed.gd` plays to the busiest moment and switches each script off for an instant. On a test game that was slow on purpose:
 
