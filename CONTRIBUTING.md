@@ -24,6 +24,7 @@ godot --headless --path . --script res://example/plugin_check.gd  # the panel in
 python release/check.py  # the package for the Asset Store works in an empty project (set GODOT to your Godot)
 godot --headless --path . --script res://example/words_check.gd  # the pages for people open in Turkish too, with no sentence forgotten
 godot --headless --path . --script res://example/guess/check.gd  # a jump in difficulty is found whatever distance from danger the adapter keeps
+godot --headless --path . --script res://example/save/check.gd   # a broken save that costs all progress is named, and only then
 godot --headless --path . --script res://example/goals/check.gd  # players with goals find money from nothing and other mistakes in an economy
 godot --headless --path . --script res://example/goals/draft_check.gd  # a draft of the adapter comes out of a game's code, and broken adapters are found
 godot --headless --path . --script res://example/exam/exam.gd  # short exam: games with one mistake each, and healthy ones
