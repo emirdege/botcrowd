@@ -119,7 +119,13 @@ func _change(what: String) -> Array:
 
 func _again(project: String, args: Array) -> Array:
 	var said := []
-	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", project, "--script", "res://addons/botcrowd/again.gd", "--"] + args, said, true)
+	var code := -1
+	for i in 2:
+		said.clear()
+		code = OS.execute(OS.get_executable_path(), ["--headless", "--path", project, "--script", "res://addons/botcrowd/again.gd", "--"] + args, said, true)
+		if code == 0 or "".join(said).strip_edges() != "":
+			break
+		print("       Godot fell over without a word (%d), once more" % code)      # again.gd always says something, so it never began
 	return [code, "".join(said).replace("\r", "")]
 
 func _write(path: String, text: String) -> void:
