@@ -44,9 +44,20 @@ Afterwards we shortened the connecting and fixed a goal before measuring: at mos
 
 There was no false alarm, but **both broken updates were missed**. The command said "nothing got worse" to all five:
 
-- A sale paid more and more the longer one played. Money already piled up in the sound game, and the command takes the same problem with bigger numbers for the same problem.
-- Two rewards could not be reached any more. No test compares which rewards the players still get.
+- After one update all players without a special goal stopped at level 35 of 60. The command had this in its own record and still kept quiet: a mistake in `again.gd` switched the comparison off in games whose levels are plain numbers. It is repaired, and `check.gd` now plays such a game. The result above stays as it was measured.
+- A sale paid more and more the longer one played. The players rarely sold that way, so their money hardly changed. **This one is still missed.** The command now also compares what one sale or reward brings, but these players see too little of it.
 
 Over all three games that is 5 of 7 broken updates caught.
+
+## New and not tested
+
+A change can bring something the connection does not know. Then the players never meet it, and a quiet answer says nothing about it. The command should name it. The rules were fixed first: three new small games with their connections and 24 changes, all written by Codex, played once.
+
+| | Goal | Measured |
+|---|---|---|
+| New level, product, rule or reward that no player meets: named | 10 of 12 | **11 of 12** |
+| Nothing new, or new and played: a needless warning | at most 1 of 12 | **1 of 12** |
+
+The one it missed is a practice fight without any reward that stands only in the script of the screen. The command still said "nothing got worse". The needless warning was about a new reward that the players did collect, under another name. These games have about 1000 lines each; large games were not part of this.
 
 `check.gd` in this folder is something else: it makes sure that the command sees ten known changes of our small games and keeps quiet when nothing broke.

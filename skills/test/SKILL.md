@@ -240,9 +240,11 @@ godot --headless --path GAME --script res://addons/botcrowd/again.gd -- try=botc
 ```
 
    **One try is enough.** Do not build copies with mistakes yourself, and do not play the finished command again to be sure: that took sixteen of forty-one minutes in a large game. If the try misses one of the two, say so to the person instead of adding tests until it shows.
-5. Give the person the short command with the full paths, `... --script res://addons/botcrowd/again.gd`, and these three sentences in their language: **WORSE** is a problem that was not there before. **CHANGED** is different, and only they know whether they wanted it. If they did, `-- accept=yes` makes it the new good state.
+5. Give the person the short command with the full paths, `... --script res://addons/botcrowd/again.gd`, and these four sentences in their language: **WORSE** is a problem that was not there before. **CHANGED** is different, and only they know whether they wanted it. If they did, `-- accept=yes` makes it the new good state. **NOT TESTED** is a level, a product, a rule or a reward that is new in the game and that no simulated player met: call you, so that the adapter learns it.
 
 When a change gives a function another name, the adapter has to follow, and the command then says **NOT PLAYED**. That is the moment to call you again.
+
+When you are called because of **NOT TESTED**: teach the adapter exactly the things on the list, by reading them from the game's data where that is possible, so that the next new one is played by itself. Play the command again. What is still on the list is not tested, and you say so by name. Never say that all is well while something stands there, and do not use `accept=yes` to make it quiet: it stays on the list anyway.
 
 Always say that these are simulated players whose settings are guesses. Compare levels with each other. Never say "40% of your players will quit here", and never turn the spending numbers into expected income or a share of players who will pay. Do not suggest making the game harder to sell more. The bots cannot judge fun, art, sound, or whether a new player understands what to do.
 

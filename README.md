@@ -212,6 +212,8 @@ In [a trial with two large games](example/again/README.md) it caught 5 of 5 brok
 
 **In a third large game, never seen before, it did badly:** it missed both broken updates out of five and said "nothing got worse". Connecting took 54 minutes and $3.65, our goal was 20 minutes and $2. So do not take a quiet answer as proof that nothing broke.
 
+When a change brings a new level, product, rule or reward that the simulated players never meet, the command names it as **NOT TESTED** instead of saying that nothing got worse. It [named 11 of 12 such things](example/again/README.md#new-and-not-tested) in three small games it had never seen, so it can miss one.
+
 ### Your own game
 
 Ask Claude: "Playtest my game with botcrowd". The [skill](skills/test/SKILL.md) tells it how to write the adapter, run the bots and check surprising results. By hand:

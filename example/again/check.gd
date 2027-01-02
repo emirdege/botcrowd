@@ -16,7 +16,17 @@ const CHANGES := {
 	"twice": [HARBOUR, "fault = fault_\n", "fault = \"again\"\n", 1, "WORSE    goals.gd: a reward can be had again: gift"],
 	"door": [HARBOUR, "r.randf_range(90.0, 130.0)", "r.randf_range(90.0, 130.0) * 60.0", 1, "WORSE    goals.gd: money is short"],
 	"wall": [GAME, "[1100, 330, 160]", "[960, 330, 60]", 1, "WORSE    run.gd: Level 4"],
+	"stops": [HARBOUR, "if passed >= TRIPS or", "if passed >= 12 or", 1, "of the players got through"],
+	"reward gone": [HARBOUR, "passed < (n + 1) * 5:", "passed < (n + 1) * 5 + 9 * int(n == 2):", 1, "nobody gets this any more: chest:2"],
+	"pays more": [HARBOUR, "coins += v.chest", "coins += v.chest * 2.0", 0, "chest:"],
 	"own": ["own_test.gd", "quit(0)", "quit(3)", 1, "WORSE    res://own_test.gd ended with 3"],
+	"new product": [HARBOUR, "\"hat\": return 45.0", "\"hat\": return 45.0\n\t\t\"lamp\": return 60.0", 3, "NOT TESTED  new: lamp"],
+	"new rule": [HARBOUR, "func sleep() -> void:", "func bottle_post() -> void:\n\tcoins += 5.0\n\nfunc sleep() -> void:", 3, "NOT TESTED  new: bottle_post()"],
+	"new places": [GAME, "const SHIELD_PRICE := 30", "const CAVES := [\n\t[\"Deep cave\", [[500, 300, 200]]],\n\t[\"Wet cave\", [[500, 300, 190]]],\n]\nconst SHIELD_PRICE := 30", 3, "NOT TESTED  new: "],
+	"new level, met": [GAME, "[1640, 270, 140]]],", "[1640, 270, 140]]],\n\t[\"Shore\", [[500, 270, 230], [850, 200, 220], [1200, 330, 220], [1550, 250, 210], [1900, 300, 210]]],", 0, "nothing got worse"],
+	"table moved": [HARBOUR, "\"hat\": return 45.0\n\t\t\"ticket\": return roundf(v.ticket)\n\treturn 0.0", "\"ticket\": return roundf(v.ticket)\n\treturn more(what)\n\nfunc more(what: String) -> float:\n\tmatch what:\n\t\t\"hat\": return 45.0\n\treturn 0.0", 0, "nothing got worse"],
+	"new number": [GAME, "const SHIELD_PRICE := 30", "const WAVE := {\"height\": 3, \"speed\": 2}\nconst SHIELD_PRICE := 30", 0, "nothing got worse"],
+	"new button": [GAME, "var holding := false", "var holding := false\n\nfunc wave_flag() -> void:\n\tholding = false\n", 0, "nothing got worse"],
 	"typo": [HARBOUR, "func fish_worth() -> float:", "func fish_worth( -> float:", 2, "NOT PLAYED  goals.gd"],
 }
 var place := ""
@@ -33,6 +43,9 @@ func _initialize() -> void:
 		_copy(ProjectSettings.globalize_path("res://" + folder), base.path_join(folder))
 	for file: String in ["project.godot", "example/game.gd", "example/game.tscn", "example/flight.gd", "example/botcrowd_adapter.gd"]:
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://" + file), base.path_join(file))
+	# Milestones that are numbers come back from a file as 35.0. That once switched the whole comparison off.
+	var adapter := base.path_join("example/goals/adapter.gd")
+	_write(adapter, FileAccess.get_file_as_string(adapter).replace("-> String: return \"trip %d\" % (n + 1)", "-> int: return n + 1"))
 	_write(base.path_join("own_test.gd"), "extends SceneTree\nfunc _initialize() -> void:\n\tquit(0)\n")
 	var wrong := 0
 	var first := _again(base, ["tests=" + TESTS])
@@ -82,7 +95,14 @@ func _initialize() -> void:
 	var fine: bool = accepted[0] == 0 and after[0] == 0
 	wrong += int(not fine)
 	print("%s accepted, then played again: ended with %d" % ["ok    " if fine else "WRONG ", after[0]])
-	print("BOTCROWD %d changes, %d wrong" % [CHANGES.size() + 3, wrong])
+	# What no adapter reaches stays on the list, also when the change was accepted.
+	var lamp := place.path_join("new product")
+	_again(lamp, ["accept=yes"])
+	var still := _again(lamp, [])
+	var stays: bool = still[0] == 3 and "new: lamp" in still[1] and not "nothing got worse" in still[1]
+	wrong += int(not stays)
+	print("%s new and accepted, still not tested: ended with %d" % ["ok    " if stays else "WRONG ", still[0]])
+	print("BOTCROWD %d changes, %d wrong" % [CHANGES.size() + 4, wrong])
 	quit(1 if wrong else 0)
 
 func _change(what: String) -> Array:
