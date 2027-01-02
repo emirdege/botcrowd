@@ -118,6 +118,9 @@ jobs:
       - name: Attacks that nobody slow gets away from are named
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
         run: '"$GODOT" --headless --path . --script res://example/dodge/check.gd'
+      - name: The story test finds what is broken, and nothing in a whole story
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: '"$GODOT" --headless --path . --script res://example/story/check.gd'
 
       - name: A draft for the economy comes out of the code, and broken adapters are found
         if: ${{ !cancelled() && steps.import.outcome == 'success' }}
