@@ -26,16 +26,18 @@ func _initialize() -> void:
 			seed_ += 1
 	# The exploiters alone: they must do the same as with everybody else.
 	cases.append({"kind": "loop", "hard": 2, "game": int(o.first) + (3 if o.full == "yes" else 0), "goals": "exploiter"})
+	for dish: String in ["never", "nothing", "good"]:      # a recipe that opens a dish: never cooked, worth nothing, or earning
+		cases.append({"kind": "", "hard": 3, "game": int(o.first), "dish": dish})
 	var running := []
 	for c: Dictionary in cases:
 		while running.size() >= int(o.jobs):
 			OS.delay_msec(50)
 			running = running.filter(func(pid: int) -> bool: return OS.is_process_running(pid))
-		c.out = out.path_join("%s_%d_%d%s" % [c.kind if c.kind else "healthy", c.hard, c.game, "_alone" if c.has("goals") else ""])
+		c.out = out.path_join("%s_%d_%d%s" % [c.kind if c.kind else "healthy", c.hard, c.game, "_alone" if c.has("goals") else "_" + c.dish if c.has("dish") else ""])
 		if DirAccess.dir_exists_absolute(c.out):
 			Alone.clear(c.out)
 		running.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://addons/botcrowd/goals.gd", "--",
-			"adapter=res://example/goals/adapter.gd", "fault=" + c.kind, "hard=%d" % c.hard, "game=%d" % c.game, "out=" + c.out] + (["goals=" + c.goals] if c.has("goals") else [])))
+			"adapter=res://example/goals/%s.gd" % ("recipe" if c.has("dish") else "adapter"), "dish=" + c.get("dish", ""), "fault=" + c.kind, "hard=%d" % c.hard, "game=%d" % c.game, "out=" + c.out] + (["goals=" + c.goals] if c.has("goals") else [])))
 	while running.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
 		OS.delay_msec(50)
 	var found := {}
@@ -50,6 +52,10 @@ func _initialize() -> void:
 		if c.has("goals"):
 			continue
 		var said: Array = all.findings
+		if c.has("dish"):
+			_is("a recipe whose dish is %s: %s" % [c.dish, said.map(func(f: Dictionary) -> String: return f.kind + " " + f.where)],
+				said.map(func(f: Dictionary) -> String: return f.kind + " " + f.where) == (["useless buy:recipe"] if c.dish == "nothing" else []) and all.get("unused", {}).has("buy:recipe") == (c.dish == "never"))
+			continue
 		if c.kind == "":
 			healthy += 1
 			alarms += said.size()

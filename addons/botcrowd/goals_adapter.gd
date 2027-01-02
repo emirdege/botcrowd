@@ -13,6 +13,7 @@ func new_player(_rng: RandomNumberGenerator) -> void: pass
 ##    "new": true                     a level that is not passed yet (play)
 ##    "needed": true                  nobody gets on without it: a licence, a key (buy)
 ##    "helps": false                  only for show, a hat for example (buy)
+##    "opens": ["cook:5"]             what can only be done with it, by id: a recipe opens its dish (buy)
 ##    "once": true                    the game means to give this a single time
 ##    "once": "letter 3"              the same, and another action with the same text gives the same reward: only one of them may pay
 ##    "limit": 3                      the game means to give this so many times a day, for example ads}
