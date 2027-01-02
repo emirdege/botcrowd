@@ -6,7 +6,9 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 
 **New**
 
-- **`again.gd`: one command after every change.** It plays the tests of your game again, without AI, and says what got worse, what is only different, and what could not be played. `accept=yes` keeps the new state as the good one.
+- **`again.gd`: one command after every change.** It plays the tests of your game again, without AI, and says what got worse, what is only different, and what could not be played. `accept=yes` keeps the new state as the good one. In [a trial with two large games](example/again/README.md) it caught what plain Claude caught, 5 of 5, and for five updates it was slower because of the connection.
+- **Connecting a large game should take less time.** `again.gd` chooses the number of players itself, and `try=` tries one mistake in a copy that it takes away again.
+- **Progress that is lost when the game is closed** is a finding of the economy test. Every player closes the game now and then and opens it again. Two ways to the same reward can share a name in `once`, so that a double payment is seen.
 - Money that is short for one door is also found when players get on in the end, but have to repeat old rounds for it, even if only weak players do.
 - `minutes=` of the economy test now also covers the slow test of every product. What was not tried stands under "Not tested".
 - **A suggested value has to hold with other players.** When the economy test says which value to change, two other groups of simulated players have tried it. In [a blind test](example/goals/README.md) with three economies it had never seen, 27 of 27 suggestions held. Before, only 13 of 27 mistakes got a value that held.

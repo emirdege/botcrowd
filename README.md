@@ -192,13 +192,23 @@ Every game sells different things, so the shop is part of your adapter: coins, l
 
 ### Money and loopholes
 
-`goals.gd` plays the economy of a game with people who want different things. Some look for loopholes, some want to get far without effort, the others just play. It finds money from nothing, a reward that is given again, something that is skipped, money that piles up or is short, a pay wall and a product that helps nobody. Each finding comes with the number of players who found it and the shortest steps that show it, played again in a new process. Where one value is enough, it says which one to change and how far.
+`goals.gd` plays the economy of a game with people who want different things. Some look for loopholes, some want to get far without effort, the others just play. It finds money from nothing, a reward that is given again, something that is skipped, money that piles up or is short, a pay wall, a product that helps nobody, and progress that is lost when the game is closed. Each finding comes with the number of players who found it and the shortest steps that show it, played again in a new process. Where one value is enough, it says which one to change and how far.
 
 ```sh
 godot --headless --path . --script res://addons/botcrowd/goals.gd -- adapter=res://botcrowd_goals.gd
 ```
 
 It needs a [small file](addons/botcrowd/goals_adapter.gd) that says what can be bought, sold and claimed. `goals_draft.gd` writes the first version of it out of your game's code and checks the finished one. [How often it is right, and what it missed](example/goals/README.md).
+
+### After every change
+
+Once a game is connected, one command without AI plays its tests again and says what the last change broke:
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/again.gd
+```
+
+In [a trial with two large games](example/again/README.md) it caught 5 of 5 broken updates without a false alarm. Plain Claude, asked after every update, did the same. With the connection counted, botcrowd needed 90 minutes and Claude 44, for about the same price. So it pays off for a game that you go on changing, not for a single test.
 
 ### Your own game
 
