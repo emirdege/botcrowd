@@ -200,6 +200,16 @@ godot --headless --path . --script res://addons/botcrowd/goals.gd -- adapter=res
 
 It needs a [small file](addons/botcrowd/goals_adapter.gd) that says what can be bought, sold and claimed. `goals_draft.gd` writes the first version of it out of your game's code and checks the finished one. [How often it is right, and what it missed](example/goals/README.md).
 
+### A story that branches
+
+`story.gd` walks every way through a story. It finds scenes that nobody can reach, places where the story cannot go on, and choices after which nothing is ever different. Choices that change only the next lines are listed and are no mistake. When the time is too short for every way, it says what is not known.
+
+```sh
+godot --headless --path . --script res://addons/botcrowd/story.gd -- adapter=res://botcrowd_story.gd
+```
+
+It needs a [small file](addons/botcrowd/story_adapter.gd) that says where the reader is and what can be chosen. In one blind test it found 27 of 27 mistakes in three small stories, with no false alarm in 27 whole ones. Larger stories and real games are not tried yet. Whether a story is good is for people to say.
+
 ### After every change
 
 Once a game is connected, one command without AI plays its tests again and says what the last change broke:

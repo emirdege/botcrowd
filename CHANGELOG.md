@@ -6,6 +6,7 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 
 **New**
 
+- **`story.gd`: every way through a story that branches.** It finds scenes that nobody can reach, places where the story cannot go on, and choices after which nothing is ever different, and plays each finding again in a new process. Blind test, once: 27 of 27 mistakes in the right place, no false alarm in 27 whole stories. Those were three small stories by one author, each with about 45 scenes and at most 810 different situations. It says nothing about whether a story is good.
 - `goals.gd`: a product that opens something, such as a recipe, is judged only by players who did what it opens. If hardly anybody could, the report says so under "Not tested" and no longer calls the product useless. The adapter names it with `"opens"`.
 - Seven design cards: aiming with thumbs, a sport under one thumb, and a strategy match in which both act at the same time.
 - **`dodge.gd`: can a player get away from this attack?** It plays the attack in your game and measures the last moment at which running still helps, and how long the enemy follows. Tried on one small example of ours, not on a finished game.

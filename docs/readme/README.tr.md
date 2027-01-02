@@ -51,6 +51,7 @@ godot --headless --path . --script res://addons/botcrowd/terms.gd -- lang=tr fin
 - Simüle oyuncular tahmindir. Bölümleri birbiriyle karşılaştırırlar, gerçek oyuncuların kaçının kalacağını söylemezler ve eğlenceyi ölçemezler. Elinde bölüm başına gerçek oyuncu sayıları varsa `calibrate.gd` ikisini karşılaştırır. `try.gd` ise göze batan bir bölümde başka değerler dener ve hangisinin işe yaradığını, oyununu değiştirmeden gösterir.
 - Kendi oyununu bağlamak için `addons/botcrowd/templates` içinde üç hazır şablon var: eşleştirme (match-3), platform ve idle. `check_adapter.gd` botlar oynamadan önce bağlantıdaki hatayı söyler, `idle.gd` ise bir idle oyunun 30 gününü oynar. İstersen Godot'un içinden de çalışır: proje ayarlarındaki eklentilerden "Botcrowd"u aç, altta düğmeli bir panel çıkar.
 - `goals.gd` oyunun ekonomisini farklı şeyler isteyen oyuncularla dener: yoktan para, tekrar alınan ödül, atlanan bölüm, biriken ya da yetmeyen para, ödeme duvarı ve işe yaramayan ürün arar.
+- `story.gd` dallanan bir hikâyenin bütün yollarını gezer: kimsenin ulaşamadığı sahne, çıkmaz ve hiçbir şeyi değiştirmeyen seçim arar.
 - Bilgisayar telefon değildir. Yayından önce gerçek bir telefonda dene.
 - Araçların çıktısı İngilizcedir, Claude seninle kendi dilinde konuşur.
 - Bu çeviriyi Claude yazdı. Yanlış bir cümle görürsen düzeltmen bize yardım olur.

@@ -33,15 +33,16 @@ Otherwise look at the game for a minute, then ask **one** question, in their lan
 | The money and loopholes | `goals.gd`, section 5b. For idle games also `idle.gd` | money from nothing, a reward given again, something skipped, money that piles up or is short, pay walls, a product that helps nobody |
 | The fights | `dodge.gd`: its first lines say which small adapter it needs. Use the game's real enemy and the player's real speed | attacks that somebody slow cannot run away from, and how much earlier the enemy has to stop following |
 | The choices | `choice.gd`, section 5 | options that change nothing, or that are never worth it |
+| The story | `story.gd`. Write `botcrowd_story.gd` after the comments in `story_adapter.gd`; every function calls the game's own rules | scenes that nobody can reach, places where the story cannot go on, choices after which nothing is ever different |
 | Is it sturdy | `survive.gd`, `speed.gd`, section 0 | crashes, broken saves, interruptions, slow moments |
 | The screen | `screens.gd`, `touch.gd`, see `/botcrowd:ui` | buttons cut off, wrong touches |
 | I don't know | `survive.gd` at once. Then choose the two with the most at stake in this game, say why in one sentence each, and go on without another question | |
 
-Whether a story is good, whether the game is fun, and how it sounds is nothing that bots can measure. If they ask for that, say so, and give your own opinion as an opinion.
+Whether a story is good (`story.gd` only walks its ways), whether the game is fun, and how it sounds is nothing that bots can measure. If they ask for that, say so, and give your own opinion as an opinion.
 
 **End every report with what was not tested**: the rows of this table that you left out, levels that no bot reached, and everything that only a person can judge.
 
-The engine is in `addons/botcrowd/`, two folders above this file. A complete example is in `example/`. To connect a game, read only `adapter.gd`, `realtime_adapter.gd` or `goals_adapter.gd` there and the top comment of the tool you start. **Do not read the code of the tools** (`goals.gd`, `run.gd`, `runner.gd`, `realtime.gd`, `alone.gd`): it is long, stays in the conversation until the end, and answers nothing that these files do not.
+The engine is in `addons/botcrowd/`, two folders above this file. A complete example is in `example/`. To connect a game, read only `adapter.gd`, `realtime_adapter.gd`, `goals_adapter.gd` or `story_adapter.gd` there and the top comment of the tool you start. **Do not read the code of the tools** (`goals.gd`, `run.gd`, `runner.gd`, `realtime.gd`, `alone.gd`): it is long, stays in the conversation until the end, and answers nothing that these files do not.
 
 ## 0. Does it survive?
 
