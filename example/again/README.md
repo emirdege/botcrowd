@@ -15,7 +15,16 @@ Two games of more than 5000 lines each, made for this by another AI (Codex). To 
 | Ten updates | 20 minutes, $0 | 44 minutes, $7.15 |
 | **Together** | **90 minutes, $7.75** | **44 minutes, $7.15** |
 
-**For five updates botcrowd was slower and a little dearer, and found no more.** At these numbers it becomes cheaper from the sixth update of a game and faster from the fifteenth.
+**For five updates botcrowd was slower and a little dearer, and found no more.**
+
+When would it be ahead? This is **calculated from the table, not measured**. Nobody has played more than five updates:
+
+| | Cheaper from update | Faster from update |
+|---|---|---|
+| First game (connected in 41 minutes, $4.04) | 7 | 12 |
+| Second game (29 minutes, $3.71) | 5 | 22 |
+
+It assumes that every further update costs as much as these five did on average. **It leaves out the cost of bringing the connection up to date** when a change alters the game's rules or renames what the connection uses. None of the ten updates needed that, so we have no number for it. With it, both sides of the table move to later updates.
 
 What else we saw:
 

@@ -208,7 +208,7 @@ Once a game is connected, one command without AI plays its tests again and says 
 godot --headless --path . --script res://addons/botcrowd/again.gd
 ```
 
-In [a trial with two large games](example/again/README.md) it caught 5 of 5 broken updates without a false alarm. Plain Claude, asked after every update, did the same. With the connection counted, botcrowd needed 90 minutes and Claude 44, for about the same price. So it pays off for a game that you go on changing, not for a single test.
+In [a trial with two large games](example/again/README.md) it caught 5 of 5 broken updates without a false alarm. Plain Claude, asked after every update, did the same. With the connection counted, botcrowd needed 90 minutes and Claude 44, for about the same price. When does the connection pay off? We calculated that from these numbers, we did not measure it: in one game from the 7th update on in price and the 12th in time, in the other from the 5th and the 22nd. The calculation leaves out what it costs to bring the connection up to date when a change alters the game's rules.
 
 ### Your own game
 
