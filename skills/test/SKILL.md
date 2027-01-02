@@ -96,6 +96,8 @@ Saves go to a separate folder on their own (checked on Linux; on Windows and mac
 
 `addons/botcrowd/templates/` has three small games with an adapter each: `match3` (one move after another: also cards, merge, tiles), `platform` (Godot's own physics) and `idle` (goes on while nobody plays). Copy the closest `adapter.gd` and change the lines marked "YOURS". Write the first line exactly as shown; the launcher reads it to pick the mode.
 
+**A first result within minutes, then better.** Begin with the simplest adapter that plays by the real rules: a rough `judge()` or `decide()` of a few lines. Let a few players play (`n=2`), look where they fail for a silly reason, and improve that. Do not work out perfect solutions or tables for every level first: real people do not play perfectly either, and it takes longer than the whole test. An exact answer is worth it later, for one level that a finding is about. The same goes for `botcrowd_goals.gd` in 5b.
+
 **Before any bot plays**, run this until it finds nothing. Repair the first problem and run it again:
 
 ```

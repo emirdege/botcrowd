@@ -6,6 +6,7 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 
 **New**
 
+- `/botcrowd:test` connects a new game with a simple adapter first and improves it after the first result. In one trial it had worked out perfect solutions for six minutes before any bot played.
 - **`survive.gd` warns when a broken save costs all progress.** Before, it only looked whether the game still starts. If the random player got nowhere, it says that it could not see this, and `save=FILE` tries a save of yours.
 - **A suggested value has to hold with other players.** When the economy test says which value to change, two other groups of simulated players have tried it. In [a blind test](example/goals/README.md) with three economies it had never seen, 27 of 27 suggestions held. Before, only 13 of 27 mistakes got a value that held.
 - **Sudden jumps no longer depend on how careful your adapter is.** Extra players measure how much each level forgives, and try other distances from danger than yours. Multiply your distance in `decide()` with `p.care`. In the last of [four blind tests](example/guess/README.md) this found 20 of 25 jumps, before 6 of 25. One of five games was missed at every distance, so the goal we had set was not reached.
