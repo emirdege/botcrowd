@@ -18,6 +18,7 @@ const SKILLS := {"novice": {"strength": 0.35, "slips": 0.2}, "impatient": {"stre
 const KINDS := {"loop": "money from nothing", "again": "a reward given again", "skipped": "something skipped", "piles": "money that piles up", "short": "money that is short", "wall": "a pay wall", "useless": "a product that helps nobody", "lost": "lost when the game is closed and opened again"}
 const AT_ONCE := ["loop", "again", "skipped", "lost"]      # one wrong step shows it, whoever plays
 const SHORTER := 15       # seconds for making the steps of one player shorter. In a long game every try plays weeks again
+const USED := 6            # so many players have to do what a product opens before anything is said about it
 const REOPEN := 5          # everybody closes the game and opens it again after the first level and then each time after so many
 const MOST := 0.8          # so many of the players have to show it
 const PILE := 10.0         # times the price of the next thing to buy
@@ -30,6 +31,7 @@ var a: Object
 var changes := {}
 var _until := INF              # minutes= are over
 var _unchecked := {}           # products that nobody had the time to try
+var _unused := {}              # products that open something, and too few did it: {product: [how many did, of, what it opens]}
 var _searching := false      # while repair() tries values
 var begun := false
 var _shortened := 0          # milliseconds spent on that for all findings
@@ -94,6 +96,7 @@ func _process(_delta: float) -> bool:      # on the first frame, when the game's
 		print("BOTCROWD one player takes %.1f seconds here, so %d instead of %d of each kind play. goals_draft.gd check= says what is slow" % [life, int(o.n), wanted])
 	var found := look(int(o.n), true)
 	found.unchecked = _unchecked.keys()
+	found.unused = _unused
 	found.slow = [int(o.n), wanted] if int(o.n) < wanted else []
 	for f: Dictionary in found.findings:
 		shorten(f)
@@ -151,6 +154,10 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 		var list: Array = a.actions()
 		for x: Dictionary in list:
 			mood.ids[x.id] = x
+			if way.has("product") and not x.kind in ["buy", "leave", "wait"]:
+				life.get_or_add("offered", {})[x.id] = true
+				if x.get("open", true):
+					life.get_or_add("could", {})[x.id] = true
 			_products[x.id] = x
 		rng.seed = hash("%s/%d/%d" % [one, life.effort, small])
 		var x: Dictionary = {}
@@ -166,6 +173,13 @@ func live(goal: String, skill: String, i: int, way := {}) -> Dictionary:
 					mood.lent = life.effort
 					a.give(k[2], k[3])
 			list = list.filter(func(y: Dictionary) -> bool: return y.id != way.product and not (way.alone and y.kind == "buy" and y.get("helps", true)))
+		if x.is_empty() and way.has("product") and life.has("bought") and mood.get("opened", -1) < life.effort:      # and what it opens is done, once in a round
+			for y: Dictionary in list:
+				if y.id in _products[way.product].get("opens", []) and y.get("open", true):
+					mood.opened = life.effort
+					x = y
+					using = true
+					break
 		while x.is_empty() and mood.get("use", []):      # what they just got wants to be used
 			var id: String = mood.use.pop_front()
 			for y: Dictionary in list:
@@ -773,6 +787,7 @@ func _money(lives: Array, n: int) -> Array:
 			var pairs := 0
 			var same := 0
 			var some := []
+			var others := []
 			for alone: bool in [true, false]:      # with everything else, and as the only thing in the shop: else nobody needs it who is rich or stuck
 				for i in maxi(n, 4):
 					for skill: String in SKILLS:
@@ -785,12 +800,34 @@ func _money(lives: Array, n: int) -> Array:
 						if b.has("bought") and b.effort - b.bought >= 5:      # time enough to help
 							pairs += 1
 							some.append(b)
-							same += int(_path(b) == _path(live("player", skill, i, {"product": id, "buys": false, "alone": alone, "kept": b.get("kept", [])})))
+							others.append(live("player", skill, i, {"product": id, "buys": false, "alone": alone, "kept": b.get("kept", [])}))
+							same += int(_path(b) == _path(others[-1]))
 				if same < 0.95 * pairs:
 					break
 			if pairs >= 20 and same >= 0.95 * pairs:
+				var opens := _opens(id, some, others)
+				if opens:      # only those who did what it opens can say whether it helps
+					var used := range(some.size()).filter(func(k: int) -> bool: return some[k].trace.any(func(s: Array) -> bool: return s[0] in opens))
+					if used.size() < USED:
+						_unused[id] = [used.size(), some.size(), opens]
+						break
+					if used.filter(func(k: int) -> bool: return _path(some[k]) == _path(others[k])).size() < 0.95 * used.size():
+						break
 				out.append({"kind": "useless", "where": id, "lives": some, "by": {"player": some.size()}, "of": pairs}.merged({"since": str(order[from])} if from else {}))
 				break
+	return out
+
+## What can only be done with this product: what the adapter says, and what only those could do who had it.
+func _opens(id: String, with: Array, without: Array) -> Array:
+	var out: Array = Array(_products[id].get("opens", [])).duplicate()
+	for what: String in ["offered", "could"]:
+		var before := {}
+		for l: Dictionary in without:
+			before.merge(l.get(what, {}))
+		for l: Dictionary in with:
+			for x: String in l.get(what, {}):
+				if not before.has(x) and not x in out:
+					out.append(x)
 	return out
 
 ## What happened when, and how much money there was. A product that helps anybody changes this.
@@ -1113,6 +1150,9 @@ func _write(found: Dictionary) -> void:
 		t.append("- The adapter is slow, so only %d instead of %d players of each kind played. Rare things may be missing." % found.slow)
 	if found.get("unchecked", []):
 		t.append("- No time was left to see whether these products help: %s. More time: minutes=%d" % [", ".join(found.unchecked), 2 * int(o.minutes)])
+	for id: String in found.get("unused", {}):
+		var u: Array = found.unused[id]
+		t.append("- Whether %s helps. It opens %s, and only %d of the %d players who were given it did that: too few to say. Look what keeps the others from it." % [id, ", ".join(u[2].slice(0, 4)), u[0], u[1]])
 	if found.far < found.order.size():
 		t.append("- No player came past %s, so nothing is known about what follows." % found.order[found.far])
 	elif _stopped(found) != "":

@@ -6,6 +6,10 @@ Not released yet. Before 1.0, adapters may still need small changes after an upd
 
 **New**
 
+- `goals.gd`: a product that opens something, such as a recipe, is judged only by players who did what it opens. If hardly anybody could, the report says so under "Not tested" and no longer calls the product useless. The adapter names it with `"opens"`.
+- Seven design cards: aiming with thumbs, a sport under one thumb, and a strategy match in which both act at the same time.
+- **`dodge.gd`: can a player get away from this attack?** It plays the attack in your game and measures the last moment at which running still helps, and how long the enemy follows. Tried on one small example of ours, not on a finished game.
+- **The plan is played for a month.** `journey.gd` names the days on which somebody who plays every day finds nothing new. `later` in `journey.json` says what comes after days instead of rounds.
 - **`again.gd`: one command after every change.** It plays the tests of your game again, without AI, and says what got worse, what is only different, and what could not be played. `accept=yes` keeps the new state as the good one. In [a trial with two large games](example/again/README.md) it caught what plain Claude caught, 5 of 5, and for five updates it was slower because of the connection. In a third game it missed both broken updates.
 - **What is new and was not tested is said by name.** `again.gd` compares what stands in the game with the last good state. A new level, product, rule or reward that no player met is `NOT TESTED`, and stays on the list until the adapter reaches it.
 - **Connecting a large game should take less time.** `again.gd` chooses the number of players itself, and `try=` tries one mistake in a copy that it takes away again.

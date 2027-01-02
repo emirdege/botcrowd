@@ -6,7 +6,7 @@ Which screen comes when, where each one sends the player, what waits for people 
 godot --headless --path GAME --script BOTCROWD/addons/botcrowd/journey.gd
 ```
 
-`BOTCROWD` is the full path of the botcrowd folder. It looks for ways that end nowhere and for things the stores forbid, then plays a week with four kinds of people and writes `botcrowd_out/journey.html` to look at. A `PROBLEM` breaks a rule or leaves the player stuck. A `note` is advice. The four people are guesses: they show what the plan does to someone, never how many will stay.
+`BOTCROWD` is the full path of the botcrowd folder. It looks for ways that end nowhere and for things the stores forbid, then plays a week with four kinds of people and a month with the one who comes every day and writes `botcrowd_out/journey.html` to look at. A `PROBLEM` breaks a rule or leaves the player stuck. A `note` is advice. The four people are guesses: they show what the plan does to someone, never how many will stay.
 
 ## The plan runs
 
@@ -22,6 +22,7 @@ godot --headless --path GAME --script BOTCROWD/addons/botcrowd/journey.gd
 | `round` | `count` of levels (0: endless), `seconds` of a level or match, `win` as a share from 0 to 1, `results`: seconds on the screen after it |
 | `screens` | By a short id. `name` is what the player reads, `start`, `for` (why the player is here), `main` (the one large button), `leads_to`. Call the playing screen `game` |
 | `first_minutes` | `at` in seconds, `what`. `play: true` where the player acts for the first time |
+| `later` | What is new after days and not after rounds: `{"what": "guest", "day": 8, "every": 3, "many": 7}` is seven different guests, one every three days from day 8 on. `many` is how many different ones you will really make. What repeats is not new |
 | `opens` | New things and when each appears: for the id of a screen or a name from `back` the number of played rounds, for all else, such as a new rule, the number of won levels |
 | `back` | What gets ready while the player is away: `what`, `hours`, `from_round`, `misses` (`nothing` or `lost`) |
 | `ads` | `kind`: `full` (between rounds), `chosen` (tapped for a reward), `banner`. `where`: `after_win`, `after_loss`, `after_round`, `app_open`. `from_round`, `every` (seconds between two), `seconds`, `gives`, `a_day` |

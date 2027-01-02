@@ -25,6 +25,11 @@ func _initialize() -> void:
 	_try("nothing to do in the first minutes", _with(shop, "first_minutes", [{"at": 0, "what": "A film"}]), ["for the first time?"])
 	_try("a rating before the first round", _with(ads, "ask/0/round", 0), ["\"rating\" is asked before"])
 
+	_month(ads, "", "New on day: 1 (")
+	_month(_with(ads, "later", []), "nothing new for somebody who plays every day on day", "")
+	_month(_with(ads, "later/0/many", 3), "on day 12 to 30", "")
+	_month(_with(ads, "later/0/every", 4), "on day 6 to 8", "guest with a cup of their own 7")      # three quiet days in a row are found
+	_try("something later without a day", _with(ads, "later/0/day", 0), ["needs the day it comes first"])
 	_rounds()
 	_find("ein Boss soll mächtig wirken", "low-angle")
 	_find("पात्र पृष्ठभूमि से अलग दिखे", "rim light")
@@ -74,6 +79,17 @@ func _try(what: String, journey: Dictionary, wanted: Array) -> void:
 	if not ok:
 		failed += 1
 		print("WRONG %s: wanted %s\n%s" % [what, wanted, ran[1]])
+
+## quiet: the days that have to be named, or "" when there may be none. said: what else has to stand there.
+func _month(journey: Dictionary, quiet: String, said: String) -> void:
+	done += 1
+	var file := FileAccess.open(DIR + "/journey.json", FileAccess.WRITE)
+	file.store_string(JSON.stringify(journey))
+	file.close()
+	var ran := _run("journey.gd", ["file=" + ProjectSettings.globalize_path(DIR + "/journey.json"), "out=" + ProjectSettings.globalize_path(DIR)])
+	if "SCRIPT ERROR" in ran[1] or said != "" and not said in ran[1] or ("nothing new for somebody who plays every day" in ran[1]) != (quiet != "") or quiet != "" and not quiet in ran[1]:
+		failed += 1
+		print("WRONG a month: wanted \"%s\" and \"%s\"\n%s" % [quiet, said, ran[1]])
 
 ## Walk to the end of a line with holes: jumping over them costs strength, so not every habit gets there.
 const RULES := """extends RefCounted

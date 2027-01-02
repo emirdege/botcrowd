@@ -335,7 +335,7 @@ This touches your buttons as a finger would, measures each screen at five sizes 
 
 </div>
 
-For ideas, `design` and `look` work from [12,591 PC games and 6,775 phone games](library/README.md#find-games-like-yours) with ratings, tags or prices, [60 cards](library/README.md) on how known games solved a question, [42 directions](library/README.md) for look and movement, and [the words of the trade](library/craft.md): you say "it needs more punch", Claude works with hit stop, squash and stretch.
+For ideas, `design` and `look` work from [12,591 PC games and 6,775 phone games](library/README.md#find-games-like-yours) with ratings, tags or prices, [67 cards](library/README.md) on how known games solved a question, [42 directions](library/README.md) for look and movement, and [the words of the trade](library/craft.md): you say "it needs more punch", Claude works with hit stop, squash and stretch.
 
 A level plan can be tried before a single level exists. Say how many players should win, and simulated players show where they get stuck:
 

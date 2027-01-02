@@ -45,14 +45,19 @@ func _start() -> int:
 	for k: String in o:
 		if k != "worker":
 			args.append("%s=%s" % [k, o[k]])
-	var pid := OS.create_process(OS.get_executable_path(), args)
-	var t0 := Time.get_ticks_msec()
-	while OS.is_process_running(pid) and Time.get_ticks_msec() - t0 < 60000:
-		OS.delay_msec(50)
-	var hangs := OS.is_process_running(pid)
-	if hangs:
-		OS.kill(pid)
-	var text := FileAccess.get_file_as_string(log_) if FileAccess.file_exists(log_) else ""
+	var hangs := false
+	var text := ""
+	for again in 2:
+		var pid := OS.create_process(OS.get_executable_path(), args)
+		var t0 := Time.get_ticks_msec()
+		while OS.is_process_running(pid) and Time.get_ticks_msec() - t0 < 60000:
+			OS.delay_msec(50)
+		hangs = OS.is_process_running(pid)
+		if hangs:
+			OS.kill(pid)
+		text = FileAccess.get_file_as_string(log_) if FileAccess.file_exists(log_) else ""
+		if hangs or "CHECK " in text or "ERROR" in text:
+			break      # otherwise Godot itself fell over while it started, and the check never began
 	var errors := {}
 	var lines := text.split("\n")
 	var last := ""
