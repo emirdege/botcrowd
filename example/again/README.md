@@ -49,4 +49,15 @@ There was no false alarm, but **both broken updates were missed**. The command s
 
 Over all three games that is 5 of 7 broken updates caught.
 
+## New and not tested
+
+A change can bring something the connection does not know. Then the players never meet it, and a quiet answer says nothing about it. The command should name it. The rules were fixed first: three new small games with their connections and 24 changes, all written by Codex, played once.
+
+| | Goal | Measured |
+|---|---|---|
+| New level, product, rule or reward that no player meets: named | 10 of 12 | **11 of 12** |
+| Nothing new, or new and played: a needless warning | at most 1 of 12 | **1 of 12** |
+
+The one it missed is a practice fight without any reward that stands only in the script of the screen. The command still said "nothing got worse". The needless warning was about a new reward that the players did collect, under another name. These games have about 1000 lines each; large games were not part of this.
+
 `check.gd` in this folder is something else: it makes sure that the command sees ten known changes of our small games and keeps quiet when nothing broke.
