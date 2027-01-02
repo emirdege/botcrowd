@@ -40,6 +40,28 @@ func _initialize() -> void:
 		print("WRONG  the good state was not kept\n", first[1])
 		quit(1)
 		return
+	# Without n= it chooses the number itself and writes it down. A try leaves the game alone and takes its copy away.
+	var sized := place.path_join("sized")
+	Alone.clear(sized)
+	_copy(base, sized)
+	var chose := _again(sized, ["minutes=0.5", "tests=" + TESTS.replace(" n=4", "").replace(" n=6", "")])
+	var lines := FileAccess.get_file_as_string(sized.path_join("botcrowd_tests.txt")).strip_edges().split("\n")
+	var quiet := _again(sized, [])
+	var chosen: bool = chose[0] == 0 and lines.size() == 3 and " n=" in lines[0] and " n=" in lines[1] and not " n=" in lines[2] and quiet[0] == 0
+	wrong += int(not chosen)
+	print("%s it chose the players itself: %s" % ["ok    " if chosen else "WRONG ", " / ".join(lines)])
+	var was := FileAccess.get_file_as_string(sized.path_join(HARBOUR))
+	var tries := [[HARBOUR, "\"fish_back\": 0.6", "\"fish_back\": 1.3"], ["own_test.gd", "quit(0)", "quit( 0)"], ["own_test.gd", "not there", "x"]].map(func(t: Array) -> Array:
+		_write(sized.path_join("try.json"), JSON.stringify([{"file": t[0], "old": t[1], "new": t[2]}]))
+		return _again(sized, ["try=try.json"]))
+	var found: Array = tries[0]
+	var missed: Array = tries[1]
+	var nowhere: Array = tries[2]
+	var tried: bool = found[0] == 0 and "money comes from nothing" in found[1] and missed[0] == 1 and nowhere[0] == 2 and FileAccess.get_file_as_string(sized.path_join(HARBOUR)) == was and not FileAccess.file_exists(sized.path_join("botcrowd_out/again/try/project.godot"))
+	wrong += int(not tried)
+	print("%s a try in a copy: ended with %d, %d, %d" % ["ok    " if tried else "WRONG ", found[0], missed[0], nowhere[0]])
+	if not chosen or not tried:
+		print((chose[1] + quiet[1] + found[1] + missed[1] + nowhere[1]).right(3000))
 	var names := CHANGES.keys()
 	for i in range(0, names.size(), jobs):
 		var threads := {}
@@ -60,7 +82,7 @@ func _initialize() -> void:
 	var fine: bool = accepted[0] == 0 and after[0] == 0
 	wrong += int(not fine)
 	print("%s accepted, then played again: ended with %d" % ["ok    " if fine else "WRONG ", after[0]])
-	print("BOTCROWD %d changes, %d wrong" % [CHANGES.size() + 1, wrong])
+	print("BOTCROWD %d changes, %d wrong" % [CHANGES.size() + 3, wrong])
 	quit(1 if wrong else 0)
 
 func _change(what: String) -> Array:

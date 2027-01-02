@@ -224,13 +224,21 @@ Connecting the game was the expensive part. Use it again: after every change one
    - **The whole way.** Every level, day and quest up to the last can be reached and finished, and each reward is given once.
    - Rules that bots with a simple adapter leave out. Look at `left_out()`.
    It runs beside the player's save: give it a file of its own, or keep the real one and put it back.
-3. Play the good state once. Problems that are already there are kept as known:
+3. Play the good state once, **as soon as the adapters pass their check** (`goals_draft.gd check=`, and `run.gd` with `n=1 to=3`). Do not play the whole `goals.gd` and `run.gd` before it: this is that run, and their reports are in `botcrowd_out/again/good/0`, `1` and so on. Leave `n=` out. The command measures how slow this game is, chooses the number of players itself and writes it down. Never look for that number by playing again and again. Problems that are already there are kept as known:
 
 ```
-godot --headless --path GAME --script res://addons/botcrowd/again.gd -- "tests=goals.gd adapter=res://botcrowd_goals.gd; run.gd adapter=res://botcrowd_adapter.gd n=6; survive.gd; res://botcrowd_own.gd"
+godot --headless --path GAME --script res://addons/botcrowd/again.gd -- "tests=goals.gd adapter=res://botcrowd_goals.gd; run.gd adapter=res://botcrowd_adapter.gd; survive.gd; res://botcrowd_own.gd"
 ```
 
-4. Try it before you hand it over: in a copy of the project change one price a lot, and see whether the command says so. Then give the person the short command with the full paths, `... --script res://addons/botcrowd/again.gd`, and these three sentences in their language: **WORSE** is a problem that was not there before. **CHANGED** is different, and only they know whether they wanted it. If they did, `-- accept=yes` makes it the new good state.
+   When a test fails here, repair that one and play it **alone** until it is right. Then this command once more.
+4. One try before you hand it over, with a price and a value of a level changed a lot. Write them into `botcrowd_try.json` as `[{"file": "data/shop.json", "old": "...", "new": "..."}, ...]`, each old text exactly as it stands there once. The command makes the copy, plays and cleans up by itself:
+
+```
+godot --headless --path GAME --script res://addons/botcrowd/again.gd -- try=botcrowd_try.json
+```
+
+   **One try is enough.** Do not build copies with mistakes yourself, and do not play the finished command again to be sure: that took sixteen of forty-one minutes in a large game. If the try misses one of the two, say so to the person instead of adding tests until it shows.
+5. Give the person the short command with the full paths, `... --script res://addons/botcrowd/again.gd`, and these three sentences in their language: **WORSE** is a problem that was not there before. **CHANGED** is different, and only they know whether they wanted it. If they did, `-- accept=yes` makes it the new good state.
 
 When a change gives a function another name, the adapter has to follow, and the command then says **NOT PLAYED**. That is the moment to call you again.
 

@@ -8,6 +8,12 @@ extends SceneTree
 ##   godot --headless --path GAME --script res://addons/botcrowd/again.gd
 ## When you wanted what has changed, the last results become the good state, without playing again:
 ##   godot --headless --path GAME --script res://addons/botcrowd/again.gd -- accept=yes
+## Does it notice a mistake? One try in a copy, the game itself stays as it is. Name a file, a text that stands there once, and the text instead of it:
+##   godot --headless --path GAME --script res://addons/botcrowd/again.gd -- try=botcrowd_try.json
+##   [{"file": "data/shop.json", "old": "\"price\": 40", "new": "\"price\": 400"}]      a file, because every command line treats quotes in its own way
+##
+## How many players fit: leave n= out. The first time it measures how slow this game is, and writes the number into the list. minutes=1.5 is
+## about how long the run after each change may take on this computer.
 ##
 ## The tests stand in res://botcrowd_tests.txt, one in each line. A test of your own may stand there too: any script of the game that
 ## extends SceneTree, for example res://tests/save.gd. It has failed when it ends with another code than 0.
@@ -20,6 +26,8 @@ const LIST := "res://botcrowd_tests.txt"
 const FEWER := 0.25       # so much smaller a share of the players gets to a level
 const TIMES := 1.6        # so many times the work for a stretch of levels, or money in the hand
 const STRETCH := 5        # levels
+const FEW := 4            # players of each kind. With less the comparison of the levels is only noise
+const MANY := 8
 
 var worse: Array[String] = []
 var changed: Array[String] = []
@@ -29,7 +37,7 @@ func _initialize() -> void:
 	quit(_go())
 
 func _go() -> int:
-	var o := {"tests": "", "accept": ""}
+	var o := {"tests": "", "accept": "", "try": "", "minutes": "1.5"}
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.split("=", true, 1)
 		if kv.size() < 2 or not o.has(kv[0]):
@@ -47,10 +55,10 @@ func _go() -> int:
 		DirAccess.rename_absolute(now, good)
 		print("BOTCROWD the last results are the good state now")
 		return 0
+	if o.try != "":
+		return _try(o.try, base, good)
 	if o.tests != "":
-		var f := FileAccess.open(LIST, FileAccess.WRITE)
-		f.store_string("\n".join(Array(o.tests.split(";", false)).map(func(t: String) -> String: return t.strip_edges())) + "\n")
-		f.close()
+		_list(Array(o.tests.split(";", false)).map(func(t: String) -> String: return t.strip_edges()))
 		Alone.clear(good)
 	var tests := Array(FileAccess.get_file_as_string(LIST).split("\n", false)).map(func(t: String) -> String: return t.strip_edges()).filter(func(t: String) -> bool: return t != "" and not t.begins_with("#"))
 	if tests.is_empty():
@@ -70,8 +78,12 @@ func _go() -> int:
 	var threads: Array[Thread] = []
 	for i in tests.size():
 		threads.append(Thread.new())
-		threads[i].start(_play.bind(tests[i], now.path_join(str(i))))
-	var codes := threads.map(func(t: Thread) -> int: return t.wait_to_finish())
+		threads[i].start(_sized.bind(tests[i], now.path_join(str(i)), float(o.minutes)) if first else _play.bind(tests[i], now.path_join(str(i))))
+	var codes := threads.map(func(t: Thread) -> Variant: return t.wait_to_finish())
+	if first:
+		tests = codes.map(func(c: Array) -> String: return c[1])      # from now on always with so many players
+		codes = codes.map(func(c: Array) -> int: return c[0])
+		_list(tests)
 	for i in tests.size():
 		_compare(tests[i], now.path_join(str(i)), good.path_join(str(i)), first, codes[i])
 	var done := FileAccess.open(now.path_join("tests.txt"), FileAccess.WRITE)
@@ -95,6 +107,75 @@ func _go() -> int:
 	Alone.played("again.gd", "%d tests after a change, %d worse, %d changed, %d not played" % [tests.size(), worse.size(), changed.size(), missing.size()])
 	return 2 if missing else 1 if worse else 0
 
+func _list(tests: Array) -> void:
+	var f := FileAccess.open(LIST, FileAccess.WRITE)
+	f.store_string("\n".join(tests) + "\n")
+	f.close()
+
+## The first time: finds out how many players fit into the time, and plays with them. Gives back how it ended and the line with the number in it.
+func _sized(test: String, out: String, minutes: float) -> Array:
+	var words := Array(test.split(" ", false))
+	if not words[0] in ["goals.gd", "run.gd"] or words.any(func(w: String) -> bool: return w.begins_with("n=")):
+		return [_play(test, out), test]
+	if words[0] == "goals.gd":
+		# It measures by itself. Later the number is fixed, so the clock may no longer change it.
+		var code := _play(test, out, ["minutes=%s" % minutes])
+		var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(out.path_join("goals.json"))) if FileAccess.file_exists(out.path_join("goals.json")) else null
+		var slow: Array = read.get("slow", []) if read is Dictionary else []
+		return [code, "%s n=%d minutes=%d" % [test, int(slow[0]) if slow else MANY, ceili(minutes * 4.0)]]
+	var t0 := Time.get_ticks_msec()
+	var probe := out + "_probe"
+	_play(test, probe, ["n=2"])
+	Alone.clear(probe)
+	DirAccess.remove_absolute(probe)
+	var n := clampi(int(2.0 * minutes * 60000.0 / maxf(1.0, Time.get_ticks_msec() - t0)), FEW, MANY)
+	return [_play("%s n=%d" % [test, n], out), "%s n=%d" % [test, n]]
+
+## One mistake on purpose, in a copy: does the command notice it? The copy is taken away again.
+func _try(what: String, base: String, good: String) -> int:
+	if not FileAccess.file_exists(good.path_join("tests.txt")):
+		printerr("BOTCROWD play the good state first, with tests=")
+		return 2
+	var from := ProjectSettings.globalize_path("res://")
+	var to := base.path_join("try")
+	_gone(to)
+	_copy(from, to, ["botcrowd_out", ".git", ".godot"])
+	_copy(from.path_join(".godot"), to.path_join(".godot"), [])      # saves importing everything again
+	_copy(good, to.path_join("botcrowd_out/again/good"), [])
+	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(what))
+	var parts: Array = read if read is Array and not read.is_empty() else [{}]
+	for p: Variant in parts:
+		var whole: bool = p is Dictionary and p.has_all(["file", "old", "new"]) and str(p.old) != ""
+		var file := to.path_join(str(p.file).trim_prefix("res://")) if whole else ""
+		var text := FileAccess.get_file_as_string(file).replace("\r\n", "\n") if whole else ""
+		if not whole or text.count(str(p.old)) != 1:
+			printerr("BOTCROWD try= wants a file with [{\"file\": ..., \"old\": ..., \"new\": ...}], and the old text has to stand there exactly once. Here: %s" % ["%s, %d times" % [p.file, text.count(str(p.old))] if whole else what])
+			_gone(to)
+			return 2
+		var f := FileAccess.open(file, FileAccess.WRITE)
+		f.store_string(text.replace(str(p.old), str(p.new)))
+		f.close()
+	var said := []
+	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", to, "--script", "res://addons/botcrowd/again.gd"], said, true)
+	for line in "".join(said).replace("\r", "").split("\n"):
+		if line.begins_with("BOTCROWD "):
+			print(line.trim_prefix("BOTCROWD ").left(400))
+	_gone(to)
+	print("BOTCROWD the try: %s. The game itself was not changed" % ["the command did not notice it", "the command noticed it", "a test could not be played with it, which also shows"][clampi(code, 0, 2)])
+	return 0 if code in [1, 2] else 1
+
+func _gone(copy: String) -> void:
+	Alone.clear(copy.path_join(".godot"))      # hidden on Linux and macOS, so clear() does not see it
+	Alone.clear(copy)
+
+func _copy(from: String, to: String, without: Array) -> void:
+	DirAccess.make_dir_recursive_absolute(to)
+	for file in DirAccess.get_files_at(from):
+		DirAccess.copy_absolute(from.path_join(file), to.path_join(file))
+	for folder in DirAccess.get_directories_at(from):
+		if not folder in without:
+			_copy(from.path_join(folder), to.path_join(folder), without)
+
 ## Plays one line of the list. Its words go to out/said.txt, its results to out.
 func _play(test: String, out: String, more: PackedStringArray = []) -> int:
 	DirAccess.make_dir_recursive_absolute(out)
@@ -105,8 +186,14 @@ func _play(test: String, out: String, more: PackedStringArray = []) -> int:
 		args.append("out=" + out)
 		if tool == "goals.gd":
 			args.append("repairs=no")      # which value would help is a question for later
+		else:
+			args.append("import=no")       # done once for all. A second import beside the other tests made one of them fall over
 	args.append_array(more)
-	var ran := Alone.run(tool if tool.begins_with("res://") else "res://addons/botcrowd/" + tool, out.path_join("said.txt"), args, ["--headless"], 900.0)
+	var script := tool if tool.begins_with("res://") else "res://addons/botcrowd/" + tool
+	var ran := Alone.run(script, out.path_join("said.txt"), args, ["--headless"], 900.0)
+	if ran[0] != 0 and str(ran[1]).strip_edges() == "":      # not one word: Godot itself fell over while it started, the test never began
+		print("BOTCROWD Godot did not start for %s (code %d), once more" % [tool, ran[0]])
+		ran = Alone.run(script, out.path_join("said.txt"), args, ["--headless"], 900.0)
 	return ran[0]
 
 func _compare(test: String, now: String, good: String, first: bool, code: int) -> void:
