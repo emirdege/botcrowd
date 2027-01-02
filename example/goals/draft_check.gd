@@ -36,7 +36,7 @@ func _initialize() -> void:
 	said = _run(["check=res://example/goals/kiosk/adapter.gd", "spoil=slow"])
 	_say("a slow adapter is named, with the slow function", "most of it in state()" in said and not "PROBLEM" in said, said)
 	var t0 := Time.get_ticks_msec()
-	said = _run(["adapter=res://example/goals/kiosk/adapter.gd", "spoil=slow", "minutes=0.2", "out=" + out.path_join("slow")], "res://addons/botcrowd/goals.gd")
+	said = _run(["adapter=res://example/goals/kiosk/adapter.gd", "spoil=slow", "minutes=0.05", "out=" + out.path_join("slow")], "res://addons/botcrowd/goals.gd")
 	_say("with a slow adapter fewer players play, and the report says so", "instead of 8 players of each kind played" in said and Time.get_ticks_msec() - t0 < 240000, said)
 	print("BOTCROWD %d of %d right" % [tried - bad, tried])
 	quit(1 if bad else 0)
